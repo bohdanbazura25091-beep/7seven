@@ -132,7 +132,7 @@ dialog::backdrop{background:#0007}
 #v-est .pf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .prod .pr2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .prod .res{margin-top:8px;font-size:14px;line-height:1.5}.prod .res b{font-weight:800}.prod .warn{color:var(--acc);font-weight:700}
-.pg{margin-bottom:26px}.pg+.pg{border-top:2px dashed #ccc;padding-top:22px}
+.pg{margin-bottom:26px}.pg.pdup{display:none}.pg.pbl svg{width:100%;height:auto;display:block;border:1px solid #eee}.pg+.pg{border-top:2px dashed #ccc;padding-top:22px}
 .pg .ph{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;border:2px solid #16181d;padding:8px 12px;margin-bottom:12px}
 .pg .ph img{max-height:46px;max-width:120px}.pg .ph .co{font-size:18px}.pg .ph span{color:#555;font-size:13px}.pg .ph b{font-size:17px}.pg .ph .rn{font-weight:800;font-size:17px}
 .pg .pgrid{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:12px;border:1px dashed #999;padding:10px}
@@ -141,7 +141,7 @@ dialog::backdrop{background:#0007}
 .pg .cut{width:100%;max-height:320px;display:block;border:1px dashed #999}
 .pg .ptot{display:flex;justify-content:space-between;font-weight:800;margin-top:-8px}
 @media(max-width:600px){.pg .pgrid{grid-template-columns:1fr}#v-est .pf{grid-template-columns:1fr 1fr}}
-@media print{.pg{page-break-after:always;border-top:0!important;padding-top:0!important}
+@media print{.pg{border-top:0!important;padding-top:0!important}.pg~.pg{break-before:page}#doc:has(.pg){border:0;padding:0}.pg.pdup{display:block}.pg.pbl svg{border:0}
  @page{margin:12mm}
  body{background:#fff;padding:0}
  header.top,nav.tabs,.bar,.acts,.noprint,section:not(#v-est){display:none!important}
@@ -198,8 +198,10 @@ dialog::backdrop{background:#0007}
  <div class="card noprint hide" id="pForm"><div class="pf">
   <label>№ замовлення 1С<input id="pOrd" inputmode="numeric" placeholder="053296"></label>
   <label>Курс, грн за $<input id="pRate" inputmode="decimal"></label>
-  <label>Знижка на полотно, $/м²<input id="pDisc" inputmode="decimal" placeholder="0,5"></label></div>
-  <p class="mut" style="margin:0">Ціна полотна = прайс мінус знижка, наприклад 2,1 − 0,5 = 1,6 $. Усадку, рулон і поворот налаштовуйте в кожному приміщенні, розділ «Виробництво».</p></div>
+  <label>Знижка на полотно, $/м²<input id="pDisc" inputmode="decimal" placeholder="0,5"></label>
+  <label>Лист №1, копій<input id="pCp" inputmode="numeric"></label>
+  <label class="chk" style="align-self:end;min-height:44px"><input type="checkbox" id="pBl"> Бланк замовлення</label></div>
+  <p class="mut" style="margin:0">Ціна полотна = прайс мінус знижка, наприклад 2,1 − 0,5 = 1,6 $. Усадку, рулон і поворот налаштовуйте в кожному приміщенні, розділ «Виробництво». «PDF / Друк» друкує Лист №1 потрібну кількість разів і в кінці бланк замовлення.</p></div>
  <p class="mut noprint" style="margin:-4px 0 12px">PDF: у вікні друку оберіть «Зберегти як PDF», потім надішліть файл клієнту у Viber чи Telegram.</p>
  <div class="doc" id="doc"></div>
 </section>
@@ -471,7 +473,8 @@ function cutSVG(P){const w=P.it?P.it.w:P.Ys,X=P.Xs,o=P.pts.map(P.tp),pad=Math.ma
  <text x="${-u*1.2}" y="${P.Ys/2}" font-size="${u*1.4}" text-anchor="end" font-weight="800">${mmS(P.Ys)}</text>
  <text x="${X+u}" y="${w/2}" font-size="${u*1.1}" fill="#666">рулон ${w}</text></svg>`}
 function rProd(){
- const c=E.client,rate=num(S.pr.rate)||1,d=c.date?c.date.slice(8,10)+'.'+c.date.slice(5,7)+'.'+c.date.slice(2,4):'';let TU=0,out='';
+ const c=E.client,rate=num(S.pr.rate)||1,d=c.date?c.date.slice(8,10)+'.'+c.date.slice(5,7)+'.'+c.date.slice(2,4):'';let TU=0,out='',bl='';
+ const cp=Math.max(0,Math.round(num(S.pr.cp??1)));if(!cp)out='';
  for(const r of E.rooms){const P=prodOf(r);if(!P)continue;
   const D=r.mode==='draw'?r.D:{pts:P.pts,closed:true,marks:[]},rows=prodRows(P),su=rows.reduce((a,x)=>a+x.q*x.p,0);TU+=su;
   const n=D.pts.length,sides=D.pts.map((a,i)=>{const b=D.pts[(i+1)%n],h=D.arc&&D.arc[i];return`${LET(i)}${LET((i+1)%n)} - ${mmS(Math.hypot(b[0]-a[0],b[1]-a[1])*1000)}${h?' (дуга '+mmS(Math.abs(h)*1000)+')':''}`});
@@ -484,17 +487,23 @@ function rProd(){
     <b>Полотно № 1 [${mmS(P.Xs)} x ${mmS(P.Ys)}]</b>
     <table>${P.vp.map((q,i)=>{const t=P.tp(q);return`<tr><td style="text-align:center"><b>${LET(i)}</b></td><td>${mmS(t[0])}</td><td>${mmS(t[1])}</td></tr>`}).join('')}</table></div></div>
    <div class="pcv"><span>Полотно: ${P.it?esc(P.it.n)+' ['+esc(P.col)+' '+P.it.w+']':'—'}</span><span>${P.shx===P.shy?fmt(P.shx)+'%':fmt(P.shx)+'% / '+fmt(P.shy)+'%'}</span></div>
-   ${P.fit?'':'<p style="color:#e0253a;font-weight:700">Полотно ширше за рулон — потрібна спайка</p>'}${cutSVG(P)}
-   <table><thead><tr><th>#</th><th>Артикул</th><th>Найменування</th><th>Од.</th><th class="n">Кільк.</th><th class="n">Ціна</th><th class="n">Сума</th></tr></thead><tbody>
+   ${P.fit?'':'<p style="color:#e0253a;font-weight:700">Полотно ширше за рулон — потрібна спайка</p>'}${cutSVG(P)}</div>`;
+  if(!cp)out=out.slice(0,out.lastIndexOf('<div class="pg">'))+out.slice(out.lastIndexOf('<div class="pg">')).replace('<div class="pg">','<div class="pg noprint">');
+  const one=out.slice(out.lastIndexOf('<div class="pg')).replace(/^<div class="pg noprint">/,'<div class="pg">');for(let k=1;k<cp;k++)out+=one.replace('<div class="pg">','<div class="pg pdup">');
+  bl+=`<div class="pg pbl">${sheetSVG(r,P)}</div><div class="noprint" style="display:none"><table><thead><tr><th>#</th><th>Артикул</th><th>Найменування</th><th>Од.</th><th class="n">Кільк.</th><th class="n">Ціна</th><th class="n">Сума</th></tr></thead><tbody>
    ${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.a)}</td><td>${esc(x.n)}</td><td>${esc(x.u)}</td><td class="n">${fmt(x.q)}</td><td class="n">${fmt(x.p)}</td><td class="n">${fmt(x.q*x.p)}</td></tr>`).join('')}</tbody></table>
    <div class="ptot"><span>[ * ${fmt(rate)} = ${fmt(su*rate)} грн ]</span><span>Разом: ${fmt(su)} $</span></div><div style="text-align:end;font-style:italic;text-decoration:underline;margin-top:6px">Передплата (50%): ${fmt(su/2)}</div></div>`}
+ out+=bl;
  if(!out)return $('#doc').innerHTML='<p class="mut">Немає приміщень з розмірами або кресленням.</p>';
- $('#doc').innerHTML=out+`<div class="tot"><span>Усього по замовленню</span><span>${fmt(TU)} $ = ${money(TU*rate)}</span></div>`}
+ if(!S.pr.bl)out=out.replace(/<div class="pg pbl">/g,'<div class="pg pbl noprint">');
+ $('#doc').innerHTML=out+`<div class="tot noprint"><span>Усього по замовленню</span><span>${fmt(TU)} $ = ${money(TU*rate)}</span></div>`}
 let ESTM='cli';
 $('#estM').onclick=e=>{const b=e.target.closest('button');if(!b)return;ESTM=b.dataset.m;$$('#estM button').forEach(x=>x.classList.toggle('on',x===b));$('#pForm').classList.toggle('hide',ESTM!=='prod');rDoc()};
 $('#pOrd').oninput=e=>{E.ord=e.target.value.trim();save('7s_draft',E);rDoc()};
 $('#pRate').oninput=e=>{S.pr.rate=num(e.target.value);saveS();rDoc()};
 $('#pDisc').oninput=e=>{E.pd=e.target.value;save('7s_draft',E);rDoc()};
+$('#pCp').oninput=e=>{S.pr.cp=e.target.value===''?1:num(e.target.value);saveS();rDoc()};
+$('#pBl').onchange=e=>{S.pr.bl=e.target.checked;saveS();rDoc()};
 
 /* ---------- render zamir ---------- */
 function rRooms(){
@@ -569,7 +578,7 @@ $('#newEst').onclick=async()=>{if(await ask('Почати новий кошто�
 
 /* ---------- estimate ---------- */
 function rDoc(){
- if(ESTM==='prod'){$('#pOrd').value=E.ord||'';$('#pRate').value=S.pr.rate||'';$('#pDisc').value=E.pd??'';$('#pDisc').placeholder=fmt(num(S.pr.disc));return rProd()}
+ if(ESTM==='prod'){$('#pOrd').value=E.ord||'';$('#pRate').value=S.pr.rate||'';$('#pDisc').value=E.pd??'';$('#pDisc').placeholder=fmt(num(S.pr.disc));$('#pCp').value=S.pr.cp??1;$('#pBl').checked=S.pr.bl!==false;if(S.pr.bl===undefined)S.pr.bl=true;return rProd()}
  const t=calcAll(),c=E.client;
  $('#doc').innerHTML=`<div class="dh"><div>${S.logo?`<img src="${S.logo}" alt="">`:`<div class="co">${esc(S.name)}</div>`}<div class="req">${esc(S.req)}${S.phone?'\nТел.: '+esc(S.phone):''}</div></div>
   <div style="text-align:end"><h3>Кошторис</h3><div class="req">№ ${esc(E.id.toUpperCase())}<br>${dUA(c.date)}</div></div></div>
@@ -597,7 +606,7 @@ function text(){
  if(S.phone)s+=`\n\n${S.name}, тел. ${S.phone}`;
  return s;
 }
-$('#bPrint').onclick=()=>{const old=document.title;document.title=`Кошторис ${S.name} ${E.client.name||''} ${dUA(E.client.date)}`.trim();try{window.print()}catch(e){toast('Друк недоступний у цьому вікні')}setTimeout(()=>document.title=old,1000)};
+$('#bPrint').onclick=()=>{const old=document.title;document.title=ESTM==='prod'?`${E.ord||'Лист'} ${E.client.name||''}`.trim():`Кошторис ${S.name} ${E.client.name||''} ${dUA(E.client.date)}`.trim();try{window.print()}catch(e){toast('Друк недоступний у цьому вікні')}setTimeout(()=>document.title=old,1000)};
 $('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(text());toast('Скопійовано — вставте у Viber чи Telegram')}catch(e){toast('Не вдалося скопіювати')}};
 $('#bSave').onclick=()=>{
  const t=calcAll(),rec={...JSON.parse(JSON.stringify(E)),total:t.tot,area:t.A,saved:Date.now()};
