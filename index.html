@@ -122,6 +122,12 @@ dialog::backdrop{background:#0007}
 .doc .plan{width:100%;max-height:340px;margin:6px 0 4px;display:block}
 .doc .lg{font-size:13px;color:#555;margin-bottom:8px}
 @media(max-width:600px){.pl:not(.i5){grid-template-columns:minmax(0,1fr) 90px 40px}.pl:not(.i5)>input[data-f=n]{grid-column:1/-1;font-weight:700}.pl.i5{grid-template-columns:80px minmax(0,1fr) 84px;padding:8px 0;border-bottom:1px solid var(--line)}.pl.i5>input[data-f=n]{grid-column:1/-1;font-weight:700}.pl.i5 .chk{grid-column:1/3}.doc{padding:18px}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.v3{position:fixed;inset:0;z-index:45;background:#0f1216;display:flex;flex-direction:column;color:#fff}
+.v3 .eb{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--top)}
+.v3 .eb button{background:#fff1;border-color:#fff3;color:#fff}.v3 .eb .on2{background:var(--acc);border-color:var(--acc)}
+.v3 .eb .t{font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v3 canvas{flex:1;width:100%;min-height:0;touch-action:none;display:block}
+.v3 .hint{padding:8px 12px calc(8px + env(safe-area-inset-bottom));font-size:13px;color:#c9ced8;text-align:center}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{
  @page{margin:12mm}
@@ -250,7 +256,7 @@ dialog::backdrop{background:#0007}
 
 <div class="ed hide" id="ed">
  <div class="eb"><button id="edX" class="sm" aria-label="Скасувати">✕</button><span class="t" id="edT">Креслення</span>
-  <button id="edU" class="sm" aria-label="Скасувати дію">↶</button><button id="edOk" class="pri sm">✓ Готово</button></div>
+  <button id="ed3" class="sm">3D</button><button id="edU" class="sm" aria-label="Скасувати дію">↶</button><button id="edOk" class="pri sm">✓ Готово</button></div>
  <div class="ei" id="edI"></div>
  <div class="hint" id="edH"></div>
  <svg id="sv" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -265,6 +271,9 @@ dialog::backdrop{background:#0007}
   <div class="row hide" id="edA"></div>
  </div>
 </div>
+<div class="v3 hide" id="v3"><div class="eb"><button id="v3X" class="sm" aria-label="Закрити">✕</button><span class="t" id="v3t">3D</span>
+ <button id="v3N" class="sm">🌙 Вечір</button><button id="v3H" class="sm">Висота</button><button id="v3R" class="sm" aria-label="Скинути вигляд">⟲</button></div>
+ <canvas id="v3c"></canvas><div class="hint" id="v3i">Тягніть пальцем — обертати, двома пальцями — наблизити</div></div>
 <dialog id="dlgL"><p id="dlgLt" style="margin-top:0;font-weight:700"></p><div id="dlgLf"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button id="dlgLn" class="ghost">Скасувати</button><button id="dlgLy" class="pri">OK</button></div></dialog>
 <dialog id="dlg"><p id="dlgT" style="margin-top:0;font-weight:700"></p><div class="row" style="justify-content:flex-end"><button id="dlgN" class="ghost">Скасувати</button><button id="dlgY" class="pri">Так</button></div></dialog>
 <div class="toast" id="toast"></div>
@@ -385,7 +394,7 @@ function rRooms(){
   <div class="seg" data-mode><button data-m="rect" class="${r.mode==='rect'?'on':''}">Прямокутник</button><button data-m="draw" class="${r.mode==='draw'?'on':''}">Креслення</button><button data-m="man" class="${r.mode==='man'?'on':''}">Вручну</button></div>
   <label style="margin-top:10px">Полотно<select data-k="canv">${S.canv.map(c=>`<option value="${esc(c.id)}" ${c.id===r.canv?'selected':''}>${esc(c.n)} — ${fmt(c.p)} грн/м²</option>`).join('')}</select></label>
   ${r.mode==='draw'
-   ?`${r.D&&r.D.pts.length?planSVG(r.D,'mini'):''}<button class="pri" data-draw style="width:100%;margin-top:10px">${r.D&&r.D.pts.length?'Редагувати креслення':'Накреслити приміщення'}</button>`
+   ?`${r.D&&r.D.pts.length?planSVG(r.D,'mini'):''}<div class="row" style="margin-top:10px;flex-wrap:nowrap"><button class="pri" data-draw style="flex:1">${r.D&&r.D.pts.length?'Редагувати креслення':'Накреслити приміщення'}</button>${r.D&&r.D.closed?'<button data-3d>3D</button>':''}</div>`
    :r.mode==='rect'
    ?`<div class="g2" style="margin-top:10px"><label>Довжина, м<input data-k="L" inputmode="decimal" value="${esc(r.L)}" placeholder="0,0"></label><label>Ширина, м<input data-k="W" inputmode="decimal" value="${esc(r.W)}" placeholder="0,0"></label></div>`
    :`<div class="g3" style="margin-top:10px"><label>Площа, м²<input data-k="A" inputmode="decimal" value="${esc(r.A)}"></label><label>Периметр, м<input data-k="P" inputmode="decimal" value="${esc(r.P)}"></label><label>Кутів<input data-k="C" inputmode="numeric" value="${esc(r.C)}"></label></div><label style="margin-top:10px">з них зовнішніх кутів<input data-k="F" inputmode="numeric" value="${esc(r.F||'')}" placeholder="0"></label>`}
@@ -428,6 +437,7 @@ $('#rooms').addEventListener('click',async e=>{
  const r=room(e.target);if(!r)return;
  const b=e.target.closest('button');if(!b)return;
  if(b.hasAttribute('data-draw')){openEd(r)}
+ else if(b.hasAttribute('data-3d')){open3d(r.D,r,()=>save('7s_draft',E))}
  else if(b.dataset.m){const was=r.mode;r.mode=b.dataset.m;
   if(r.mode==='draw'&&!(r.D&&r.D.pts.length)){const L=num(r.L),W=num(r.W);r.D={pts:L&&W&&was==='rect'?[[0,0],[L,0],[L,W],[0,W]]:[],closed:!!(L&&W&&was==='rect'),marks:[]};if(!r.D.pts.length){rRooms();openEd(r);return}}if(r.mode==='man'&&!r.A){const g=geo({...r,mode:'rect'});if(g.A){r.A=r2(g.A);r.P=r2(g.P);r.C=g.C}}rRooms()}
  else if(b.hasAttribute('data-del')){if(await ask('Видалити «'+r.name+'»?')){E.rooms=E.rooms.filter(x=>x!==r);if(!E.rooms.length)E.rooms.push(newRoom(1));rRooms()}}
@@ -817,6 +827,86 @@ function form(title,fields){return new Promise(res=>{const d=$('#dlgL');
  $('#dlgLy').onclick=()=>done(true);$('#dlgLn').onclick=()=>done(false);
  ins.forEach(x=>x.onkeydown=e=>{if(e.key==='Enter')done(true)});
  d.showModal();if(ins[0]&&ins[0].select)ins[0].select()})}
+$('#ed3').onclick=()=>open3d(ED.D,ED.r);
+/* ---------- 3D view ---------- */
+let V=null;const v3c=$('#v3c');
+function open3d(D,r,onH){if(!D||!D.closed||D.pts.length<3)return toast('Спочатку замкніть контур стін');
+ const cv=S.canv.find(c=>c.id===r.canv)||{};V={D,r,onH,cn:(cv.n||'').toLowerCase(),yaw:null,pit:1.5,zoom:1,night:false};
+ $('#v3').classList.remove('hide');$('#v3t').textContent=r.name+' · 3D';$('#v3N').classList.remove('on2');$('#v3N').textContent='🌙 Вечір';draw3d()}
+$('#v3X').onclick=()=>{$('#v3').classList.add('hide');V=null};
+$('#v3N').onclick=()=>{V.night=!V.night;$('#v3N').classList.toggle('on2',V.night);$('#v3N').textContent=V.night?'☀ День':'🌙 Вечір';draw3d()};
+$('#v3R').onclick=()=>{V.yaw=null;V.pit=1.5;V.zoom=1;draw3d()};
+$('#v3H').onclick=async()=>{const f=await form('Висота приміщення, см',[{k:'h',l:'Від підлоги до стелі',v:Math.round((V.D.h||2.7)*100)}]);const h=f&&num(f.h)/100;if(h>=1.5&&h<=10){V.D.h=h;if(ED)ED.dirty=true;V.onH&&V.onH();draw3d()}};
+new ResizeObserver(()=>V&&draw3d()).observe(v3c);
+const vsub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vdot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],vcr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],vn=a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
+const kindOf=it=>{const n=((it&&it.n)||'').toLowerCase();return/тіньов/.test(n)?'shadow':/паря|led|лед/.test(n)?'glow':/карниз|ніш/.test(n)?'niche':/трек/.test(n)?'track':/люстр/.test(n)?'lus':/труб/.test(n)?'pipe':/лін/.test(n)?'line':'other'};
+function draw3d(){
+ const cv=v3c,dpr=devicePixelRatio||1,W=cv.clientWidth||360,Hh=cv.clientHeight||600;cv.width=W*dpr;cv.height=Hh*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+ const D=V.D,H=D.h||2.7,N=V.night,o=outline(D,16),cen=centroid(o),sg=Math.sign(sgnArea(D.pts))||1;
+ const xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),size=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys),H);
+ if(V.yaw==null){let best=-1;for(let k=0;k<24;k++){const y=k/24*Math.PI*2;let d=size;while(d>0.1&&!inPoly(cen[0]+d*Math.cos(y)*1.15,cen[1]+d*Math.sin(y)*1.15,o))d*=0.9;if(d>best){best=d;V.yaw=y}}}
+ let dist=size*0.8/V.zoom;const ez=Math.min(H-0.3,Math.max(0.4,V.pit));for(let k=0;k<40&&!inPoly(cen[0]+dist*Math.cos(V.yaw)*1.15,cen[1]+dist*Math.sin(V.yaw)*1.15,o);k++)dist*=0.9;
+ const cam=[cen[0]+dist*Math.cos(V.yaw),cen[1]+dist*Math.sin(V.yaw),ez],tgt=[cen[0],cen[1],H*0.82];
+ const f=vn(vsub(tgt,cam)),rt=vn(vcr(f,[0,0,1])),up=vcr(rt,f),foc=Math.min(W,Hh)*0.45,NZ=0.05;
+ const TC=p=>{const d=vsub(p,cam);return[vdot(d,rt),vdot(d,up),vdot(d,f)]},PR=q=>[W/2+foc*q[0]/q[2],Hh/2-foc*q[1]/q[2],q[2]];
+ const P=p=>PR((q=>q[2]<NZ?[q[0],q[1],NZ]:q)(TC(p)));
+ const clip=pts=>{const a=pts.map(TC),o=[];for(let i=0;i<a.length;i++){const A=a[i],B=a[(i+1)%a.length],ia=A[2]>=NZ,ib=B[2]>=NZ;if(ia)o.push(A);if(ia!==ib){const t=(NZ-A[2])/(B[2]-A[2]);o.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,NZ])}}return o.map(PR)};
+ const path=pts=>{const q=clip(pts);if(q.length<3)return false;c.beginPath();q.forEach((s,i)=>i?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]));c.closePath();return true};
+ const poly=(pts,fill,stroke,lw)=>{if(!path(pts))return;if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw||1;c.stroke()}};
+ const circ=(x,y,z,rr,k)=>Array.from({length:k||16},(_,i)=>{const t=i/(k||16)*Math.PI*2;return[x+rr*Math.cos(t),y+rr*Math.sin(t),z]});
+ const glow=(x,y,z,rr,col,a)=>{if(TC([x,y,z])[2]<NZ)return;const s=P([x,y,z]),s2=P([x+rr,y,z]),s3=P([x,y+rr,z]),sr=Math.max(Math.hypot(s2[0]-s[0],s2[1]-s[1]),Math.hypot(s3[0]-s[0],s3[1]-s[1]));if(sr<1)return;
+  const g=c.createRadialGradient(s[0],s[1],0,s[0],s[1],sr);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(1,`rgba(${col},0)`);c.save();c.globalCompositeOperation='lighter';c.fillStyle=g;c.fillRect(s[0]-sr,s[1]-sr,2*sr,2*sr);c.restore()};
+ // background
+ const bg=c.createLinearGradient(0,0,0,Hh);bg.addColorStop(0,N?'#07090c':'#dfe3ea');bg.addColorStop(1,N?'#15181e':'#f4f5f8');c.fillStyle=bg;c.fillRect(0,0,W,Hh);
+ // ceiling
+ const gl=/глян|lak|лак/.test(V.cn),z0=H;
+ poly(o.map(q=>[q[0],q[1],0]),N?'#221e1a':'#cdb89a',N?'#2c2823':'#b9a380',1);
+ let cf=N?'#30343d':gl?'#f3f5f9':/сатин/.test(V.cn)?'#f2efea':'#f5f5f3';poly(o.map(q=>[q[0],q[1],z0]),cf,N?'#454a55':'#c8ccd3',1.2);
+ if(gl&&!N){const a=P([cen[0],cen[1],z0]),g=c.createRadialGradient(a[0],a[1],0,a[0],a[1],W*.5);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(200,210,225,.0)');c.save();path(o.map(q=>[q[0],q[1],z0]));c.clip();c.fillStyle=g;c.fillRect(0,0,W,Hh);c.restore()}
+ // wall segments with side index
+ const segs=[];for(let i=0;i<D.pts.length;i++){const sp=sidePts(D,i);for(let k=0;k<sp.length-1;k++){const a=sp[k],b=sp[k+1],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<1e-6)continue;
+  const ni=sg>0?[-dy/l,dx/l]:[dy/l,-dx/l];segs.push({a,b,i,ni,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]})}}
+ const itOf=id=>S.items.find(x=>x.id===id);
+ // niche bands on ceiling
+ for(const s of segs){const it=itOf(D.prof&&D.prof[s.i]);if(kindOf(it)!=='niche')continue;const w=0.16,q=[s.a,s.b,[s.b[0]+s.ni[0]*w,s.b[1]+s.ni[1]*w],[s.a[0]+s.ni[0]*w,s.a[1]+s.ni[1]*w]];poly(q.map(p=>[p[0],p[1],z0+0.001]),N?'#1c1f25':'#c3c7ce')}
+ // lines on ceiling
+ for(const l of D.lines||[]){const it=itOf(l.id),k=kindOf(it),dx=l.b[0]-l.a[0],dy=l.b[1]-l.a[1],len=Math.hypot(dx,dy);if(len<1e-6)continue;
+  const w=(k==='track'?0.035:0.05)/2,nx=-dy/len*w,ny=dx/len*w,q=[[l.a[0]+nx,l.a[1]+ny],[l.b[0]+nx,l.b[1]+ny],[l.b[0]-nx,l.b[1]-ny],[l.a[0]-nx,l.a[1]-ny]].map(p=>[p[0],p[1],z0]);
+  if(k==='track'){poly(q,'#1b1d22');const n=Math.max(1,Math.floor(len/0.6));for(let j=0;j<n;j++){const t=(j+.5)/n,x=l.a[0]+dx*t,y=l.a[1]+dy*t;poly(circ(x,y,z0-0.06,0.03,10),'#2b2e35');if(N)glow(x,y,z0-0.06,0.6,'255,230,180',.35)}}
+  else{poly(q,N?'#fffdf0':'#ffffff','#c9ccd3',.8);if(N){const n=Math.max(2,Math.ceil(len/0.25));for(let j=0;j<=n;j++)glow(l.a[0]+dx*j/n,l.a[1]+dy*j/n,z0,0.35,'255,245,215',.14)}}}
+ // lights on ceiling
+ const pl=pal();
+ for(const m of D.marks||[]){const it=itOf(m.id),k=kindOf(it);if(k==='lus'||k==='pipe')continue;
+  poly(circ(m.x,m.y,z0,0.045),N?'#fffbe6':'#fdfdfd',N?'#fff4c8':'#9aa0aa',1);poly(circ(m.x,m.y,z0,0.022),N?'#fff':'#e7e9ee');if(N)glow(m.x,m.y,z0,0.55,'255,236,190',.4)}
+ // walls far to near, inner faces only
+ const vis=segs.filter(s=>(cam[0]-s.a[0])*s.ni[0]+(cam[1]-s.a[1])*s.ni[1]>0).sort((a,b)=>Math.hypot(b.m[0]-cam[0],b.m[1]-cam[1])-Math.hypot(a.m[0]-cam[0],a.m[1]-cam[1]));
+ for(const s of vis){const sh=0.86+0.1*(s.ni[0]*0.6+s.ni[1]*0.8),col=N?[58,60,66]:[236,231,223],fc=`rgb(${col.map(v=>Math.round(v*sh)).join(',')})`;
+  poly([[s.a[0],s.a[1],0],[s.b[0],s.b[1],0],[s.b[0],s.b[1],H],[s.a[0],s.a[1],H]],fc,fc,.6);
+  const it=itOf(D.prof&&D.prof[s.i]),k=it?kindOf(it):'std',band=(h,fill)=>poly([[s.a[0],s.a[1],H-h],[s.b[0],s.b[1],H-h],[s.b[0],s.b[1],H],[s.a[0],s.a[1],H]],fill);
+  if(k==='shadow')band(0.03,'#1d2026');
+  else if(k==='glow'){if(N){const a=P([s.m[0],s.m[1],H]),b2=P([s.m[0],s.m[1],H-0.7]),g=c.createLinearGradient(a[0],a[1],b2[0],b2[1]);g.addColorStop(0,'rgba(255,240,200,.85)');g.addColorStop(1,'rgba(255,240,200,0)');band(0.7,g)}band(0.025,N?'#fffbe8':'#f9f9f6')}
+  else if(k==='std'||k==='niche')poly([[s.a[0],s.a[1],H-0.012],[s.b[0],s.b[1],H-0.012],[s.b[0],s.b[1],H],[s.a[0],s.a[1],H]],N?'#7a7f89':'#fbfbfb','#c9ccd3',.6);
+  else if(k!=='line'&&k!=='track')band(0.03,wCol(it.id)||'#888');
+  if(N)for(const m of D.marks||[]){const dd=Math.abs((m.x-s.a[0])*s.ni[0]+(m.y-s.a[1])*s.ni[1]);if(dd<1.2){const t=((m.x-s.a[0])*(s.b[0]-s.a[0])+(m.y-s.a[1])*(s.b[1]-s.a[1]))/Math.max(1e-9,(s.b[0]-s.a[0])**2+(s.b[1]-s.a[1])**2);if(t>0&&t<1)glow(s.a[0]+(s.b[0]-s.a[0])*t,s.a[1]+(s.b[1]-s.a[1])*t,H-0.5-dd*0.4,0.7,'255,225,170',.22*(1.2-dd))}}}
+ // hanging things
+ const hang=(D.marks||[]).filter(m=>['lus','pipe'].includes(kindOf(itOf(m.id)))).sort((a,b)=>Math.hypot(b.x-cam[0],b.y-cam[1])-Math.hypot(a.x-cam[0],a.y-cam[1]));
+ for(const m of hang){const k=kindOf(itOf(m.id));
+  if(TC([m.x,m.y,H*.5])[2]<NZ)continue;
+  if(k==='pipe'){const a=P([m.x,m.y,H]),b=P([m.x,m.y,0]);c.strokeStyle=N?'#8a8f99':'#b4b9c2';c.lineWidth=Math.max(2,foc*0.06/a[2]);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();continue}
+  const zc=H-0.5;const a=P([m.x,m.y,H]),b=P([m.x,m.y,zc]);c.strokeStyle='#555';c.lineWidth=1.2;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();
+  poly(circ(m.x,m.y,H,0.06),'#c9a227');poly(circ(m.x,m.y,zc,0.3,20),N?'rgba(255,240,200,.95)':'rgba(255,250,235,.9)','#c9a227',1.5);poly(circ(m.x,m.y,zc-0.12,0.18,16),N?'#fff6da':'#f3ead2','#c9a227',1);
+  if(N){glow(m.x,m.y,zc,1.3,'255,230,180',.4);glow(m.x,m.y,H,1,'255,236,190',.25)}}
+ const g=polyGeo(D),cnt={};(D.marks||[]).forEach(m=>cnt[m.id]=(cnt[m.id]||0)+1);
+ $('#v3i').textContent=`${fmt(g.A)} м² · висота ${cm(H)} см · `+Object.entries(cnt).map(([id,n])=>{const it=itOf(id);return it?it.n+': '+n:''}).filter(Boolean).join(' · ')+' — тягніть пальцем, щоб обертати';
+}
+{const T=new Map();let st=null;
+ v3c.addEventListener('pointerdown',e=>{v3c.setPointerCapture(e.pointerId);T.set(e.pointerId,[e.clientX,e.clientY]);st=null});
+ v3c.addEventListener('pointermove',e=>{if(!V||!T.has(e.pointerId))return;const pr=T.get(e.pointerId);T.set(e.pointerId,[e.clientX,e.clientY]);
+  if(T.size>=2){const[a,b]=[...T.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(st)V.zoom=Math.min(3,Math.max(0.4,V.zoom*d/st));st=d}
+  else{V.yaw-=(e.clientX-pr[0])*0.01;V.pit=Math.min((V.D.h||2.7)-0.3,Math.max(0.4,V.pit+(e.clientY-pr[1])*0.008))}
+  if(!V.raf)V.raf=requestAnimationFrame(()=>{if(V){V.raf=0;draw3d()}})});
+ const up=e=>{T.delete(e.pointerId);st=null};v3c.addEventListener('pointerup',up);v3c.addEventListener('pointercancel',up);
+ v3c.addEventListener('wheel',e=>{if(!V)return;e.preventDefault();V.zoom=Math.min(3,Math.max(0.4,V.zoom*(e.deltaY>0?1/1.1:1.1)));draw3d()},{passive:false})}
 $('#edU').onclick=()=>{const h=ED.hist.pop();if(h){ED.D=JSON.parse(h);ED.dsel=-1;ED.lsel=-1;ED.lstart=null;edDraw()}};
 $('#edZi').onclick=()=>zoom(1/1.25);$('#edZo').onclick=()=>zoom(1.25);
 $('#edO').onclick=()=>{ED.ortho=!ED.ortho;$('#edO').classList.toggle('on2',ED.ortho)};
