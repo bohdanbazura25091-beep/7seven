@@ -195,7 +195,7 @@ dialog::backdrop{background:#0007}
   <button id="bCopy">Копіювати текст</button>
   <button id="bSave">Зберегти в історію</button>
   <button id="bGlcOut">Файл для Аркулятора (.glc)</button>
-  <button id="b1c">Файли для 1С (5 шт.)</button>
+  <button id="b1c">Файли для 1С (5 шт. на стелю)</button>
  </div>
  <div class="seg noprint" id="estM" style="margin-bottom:12px"><button data-m="cli" class="on">Кошторис для клієнта</button><button data-m="prod">Лист №1 (виробництво)</button></div>
  <div class="card noprint hide" id="pForm"><div class="pf">
@@ -308,7 +308,7 @@ dialog::backdrop{background:#0007}
  <button id="v3N" class="sm">🌙 Вечір</button><button id="v3H" class="sm">Висота</button><button id="v3R" class="sm" aria-label="Скинути вигляд">⟲</button></div>
  <canvas id="v3c"></canvas><div class="hint" id="v3i">Тягніть пальцем — обертати, двома пальцями — наблизити</div></div>
 <dialog id="dlgL"><p id="dlgLt" style="margin-top:0;font-weight:700"></p><div id="dlgLf"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button id="dlgLn" class="ghost">Скасувати</button><button id="dlgLy" class="pri">OK</button></div></dialog>
-<dialog id="dlgF"><p style="margin-top:0;font-weight:700">Файли для 1С</p><p class="mut" style="margin-top:0">Натисніть на кожен файл, щоб зберегти, або збережіть усі одним архівом. Потім перетягніть 5 файлів у вкладку «Файли» замовлення в 1С.</p>
+<dialog id="dlgF"><p style="margin-top:0;font-weight:700">Файли для 1С</p><p class="mut" style="margin-top:0">Натисніть на кожен файл, щоб зберегти, або збережіть усі одним архівом. Для кожної стелі — окреме замовлення в 1С зі своїм номером: перетягніть її 5 файлів у вкладку «Файли» цього замовлення.</p>
  <div id="dlgFl" style="display:grid;gap:8px"></div><div class="row" style="justify-content:flex-end;margin-top:12px;flex-wrap:wrap"><button id="dlgFz">Усі одним ZIP</button><button id="dlgFx" class="pri">Готово</button></div></dialog>
 <dialog id="dlg"><p id="dlgT" style="margin-top:0;font-weight:700"></p><div class="row" style="justify-content:flex-end"><button id="dlgN" class="ghost">Скасувати</button><button id="dlgY" class="pri">Так</button></div></dialog>
 <div class="toast" id="toast"></div>
@@ -1207,8 +1207,8 @@ function cab(files){// uncompressed MS-CAB; files:[{n:Uint8Array name(cp1251),d:
  let p=coffFiles,off=0;for(const f of files){v.setUint32(p,f.d.length,true);v.setUint32(p+4,off,true);v.setUint16(p+8,0,true);v.setUint16(p+10,dt,true);v.setUint16(p+12,tm,true);v.setUint16(p+14,0x20,true);buf.set(f.n,p+16);p+=16+f.n.length+1;off+=f.d.length}
  p=dataStart;for(const b of blocks){v.setUint32(p,0,true);v.setUint16(p+4,b.length,true);v.setUint16(p+6,b.length,true);buf.set(b,p+8);p+=8+b.length}
  return buf}
-function sheetSVG(r,P){MMU=true;try{return sheetSVG0(r,P)}finally{MMU=false}}
-function sheetSVG0(r,P){const c=E.client,W=1400,H=2000,rows=prodRows(P),su=rows.reduce((a,x)=>a+x.q*x.p,0),d=c.date?c.date.slice(8,10)+'.'+c.date.slice(5,7)+'.'+c.date.slice(2,4):'';
+function sheetSVG(r,P,o){MMU=true;try{return sheetSVG0(r,P,o??E.ord)}finally{MMU=false}}
+function sheetSVG0(r,P,o){const c=E.client,W=1400,H=2000,rows=prodRows(P),su=rows.reduce((a,x)=>a+x.q*x.p,0),d=c.date?c.date.slice(8,10)+'.'+c.date.slice(5,7)+'.'+c.date.slice(2,4):'';
  const D=r.mode==='draw'?r.D:{pts:P.pts,closed:true,marks:[]},n=D.pts.length,t=(x,y,s,w,a,tx)=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="${w||400}" text-anchor="${a||'start'}">${esc(tx)}</text>`;
  const plan=planSVG(D,'').replace('<svg ','<svg x="110" y="250" width="810" height="740" ');
  let st=D.pts.map((a,i)=>{const b=D.pts[(i+1)%n];return`${LET(i)}${LET((i+1)%n)} - ${mmS(Math.hypot(b[0]-a[0],b[1]-a[1])*1000)}`});
@@ -1221,24 +1221,29 @@ function sheetSVG0(r,P){const c=E.client,W=1400,H=2000,rows=prodRows(P),su=rows.
  const yb=y+42+rows.length*34+60;
  return`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial,sans-serif"><rect width="${W}" height="${H}" fill="#fff"/>
  <rect x="104" y="70" width="1240" height="136" fill="none" stroke="#000" stroke-width="2"/><text x="170" y="150" font-size="26" font-weight="800" text-anchor="middle">${esc(S.name)}</text>
- ${t(485,152,21,700,'end','Замовник :')}${t(520,154,27,800,'start',c.name||'')}${t(485,190,21,700,'end','Замовлення(договір) :')}${t(528,192,27,800,'start',(E.ord||'')+' '+d)}${t(1325,192,27,800,'end','['+r.name+']')}
+ ${t(485,152,21,700,'end','Замовник :')}${t(520,154,27,800,'start',c.name||'')}${t(485,190,21,700,'end','Замовлення(договір) :')}${t(528,192,27,800,'start',(o||'')+' '+d)}${t(1325,192,27,800,'end','['+r.name+']')}
  <rect x="104" y="242" width="826" height="756" fill="none" stroke="#000" stroke-dasharray="3 3"/><rect x="945" y="242" width="399" height="756" fill="none" stroke="#000" stroke-dasharray="3 3"/>${plan}
  ${st.map((x,i)=>t(958,272+i*20,16,400,'start',x)).join('')}
  ${t(176,1066,21,800,'start','Полотно : '+(P.it?P.it.n+'_'+P.col+' '+P.it.w+'мм':'—'))}${tb}
- ${t(1072,yb,17,700,'end','Разом :')}${t(1100,yb,17,700,'start',fmt(su))}${t(1148,yb+69,16,400,'end','Передплата (50%) :   '+fmt(su/2))}${bcSVG(bcNum(),'x="560" y="1860" width="280" height="90"')}</svg>`}
+ ${t(1072,yb,17,700,'end','Разом :')}${t(1100,yb,17,700,'start',fmt(su))}${t(1148,yb+69,16,400,'end','Передплата (50%) :   '+fmt(su/2))}${bcSVG(bcNum(o),'x="560" y="1860" width="280" height="90"')}</svg>`}
 const svgPng=svg=>new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=1400;c.height=2000;c.getContext('2d').drawImage(img,0,0);c.toBlob(b=>b?res(b):rej(),'image/png')};img.onerror=rej;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
-$('#b1c').onclick=async()=>{
- const list=E.rooms.map(r=>({r,P:prodOf(r)})).filter(x=>x.P&&x.P.it);if(!list.length)return toast('Немає приміщень з кресленням або розмірами');
- if(!E.ord){toast('Вкажіть № замовлення 1С: Кошторис → Лист №1');return}
- const base=E.ord.replace(/[\\/:*?"<>|\s]/g,''),g=toGlc(E).txt,body=g.slice(g.indexOf('ROOMBEGIN'),g.lastIndexOf('ROOMEND')+7)+'\r\n';
- const glc=enc1251(g),txt=enc1251(list.map(x=>statTxt(x.P)).join('')),np=new TextEncoder().encode(np20(list));
+/* кожна стеля — окреме замовлення в 1С: свій номер (№ замовлення, +1, +2…) і свій комплект із 5 файлів */
+async function bundle1c(r,P,o){
+ const base=o.replace(/[\\/:*?"<>|\s]/g,''),g=toGlc({...E,ord:o,rooms:[r]}).txt,body=g.slice(g.indexOf('ROOMBEGIN'),g.lastIndexOf('ROOMEND')+7)+'\r\n';
+ const glc=enc1251(g),txt=enc1251(statTxt(P)),np=new TextEncoder().encode(np20([{r,P}]));
  const cb=cab([{n:enc1251(base+'.glc'),d:enc1251(body)},{n:enc1251(base+'.txt'),d:txt},{n:enc1251(base+'_нп20.txt'),d:np}]);
  const F=[[base+'.glc',glc],[base+'.txt',txt],[base+'_нп20.txt',np],[base+'.cab',cb]];
- try{F.push([base+'.png',await svgPng(sheetSVG(list[0].r,list[0].P))])}catch(e){}
- const urls=F.map(([n,d])=>URL.createObjectURL(d instanceof Blob?d:new Blob([d],{type:'application/octet-stream'})));
- $('#dlgFl').innerHTML=F.map(([n],i)=>`<a class="btn" href="${urls[i]}" download="${esc(n)}" style="display:block;text-align:start;padding:10px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit;font-weight:700">⬇ ${esc(n)}</a>`).join('');
+ try{F.push([base+'.png',await svgPng(sheetSVG(r,P,o))])}catch(e){}
+ return F}
+$('#b1c').onclick=async()=>{
+ if(!E.ord){toast('Вкажіть № замовлення 1С: Кошторис → Лист №1');return}
+ const list=E.rooms.map(r=>({r,P:prodOf(r)})).filter(x=>x.P).map((x,i)=>({...x,o:ordI(i)})).filter(x=>x.P.it);if(!list.length)return toast('Немає приміщень з кресленням або розмірами');
+ const G=[];for(const x of list)G.push({x,F:await bundle1c(x.r,x.P,x.o)});
+ const F=G.flatMap(g=>g.F),urls=F.map(([n,d])=>URL.createObjectURL(d instanceof Blob?d:new Blob([d],{type:'application/octet-stream'})));let k=0;
+ $('#dlgFl').innerHTML=G.map(g=>`${G.length>1?`<div style="font-weight:800;margin-top:6px">№ ${esc(g.x.o)} — ${esc(g.x.r.name)}</div>`:''}`+g.F.map(([n])=>`<a class="btn" href="${urls[k++]}" download="${esc(n)}" style="display:block;text-align:start;padding:10px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit;font-weight:700">⬇ ${esc(n)}</a>`).join('')).join('');
  $('#dlgFl').onclick=e=>{const a=e.target.closest('a');if(a){a.style.opacity=.5;a.textContent='✓ '+a.textContent.slice(2)}};
- $('#dlgFz').onclick=async()=>{const parts=await Promise.all(F.map(async([n,d])=>[n,d instanceof Blob?new Uint8Array(await d.arrayBuffer()):d]));dl(base+'.zip',zipStore(parts),'application/zip')};
+ const zb=list[0].o.replace(/[\\/:*?"<>|\s]/g,'')+(list.length>1?'-'+list[list.length-1].o.replace(/[\\/:*?"<>|\s]/g,''):'');
+ $('#dlgFz').onclick=async()=>{const parts=await Promise.all(F.map(async([n,d])=>[n,d instanceof Blob?new Uint8Array(await d.arrayBuffer()):d]));dl(zb+'.zip',zipStore(parts),'application/zip')};
  $('#dlgFx').onclick=()=>{$('#dlgF').close();setTimeout(()=>urls.forEach(u=>URL.revokeObjectURL(u)),60000)};
  $('#dlgF').showModal()};
 const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
