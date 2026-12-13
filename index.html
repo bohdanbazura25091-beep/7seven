@@ -192,7 +192,7 @@ dialog::backdrop{background:#0007}
   <button id="bCopy">Копіювати текст</button>
   <button id="bSave">Зберегти в історію</button>
   <button id="bGlcOut">Файл для Аркулятора (.glc)</button>
-  <button id="b1c">Файл для 1С (УНФ)</button>
+  <button id="b1c">Файли для 1С (5 шт.)</button>
  </div>
  <div class="seg noprint" id="estM" style="margin-bottom:12px"><button data-m="cli" class="on">Кошторис для клієнта</button><button data-m="prod">Лист №1 (виробництво)</button></div>
  <div class="card noprint hide" id="pForm"><div class="pf">
@@ -312,7 +312,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
-const r2=n=>Math.round(n*100)/100;
+const r2=n=>Math.round(Math.round(n*1000)/10)/100;
 const money=n=>Math.round(n).toLocaleString('uk-UA').replace(/,/g,' ')+' грн';
 const fmt=n=>r2(n).toLocaleString('uk-UA');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -341,9 +341,9 @@ const AF={perim:'D',corners:'E+F',area:'A'};
 function migrate(){for(const it of S.items){if(it.f===undefined){it.f=AF[it.a]||'';delete it.a}}
  if(!S.v2){S.v2=1;const T={karn:'wall',shad:'wall',line:'line'};for(const it of S.items)if(!it.t&&T[it.id])it.t=T[it.id];
   for(const d of DEF.items)if((d.id==='park'||d.id==='trek')&&!S.items.some(x=>x.id===d.id)){const i=S.items.findIndex(x=>x.id===(d.id==='park'?'shad':'line'));S.items.splice(i<0?S.items.length:i+1,0,{...d,f:''})}}}
-const CAT0=[["CL001","Лакова біла 2,00 м","CLASSIC",2000,2.8],["CL002","Лакова біла 2,40 м","CLASSIC",2400,2.8],["CL003","Лакова біла 2,70 м","CLASSIC",2700,2.8],["CL004","Лакова біла 3,00 м","CLASSIC",3000,2.8],["CL005","Лакова біла 3,20 м","CLASSIC",3200,2.8],["CL006","Лакова біла 3,60 м","CLASSIC",3600,2.8],["CL007","Лакова біла 4,00 м","CLASSIC",4000,2.8],["CL008","Лакова біла 5,00 м","CLASSIC",5000,2.8],["CL018","Матова біла 2,00 м","CLASSIC",2000,2.1],["CL019","Матова біла 2,40 м","CLASSIC",2400,2.1],["CL020","Матова біла 2,70 м","CLASSIC",2700,2.1],["CL021","Матова біла 3,00 м","CLASSIC",3000,2.1],["CL022","Матова біла 3,20 м","CLASSIC",3200,2.1],["CL028","Матова біла 3,40 м","CLASSIC",3400,2.1],["CL029","Матова біла 3,70 м","CLASSIC",3700,2.1],["CL023","Матова біла 3,60 м","CLASSIC",3600,2.1],["CL024","Матова біла 4,00 м","CLASSIC",4000,2.35],["CL025","Матова біла 4,50 м","CLASSIC",4500,2.35],["CL026","Матова біла 5,00 м","CLASSIC",5000,2.35],["CL009","Сатинова біла 2,00 м","CLASSIC",2000,2.1],["CL010","Сатинова біла 2,40 м","CLASSIC",2400,2.1],["CL011","Сатинова біла 2,70 м","CLASSIC",2700,2.1],["CL012","Сатинова біла 3,00 м","CLASSIC",3000,2.1],["CL013","Сатинова біла 3,20 м","CLASSIC",3200,2.1],["CL014","Сатинова біла 3,60 м","CLASSIC",3600,2.1],["CL015","Сатинова біла 4,00 м","CLASSIC",4000,2.35],["CL016","Сатинова біла 4,50 м","CLASSIC",4500,2.35],["CL017","Сатинова біла 5,00 м","CLASSIC",5000,2.35],["MR001","Лакова біла 2,00 м","PREMIUM",2000,3.0],["MR002","Лакова біла 2,40 м","PREMIUM",2400,3.0],["MR003","Лакова біла 2,70 м","PREMIUM",2700,3.0],["MR004","Лакова біла 3,00 м","PREMIUM",3000,3.0],["MR005","Лакова біла 3,20 м","PREMIUM",3200,3.0],["MR006","Лакова біла 3,60 м","PREMIUM",3600,3.0],["MR007","Лакова біла 4,00 м","PREMIUM",4000,3.5],["MR008","Лакова біла 4,50 м","PREMIUM",4500,3.5],["MR009","Лакова біла 5,00 м","PREMIUM",5000,3.5],["MR010","Лакова кольорова 2,00 м","PREMIUM",2000,3.1],["MR011","Лакова кольорова 2,40 м","PREMIUM",2400,3.1],["MR012","Лакова кольорова 2,70 м","PREMIUM",2700,3.1],["MR013","Лакова кольорова 3,20 м","PREMIUM",3200,3.1],["MR014","Лакова кольорова 3,60 м","PREMIUM",3600,3.1],["MR015","Лакова кольорова 4,00 м","PREMIUM",4000,3.7],["MR016","Лакова кольорова 5,00 м","PREMIUM",5000,3.7],["MR017","Матова біла 1,50 м","PREMIUM",1500,2.8],["MR018","Матова біла 2,00 м","PREMIUM",2000,2.8],["MR019","Матова біла 2,40 м","PREMIUM",2400,2.8],["MR154","Матова біла 2,60 м","PREMIUM",2600,2.8],["MR020","Матова біла 2,70 м","PREMIUM",2700,2.8],["MR021","Матова біла 3,00 м","PREMIUM",3000,2.8],["MR82","Матова біла 3,20 м","PREMIUM",3200,2.8],["MR139","Матова біла 3,40 м","PREMIUM",3400,2.8],["MR155","Матова біла 3,50 м","PREMIUM",3500,2.8],["MR023","Матова біла 3,60 м","PREMIUM",3600,2.8],["MR024","Матова біла 4,00 м","PREMIUM",4000,3.05],["MR145","Матова біла 4.25 м","PREMIUM",4250,3.05],["MR025","Матова біла 4,50 м","PREMIUM",4500,3.05],["MR146","Матова біла 4,750 м","PREMIUM",4750,3.05],["MR026","Матова біла 5,00 м","PREMIUM",5000,3.05],["CL027","Матова біла 5,40 м","PREMIUM",5400,3.4],["MR152","Матова біла 5,50 м","PREMIUM",5500,3.4],["MR027","Матова біла 5,80 м","PREMIUM",5800,3.4],["MR153","Матова біла 6,00 м","PREMIUM",6000,4.2],["MR028","Матова кольорова 2,00 м","PREMIUM",2000,3.05],["MR029","Матова кольорова 2,70 м","PREMIUM",2700,3.05],["MR030","Матова кольорова 3,20 м","PREMIUM",3200,3.05],["MR136","Матова кольорова 3,60 м","PREMIUM",3600,3.05],["MR031","Матова кольорова 4,00 м","PREMIUM",4000,3.45],["MR140","Матова кольорова 4,50 м","PREMIUM",4500,3.45],["MR032","Матова кольорова 5,00 м","PREMIUM",5000,3.45],["MR033","Сатинова біла 2,00 м","PREMIUM",2000,2.8],["MR034","Сатинова біла 2,40 м","PREMIUM",2400,2.8],["MR035","Сатинова біла 2,70 м","PREMIUM",2700,2.8],["MR036","Сатинова біла 3,00 м","PREMIUM",3000,2.8],["MR037","Сатинова біла 3,20 м","PREMIUM",3200,2.8],["MR038","Сатинова біла 3,60 м","PREMIUM",3600,2.8],["MR039","Сатинова біла 4,00 м","PREMIUM",4000,3.05],["MR040","Сатинова біла 4,50 м","PREMIUM",4500,3.05],["MR041","Сатинова біла 5,00 м","PREMIUM",5000,3.05],["MR042","Сатинова кольорова 2,00 м","PREMIUM",2000,3.05],["MR043","Сатинова кольорова 2,70 м","PREMIUM",2700,3.05],["MR044","Сатинова кольорова 3,20 м","PREMIUM",3200,3.05],["MR138","Сатинова кольорова 3,60 м","PREMIUM",3600,3.05],["MR045","Сатинова кольорова 4,00 м","PREMIUM",4000,3.45],["MR046","Сатинова кольорова 5,00 м","PREMIUM",5000,3.45],["MR022","Матова біла текстурна 3,20 м","ЕКСКЛЮЗИВИ",3200,5.9],["MR048","Перламутр 1,30 м","ЕКСКЛЮЗИВИ",1300,7.9],["MR047","Металік 3,20 м","ЕКСКЛЮЗИВИ",3200,7.9],["MR051","Галактика біла 3,20 м","ЕКСКЛЮЗИВИ",3200,7.9],["MR052","Галактика кольорова 3,20 м","ЕКСКЛЮЗИВИ",3200,7.9],["MR053","Thread 3,20 м","ЕКСКЛЮЗИВИ",3200,5.9],["MR054","SKY PRINT","ЕКСКЛЮЗИВИ",3200,7.9],["MR055","Translucent","ЕКСКЛЮЗИВИ",3200,4.7],["MR137","Тканина Descor 3,20 м","ЕКСКЛЮЗИВИ",3200,7.9],["MR150","Тканина Descor 4.0 м","ЕКСКЛЮЗИВИ",4000,7.9],["MR151","ST-96/19","ЕКСКЛЮЗИВИ",3200,7.9],["H01","Сатинова біла 5,50 м","ЕКСКЛЮЗИВИ",5500,3.4],["M150","Прозора плівка","ЕКСКЛЮЗИВИ",3200,7.9]];
-const PR0=()=>({rate:42.2,sh:8,disc:0,cat:CAT0.map(([a,n,s,w,p])=>({a,n,s,w,p})),wk:[{a:'MR1',n:'Обробка кутів',u:'шт.',p:0.4,f:'E+F'},{a:'MR2',n:'Криволінійність',u:'м.п',p:1.75,f:'J'}]});
-migrate();if(!S.pr)S.pr=PR0();save('7s_set',S);
+const CAT0=[["CL001","Лакова біла 2,00 м","CLASSIC",2000,2.8],["CL002","Лакова біла 2,40 м","CLASSIC",2400,2.8],["CL003","Лакова біла 2,70 м","CLASSIC",2700,2.8],["CL004","Лакова біла 3,00 м","CLASSIC",3000,2.8],["CL005","Лакова біла 3,20 м","CLASSIC",3200,2.8],["CL006","Лакова біла 3,60 м","CLASSIC",3600,2.8],["CL007","Лакова біла 4,00 м","CLASSIC",4000,3.2],["CL008","Лакова біла 5,00 м","CLASSIC",5000,3.2],["CL018","Матова біла 2,00 м","CLASSIC",2000,2.5],["CL019","Матова біла 2,40 м","CLASSIC",2400,2.5],["CL020","Матова біла 2,70 м","CLASSIC",2700,2.5],["CL021","Матова біла 3,00 м","CLASSIC",3000,2.5],["CL022","Матова біла 3,20 м","CLASSIC",3200,2.5],["CL028","Матова біла 3,40 м","CLASSIC",3400,2.5],["CL023","Матова біла 3,60 м","CLASSIC",3600,2.5],["CL024","Матова біла 4,00 м","CLASSIC",4000,2.75],["CL025","Матова біла 4,50 м","CLASSIC",4500,2.75],["CL026","Матова біла 5,00 м","CLASSIC",5000,2.75],["CL009","Сатинова біла 2,00 м","CLASSIC",2000,2.5],["CL010","Сатинова біла 2,40 м","CLASSIC",2400,2.5],["CL011","Сатинова біла 2,70 м","CLASSIC",2700,2.5],["CL012","Сатинова біла 3,00 м","CLASSIC",3000,2.5],["CL013","Сатинова біла 3,20 м","CLASSIC",3200,2.5],["CL014","Сатинова біла 3,60 м","CLASSIC",3600,2.5],["CL015","Сатинова біла 4,00 м","CLASSIC",4000,2.75],["CL016","Сатинова біла 4,50 м","CLASSIC",4500,2.75],["CL017","Сатинова біла 5,00 м","CLASSIC",5000,2.75],["MR001","Лакова біла 2,00 м","PREMIUM",2000,3.0],["MR002","Лакова біла 2,40 м","PREMIUM",2400,3.0],["MR003","Лакова біла 2,70 м","PREMIUM",2700,3.0],["MR004","Лакова біла 3,00 м","PREMIUM",3000,3.0],["MR005","Лакова біла 3,20 м","PREMIUM",3200,3.0],["MR006","Лакова біла 3,60 м","PREMIUM",3600,3.0],["MR007","Лакова біла 4,00 м","PREMIUM",4000,3.5],["MR008","Лакова біла 4,50 м","PREMIUM",4500,3.5],["MR009","Лакова біла 5,00 м","PREMIUM",5000,3.5],["MR010","Лакова кольорова 2,00 м","PREMIUM",2000,3.1],["MR011","Лакова кольорова 2,40 м","PREMIUM",2400,3.1],["MR012","Лакова кольорова 2,70 м","PREMIUM",2700,3.1],["MR013","Лакова кольорова 3,20 м","PREMIUM",3200,3.1],["MR014","Лакова кольорова 3,60 м","PREMIUM",3600,3.1],["MR015","Лакова кольорова 4,00 м","PREMIUM",4000,3.7],["MR016","Лакова кольорова 5,00 м","PREMIUM",5000,3.7],["MR017","Матова біла 1,50 м","PREMIUM",1500,2.8],["MR018","Матова біла 2,00 м","PREMIUM",2000,2.8],["MR019","Матова біла 2,40 м","PREMIUM",2400,2.8],["MR154","Матова біла 2,60 м","PREMIUM",2600,2.8],["MR020","Матова біла 2,70 м","PREMIUM",2700,2.8],["MR021","Матова біла 3,00 м","PREMIUM",3000,2.8],["MR82","Матова біла 3,20 м","PREMIUM",3200,2.8],["MR139","Матова біла 3,40 м","PREMIUM",3400,2.8],["MR155","Матова біла 3,50 м","PREMIUM",3500,2.8],["MR023","Матова біла 3,60 м","PREMIUM",3600,2.8],["MR024","Матова біла 4,00 м","PREMIUM",4000,3.05],["MR145","Матова біла 4.25 м","PREMIUM",4250,3.05],["MR025","Матова біла 4,50 м","PREMIUM",4500,3.05],["MR146","Матова біла 4,750 м","PREMIUM",4750,3.05],["MR026","Матова біла 5,00 м","PREMIUM",5000,3.05],["CL027","Матова біла 5,40 м","PREMIUM",5400,3.4],["MR152","Матова біла 5,50 м","PREMIUM",5500,3.4],["MR027","Матова біла 5,80 м","PREMIUM",5800,3.4],["MR153","Матова біла 6,00 м","PREMIUM",6000,4.2],["MR028","Матова кольорова 2,00 м","PREMIUM",2000,3.05],["MR029","Матова кольорова 2,70 м","PREMIUM",2700,3.05],["MR030","Матова кольорова 3,20 м","PREMIUM",3200,3.05],["MR136","Матова кольорова 3,60 м","PREMIUM",3600,3.05],["MR031","Матова кольорова 4,00 м","PREMIUM",4000,3.45],["MR140","Матова кольорова 4,50 м","PREMIUM",4500,3.45],["MR032","Матова кольорова 5,00 м","PREMIUM",5000,3.45],["MR033","Сатинова біла 2,00 м","PREMIUM",2000,2.8],["MR034","Сатинова біла 2,40 м","PREMIUM",2400,2.8],["MR035","Сатинова біла 2,70 м","PREMIUM",2700,2.8],["MR036","Сатинова біла 3,00 м","PREMIUM",3000,2.8],["MR037","Сатинова біла 3,20 м","PREMIUM",3200,2.8],["MR038","Сатинова біла 3,60 м","PREMIUM",3600,2.8],["MR039","Сатинова біла 4,00 м","PREMIUM",4000,3.05],["MR040","Сатинова біла 4,50 м","PREMIUM",4500,3.05],["MR041","Сатинова біла 5,00 м","PREMIUM",5000,3.05],["MR042","Сатинова кольорова 2,00 м","PREMIUM",2000,3.05],["MR043","Сатинова кольорова 2,70 м","PREMIUM",2700,3.05],["MR044","Сатинова кольорова 3,20 м","PREMIUM",3200,3.05],["MR138","Сатинова кольорова 3,60 м","PREMIUM",3600,3.05],["MR045","Сатинова кольорова 4,00 м","PREMIUM",4000,3.45],["MR046","Сатинова кольорова 5,00 м","PREMIUM",5000,3.45],["MR022","Матова біла текстурна 3,20 м","ЕКСКЛЮЗИВИ",3200,5.9],["MR048","Перламутр 1,30 м","ЕКСКЛЮЗИВИ",1300,7.9],["MR047","Металік 3,20 м","ЕКСКЛЮЗИВИ",3200,7.9],["MR051","Галактика біла 3,20 м","ЕКСКЛЮЗИВИ",3200,7.9],["MR052","Галактика кольорова 3,20 м","ЕКСКЛЮЗИВИ",3200,7.9],["MR053","Thread 3,20 м","ЕКСКЛЮЗИВИ",3200,5.9],["MR054","SKY PRINT","ЕКСКЛЮЗИВИ",3200,7.9],["MR055","Translucent","ЕКСКЛЮЗИВИ",3200,4.7],["MR137","Тканина Descor 3,20 м","ЕКСКЛЮЗИВИ",3200,7.9],["MR150","Тканина Descor 4.0 м","ЕКСКЛЮЗИВИ",4000,7.9],["MR151","ST-96/19","ЕКСКЛЮЗИВИ",3200,7.9],["H01","Сатинова біла 5,50 м","ЕКСКЛЮЗИВИ",5500,3.4],["M150","Прозора плівка","ЕКСКЛЮЗИВИ",3200,7.9]];
+const PR0=()=>({v:2,rate:42.2,sh:8,disc:0,cat:CAT0.map(([a,n,s,w,p])=>({a,n,s,w,p})),wk:[{a:'MR1',n:'Обробка кутів',u:'шт.',p:0.4,f:'E+F'},{a:'MR2',n:'Криволінійність',u:'м.п',p:1.75,f:'J'}]});
+migrate();if(!S.pr)S.pr=PR0();if(!S.pr.v){S.pr.v=2;S.pr.cat=PR0().cat}save('7s_set',S);
 let H=load('7s_hist',[]);
 const blank=()=>({id:uid(),client:{name:'',phone:'',addr:'',date:today()},rooms:[newRoom(1)],disc:0,trip:0,note:'',status:'active'});
 function newRoom(i){return{id:uid(),name:'Приміщення '+i,mode:'rect',L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,q:{}}}
@@ -416,6 +416,7 @@ function calcAll(){
 }
 
 /* ---------- production (shrink, roll, Лист №1) ---------- */
+const MAXS=0.09;
 const famOf=c=>(c.s?c.s+' · ':'')+c.n.replace(/\s*\d+([.,]\d+)?\s*м\.?\s*$/,'');
 const fams=()=>[...new Set(S.pr.cat.filter(c=>c.w>0).map(famOf))];
 const pdisc=()=>E.pd!==undefined&&E.pd!==''?num(E.pd):num(S.pr.disc);
@@ -429,10 +430,12 @@ function prodOf(r){
  if(!A0.size)A0.add(0);let best=null;
  for(const deg of A0){const th=deg*Math.PI/180,cs=Math.cos(th),sn=Math.sin(th),rp=pts.map(([x,y])=>[x*cs+y*sn,-x*sn+y*cs]);
   const xs=rp.map(q=>q[0]),ys=rp.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys),X1=(Math.max(...xs)-x0)*1000,Y1=(Math.max(...ys)-y0)*1000,Xs=X1*(1-sx),Ys=Y1*(1-sy);
-  const fix=pr.roll?its.find(c=>c.w===num(pr.roll)):null,it=fix||its.find(c=>c.w>=Ys-0.5)||its[its.length-1],fit=!!it&&it.w>=Ys-0.5,cons=it?it.w*Xs/1e6:0;
-  const sc=(fit?0:1e6)+(it&&it.w>3600?1e4:0)+cons*10+(it?it.w/1e5:0);if(!best||sc<best.sc-1e-9)best={sc,deg,th,cs,sn,x0,y0,X1,Y1,Xs,Ys,it,fit,cons}}
- const g=geo(r);return{...best,sx,sy,shx,shy,fam,its,col:pr.col||'303',A:g.A,Ash:g.A*(1-sx)*(1-sy),harp:g.P*(1-(sx+sy)/2),g,pts,vp,
-  tp:([x,y])=>[(x*best.cs+y*best.sn-best.x0)*(1-sx)*1000,(-x*best.sn+y*best.cs-best.y0)*(1-sy)*1000]};
+  const ok=c=>Ys<=c.w+0.5||Y1*(1-Math.max(sy,MAXS))<=c.w+0.5,fix=pr.roll?its.find(c=>c.w===num(pr.roll)):null,it=fix||its.find(ok)||its[its.length-1],fit=!!it&&ok(it);
+  const sye=it&&fit&&Ys>it.w+0.5?1-it.w/Y1:sy,Ys2=Y1*(1-sye),cons=it?it.w*Math.round(Xs)/1e6:0;
+  const sc=(fit?0:1e6)+(it&&it.w>3600?1e4:0)+cons*10+(it?it.w/1e5:0);if(!best||sc<best.sc-1e-9)best={sc,deg,th,cs,sn,x0,y0,X1,Y1,Xs,Ys:Ys2,it,fit,cons,sye,tight:sye!==sy}}
+ const g=geo(r),sy2=best.sye,tp=([x,y])=>[(x*best.cs+y*best.sn-best.x0)*(1-sx)*1000,(-x*best.sn+y*best.cs-best.y0)*(1-sy2)*1000];
+ const tq=pts.map(tp);let harp=0;for(let i=0;i<tq.length;i++){const a=tq[i],b=tq[(i+1)%tq.length];harp+=Math.hypot(b[0]-a[0],b[1]-a[1])/1000}
+ return{...best,sx,sy:sy2,shx,shy:Math.round(sy2*10000)/100,fam,its,col:pr.col||'303',A:g.A,Ash:g.A*(1-sx)*(1-sy2),harp,g,pts,vp,tp};
 }
 function prodRows(P){const R=[];if(!P)return R;const it=P.it;
  if(it&&P.A>0)R.push({a:it.a,n:`${it.n}_${P.col} ${it.w}мм`,u:'м.кв.',q:r2(P.A),p:r2(Math.max(0,it.p-pdisc()))});
@@ -443,6 +446,7 @@ function prodText(r){const P=prodOf(r);if(!P)return'<span class="mut">Задай
  if(!P.it)return'<span class="warn">У прайсі полотен немає ширин для «'+esc(P.fam)+'»</span>';
  return`Рулон <b>${P.it.w}</b> (${esc(P.it.a)}) · полотно <b>${mmS(P.Xs)} × ${mmS(P.Ys)}</b> мм · поворот ${fmt(P.deg)}°<br>Витрата <b>${P.cons.toLocaleString('uk-UA',{maximumFractionDigits:3})} м²</b> · полотно після усадки ${fmt(P.Ash)} м² · гарпун ${fmt(P.harp)} м`+
   (P.fit?'':`<br><span class="warn">Найширший рулон ${P.it.w} мм вужчий за ${mmS(P.Ys)} мм: потрібна спайка або інше полотно</span>`)+
+  (P.tight?`<br>Усадку по ширині збільшено до <b>${fmt(P.shy)}%</b>, щоб полотно влізло в рулон ${P.it.w}`:'')+
   (Math.max(P.shx,P.shy)>9?'<br><span class="warn">Усадка понад 9% — погодьте з менеджером</span>':'')}
 function prodHTML(r){const pr=r.pr||{},P=prodOf(r),fl=fams(),fam=P?P.fam:(pr.fam||fl[0]),its=S.pr.cat.filter(c=>famOf(c)===fam&&c.w>0).sort((a,b)=>a.w-b.w);
  const rots=[...new Set((r.mode==='draw'&&r.D?r.D.pts:[]).map((a,i,p)=>{const b=p[(i+1)%p.length];let t=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;t=((t%90)+90)%90;return Math.round(t*100)/100%90}).filter(t=>t>0.01).flatMap(t=>[t,t+90]))];
@@ -481,7 +485,7 @@ function rProd(){
    ${P.fit?'':'<p style="color:#e0253a;font-weight:700">Полотно ширше за рулон — потрібна спайка</p>'}${cutSVG(P)}
    <table><thead><tr><th>#</th><th>Артикул</th><th>Найменування</th><th>Од.</th><th class="n">Кільк.</th><th class="n">Ціна</th><th class="n">Сума</th></tr></thead><tbody>
    ${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.a)}</td><td>${esc(x.n)}</td><td>${esc(x.u)}</td><td class="n">${fmt(x.q)}</td><td class="n">${fmt(x.p)}</td><td class="n">${fmt(x.q*x.p)}</td></tr>`).join('')}</tbody></table>
-   <div class="ptot"><span>[ * ${fmt(rate)} = ${fmt(su*rate)} грн ]</span><span>Разом: ${fmt(su)} $</span></div></div>`}
+   <div class="ptot"><span>[ * ${fmt(rate)} = ${fmt(su*rate)} грн ]</span><span>Разом: ${fmt(su)} $</span></div><div style="text-align:end;font-style:italic;text-decoration:underline;margin-top:6px">Передплата (50%): ${fmt(su/2)}</div></div>`}
  if(!out)return $('#doc').innerHTML='<p class="mut">Немає приміщень з розмірами або кресленням.</p>';
  $('#doc').innerHTML=out+`<div class="tot"><span>Усього по замовленню</span><span>${fmt(TU)} $ = ${money(TU*rate)}</span></div>`}
 let ESTM='cli';
@@ -1150,19 +1154,56 @@ function toGlc(est){
  L.push('glob_esti1_start_','doc_rows_start_','glob_esti1_end_');
  return{txt:L.join('\r\n')+'\r\n',n:rooms.length,skip:est.rooms.length-rooms.length};
 }
-$('#b1c').onclick=()=>{
- const t=calcAll(),rows=new Map();
- for(const x of t.rs){const cv=S.canv.find(c=>c.id===x.r.canv)||S.canv[0]||{};
-  x.lines.forEach((l,j)=>{const src=j===0&&x.g.A>0?{n:cv.n,k:cv.k}:S.items.find(it=>it.n===l.n)||{n:l.n};
-   const key=(src.k||src.n)+'|'+l.p;const o=rows.get(key)||{k:src.k||'',n:src.n||l.n,u:l.u,p:l.p,q:0};o.q+=l.q;rows.set(key,o)})}
- if(!rows.size)return toast('Кошторис порожній');
- const k=t.sub>0?(t.tot-t.trip)/t.sub:1,c=v=>'"'+String(v).replace(/"/g,'""')+'"',n2=v=>String(Math.round(v*100)/100).replace('.',',');
- const L=[['Код','Номенклатура','Од.','Кількість','Ціна','Знижка %','Сума'].map(c).join(';')];
- for(const o of rows.values())L.push([c(o.k),c(o.n),c(o.u),n2(o.q),n2(o.p),n2(num(E.disc)),n2(o.q*o.p*k)].join(';'));
- if(t.trip)L.push([c(''),c('Виїзд / доставка'),c('послуга'),'1',n2(t.trip),'0',n2(t.trip)].join(';'));
- const nm=('1С '+(E.client.addr||E.client.name||'7seven')+' '+dUA(E.client.date)).replace(/[\\/:*?"<>|]/g,' ').trim();
- try{dl(nm+'.csv','\ufeff'+L.join('\r\n')+'\r\n','text/csv');toast('Файл для 1С збережено')}catch(e){toast('Не вдалося зберегти файл')}
-};
+/* ---------- 1С bundle: .glc, .txt, _нп20.txt, .cab, .png (як зберігає Аркулятор) ---------- */
+const cnum=v=>String(Math.round(v*1000)/1000).replace('.',','),dnum=v=>String(r2(v));
+function statTxt(P){const g=P.g;return[['Площа, м.кв.',r2(P.A)],['Полотно, м.кв.',r2(P.Ash)],['Витрата, м.кв.',Math.round(P.cons*1000)/1000],['Периметр, м',r2(g.P)],['Внутр. кути, шт.',g.E||0],['Зовн. кути, шт.',g.F||0],
+ ['Крив.діл., шт.',g.K||0],['Крив.діл., м',r2(g.J||0)],['Гарпун, м.п.',r2(P.harp)],['Довжина швів, м.п.',0],['Внутрішні вирізи, м.кв.',0],['Внутр.вирізи, м.п.',0],['Ручной шов, м.п.',0],['',0],['',0]].map(([a,b])=>a+'\t'+cnum(b)).join('\r\n')+'\r\n'}
+function np20(list){const L=['НеОчищать'],row=(k,n,u,q)=>L.push(k+'\t'+n+'\t'+u+'\t'+dnum(q)+'\t0\t10');
+ for(const{r,P}of list){const g=P.g;L.push('RoomName\t'+r.name,'doc_rows_start_','doc_rows_start_\tЗаказПокупателя.Продукция');
+  row('Строка_\t1','Площадь','м.кв.',P.A);if(P.it)row('VR_PWid\tvar_','VR_PWid','м.п.',P.it.w/1000);row('ФР-00000672\tvar_','Обработка углов больше 4-х','шт.',(g.E||0)+(g.F||0));
+  L.push('doc_rows_start_\tЗаказНаПроизводство.Ресурсы');row('Строка_\t1','Полотно (списание м.п.)','м.п.',P.Xs/1000);row('ФР-00000625\tvar_','Гарпун','м.п.',Math.round(P.harp*10)/10);
+  L.push('doc_rows_start_\tЗаказНаПроизводство.Операции');row('ФР-00000669\tvar_','Пайка гарпуна','м.п.',g.P);row('ФР-00001591\tvar_','Работы 1','м.кв.',P.A);row('ФР-00001598\tvar_','Работы 2','м.кв.',P.A)}
+ return'﻿'+L.join('\r\n')+'\r\n'}
+function cab(files){// uncompressed MS-CAB; files:[{n:Uint8Array name(cp1251),d:Uint8Array}]
+ const all=new Uint8Array(files.reduce((a,f)=>a+f.d.length,0));let o=0;for(const f of files){all.set(f.d,o);o+=f.d.length}
+ const blocks=[];for(let i=0;i<all.length||!blocks.length;i+=32768)blocks.push(all.subarray(i,i+32768));
+ const now=new Date(),dt=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate(),tm=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1);
+ const fl=files.reduce((a,f)=>a+16+f.n.length+1,0),coffFiles=36+8,dataStart=coffFiles+fl,size=dataStart+blocks.reduce((a,b)=>a+8+b.length,0);
+ const buf=new Uint8Array(size),v=new DataView(buf.buffer);buf.set([77,83,67,70]);v.setUint32(8,size,true);v.setUint32(16,coffFiles,true);buf[24]=3;buf[25]=1;v.setUint16(26,1,true);v.setUint16(28,files.length,true);
+ v.setUint32(36,dataStart,true);v.setUint16(40,blocks.length,true);v.setUint16(42,0,true);
+ let p=coffFiles,off=0;for(const f of files){v.setUint32(p,f.d.length,true);v.setUint32(p+4,off,true);v.setUint16(p+8,0,true);v.setUint16(p+10,dt,true);v.setUint16(p+12,tm,true);v.setUint16(p+14,0x20,true);buf.set(f.n,p+16);p+=16+f.n.length+1;off+=f.d.length}
+ p=dataStart;for(const b of blocks){v.setUint32(p,0,true);v.setUint16(p+4,b.length,true);v.setUint16(p+6,b.length,true);buf.set(b,p+8);p+=8+b.length}
+ return buf}
+function sheetSVG(r,P){const c=E.client,W=1400,H=2000,rows=prodRows(P),su=rows.reduce((a,x)=>a+x.q*x.p,0),d=c.date?c.date.slice(8,10)+'.'+c.date.slice(5,7)+'.'+c.date.slice(2,4):'';
+ const D=r.mode==='draw'?r.D:{pts:P.pts,closed:true,marks:[]},n=D.pts.length,t=(x,y,s,w,a,tx)=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="${w||400}" text-anchor="${a||'start'}">${esc(tx)}</text>`;
+ const plan=planSVG(D,'').replace('<svg ','<svg x="110" y="250" width="810" height="740" ');
+ let st=D.pts.map((a,i)=>{const b=D.pts[(i+1)%n];return`${LET(i)}${LET((i+1)%n)} - ${mmS(Math.hypot(b[0]-a[0],b[1]-a[1])*1000)}`});
+ st=st.concat(['','-------------------------',`Площа, м.кв. - ${fmt(P.A)}`,`Витрата, м.кв. - ${P.cons.toLocaleString('uk-UA',{maximumFractionDigits:3})}`,`Периметр, м - ${fmt(P.g.P)}`,`Внутр. кути, шт. - ${P.g.E||0}`,`Зовн. кути, шт. - ${P.g.F||0}`,`Крив.діл., шт. - ${P.g.K||0}`,`Крив.діл., м - ${fmt(P.g.J||0)}`,`Гарпун, м.п. - ${fmt(P.harp)}`]);
+ const cw=[50,138,518,104,104,104,104],cx=[118];cw.forEach((w,i)=>cx.push(cx[i]+w));let tb='',y=1090;
+ const rowT=(cells,b,yy)=>cells.map((v,i)=>t(i===2?cx[i]+4:i<2?cx[i]+(i?4:cw[0]/2):cx[i+1]-6,yy+24,17,b?700:400,i===2||i===1?'start':i===0?'middle':'end',v)).join('');
+ tb+=`<rect x="118" y="${y}" width="${cx[7]-118}" height="${42+rows.length*34}" fill="none" stroke="#000"/>`+rowT(['#','Артикул','Найменування','Од.вим.','Кільк','Ціна','Сума'],1,y+4);
+ rows.forEach((x,i)=>{const yy=y+42+i*34;tb+=`<line x1="118" y1="${yy}" x2="${cx[7]}" y2="${yy}" stroke="#000"/>`+rowT([i+1,x.a,x.n,x.u,fmt(x.q),fmt(x.p),fmt(x.q*x.p)],0,yy)});
+ cx.slice(1,7).forEach(xx=>tb+=`<line x1="${xx}" y1="${y}" x2="${xx}" y2="${y+42+rows.length*34}" stroke="#000"/>`);
+ const yb=y+42+rows.length*34+60;
+ return`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial,sans-serif"><rect width="${W}" height="${H}" fill="#fff"/>
+ <rect x="104" y="70" width="1240" height="136" fill="none" stroke="#000" stroke-width="2"/><text x="170" y="150" font-size="26" font-weight="800" text-anchor="middle">${esc(S.name)}</text>
+ ${t(485,152,21,700,'end','Замовник :')}${t(520,154,27,800,'start',c.name||'')}${t(485,190,21,700,'end','Замовлення(договір) :')}${t(528,192,27,800,'start',(E.ord||'')+' '+d)}${t(1325,192,27,800,'end','['+r.name+']')}
+ <rect x="104" y="242" width="826" height="756" fill="none" stroke="#000" stroke-dasharray="3 3"/><rect x="945" y="242" width="399" height="756" fill="none" stroke="#000" stroke-dasharray="3 3"/>${plan}
+ ${st.map((x,i)=>t(958,272+i*20,16,400,'start',x)).join('')}
+ ${t(176,1066,21,800,'start','Полотно : '+(P.it?P.it.n+'_'+P.col+' '+P.it.w+'мм':'—'))}${tb}
+ ${t(1072,yb,17,700,'end','Разом :')}${t(1100,yb,17,700,'start',fmt(su))}${t(1148,yb+69,16,400,'end','Передплата (50%) :   '+fmt(su/2))}</svg>`}
+const svgPng=svg=>new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=1400;c.height=2000;c.getContext('2d').drawImage(img,0,0);c.toBlob(b=>b?res(b):rej(),'image/png')};img.onerror=rej;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+$('#b1c').onclick=async()=>{
+ const list=E.rooms.map(r=>({r,P:prodOf(r)})).filter(x=>x.P&&x.P.it);if(!list.length)return toast('Немає приміщень з кресленням або розмірами');
+ if(!E.ord){toast('Вкажіть № замовлення 1С: Кошторис → Лист №1');return}
+ const base=E.ord.replace(/[\\/:*?"<>|\s]/g,''),g=toGlc(E).txt,body=g.slice(g.indexOf('ROOMBEGIN'),g.lastIndexOf('ROOMEND')+7)+'\r\n';
+ const glc=enc1251(g),txt=enc1251(list.map(x=>statTxt(x.P)).join('')),np=new TextEncoder().encode(np20(list));
+ const cb=cab([{n:enc1251(base+'.glc'),d:enc1251(body)},{n:enc1251(base+'.txt'),d:txt},{n:enc1251(base+'_нп20.txt'),d:np}]);
+ const F=[[base+'.glc',glc],[base+'.txt',txt],[base+'_нп20.txt',np],[base+'.cab',cb]];
+ try{F.push([base+'.png',await svgPng(sheetSVG(list[0].r,list[0].P))])}catch(e){}
+ const dlb=(n,d)=>{const a=document.createElement('a');a.href=URL.createObjectURL(d instanceof Blob?d:new Blob([d],{type:'application/octet-stream'}));a.download=n;a.style.display='none';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)};
+ for(const[n,d]of F){dlb(n,d);await new Promise(r=>setTimeout(r,450))}
+ toast(`Збережено ${F.length} файлів — перетягніть їх у вкладку «Файли» замовлення`)};
 $('#bGlcOut').onclick=()=>{
  const g=toGlc(E);if(!g.n)return toast('Немає приміщень з кресленням або розмірами');
  const nm=(E.ord||((E.client.addr||E.client.name||'7seven')+' '+dUA(E.client.date))).replace(/[\\/:*?"<>|]/g,' ').trim();
