@@ -132,7 +132,7 @@ dialog::backdrop{background:#0007}
 #v-est .pf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .prod .pr2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .prod .res{margin-top:8px;font-size:14px;line-height:1.5}.prod .res b{font-weight:800}.prod .warn{color:var(--acc);font-weight:700}
-.pg{margin-bottom:26px}.pg.pdup{display:none}.pg .bc{display:block;width:190px;height:auto;margin:6px 0 0 auto}.pg .pbig svg{width:100%;height:auto;max-height:215mm;display:block;margin:10px 0}.pg .psd{font-size:14px;text-align:center;border-top:1px dashed #999;padding-top:8px}.pg+.pg{border-top:2px dashed #ccc;padding-top:22px}
+.pg{margin-bottom:26px}.pg.pdup{display:none}.pg .pbc{margin-top:14px}.pg .bc{display:block;width:230px;height:auto;margin:0 auto}.pg .pbig svg{width:100%;height:auto;max-height:215mm;display:block;margin:10px 0}.pg .psd{font-size:14px;text-align:center;border-top:1px dashed #999;padding-top:8px}.pg+.pg{border-top:2px dashed #ccc;padding-top:22px}
 .pg .ph{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;border:2px solid #16181d;padding:8px 12px;margin-bottom:12px}
 .pg .ph img{max-height:46px;max-width:120px}.pg .ph .co{font-size:18px}.pg .ph span{color:#555;font-size:13px}.pg .ph b{font-size:17px}.pg .ph .rn{font-weight:800;font-size:17px}
 .pg .pgrid{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:12px;border:1px dashed #999;padding:10px}
@@ -141,7 +141,7 @@ dialog::backdrop{background:#0007}
 .pg .cut{width:100%;max-height:320px;display:block;border:1px dashed #999}
 .pg .ptot{display:flex;justify-content:space-between;font-weight:800;margin-top:-8px}
 @media(max-width:600px){.pg .pgrid{grid-template-columns:1fr}#v-est .pf{grid-template-columns:1fr 1fr}}
-@media print{.pg{border-top:0!important;padding-top:0!important}.pg~.pg{break-before:page}#doc:has(.pg){border:0;padding:0}.pg.pdup{display:block}
+@media print{.pg{border-top:0!important;padding-top:0!important;margin-bottom:0;position:relative;height:262mm;overflow:hidden;break-inside:avoid}.pg .pbc{position:absolute;left:0;right:0;bottom:0;margin:0}.pg .cut{max-height:78mm}.pg .pgrid .plan{max-height:95mm}.pg~.pg{break-before:page}#doc:has(.pg){border:0;padding:0}.pg.pdup{display:block}
  @page{margin:12mm}
  body{background:#fff;padding:0}
  header.top,nav.tabs,.bar,.acts,.noprint,section:not(#v-est){display:none!important}
@@ -201,7 +201,7 @@ dialog::backdrop{background:#0007}
   <label>Знижка на полотно, $/м²<input id="pDisc" inputmode="decimal" placeholder="0,5"></label>
   <label>Лист №1, копій<input id="pCp" inputmode="numeric"></label>
   <label class="chk" style="align-self:end;min-height:44px"><input type="checkbox" id="pBl"> Бланк замовлення</label></div>
-  <p class="mut" style="margin:0">Ціна полотна = прайс мінус знижка, наприклад 2,1 − 0,5 = 1,6 $. Усадку, рулон і поворот налаштовуйте в кожному приміщенні, розділ «Виробництво». «PDF / Друк» друкує Лист №1 і в кінці бланк замовлення (стеля з розмірами й ПІБ). На обох аркушах штрих-код: дата + № замовлення.</p></div>
+  <p class="mut" style="margin:0">Ціна полотна = прайс мінус знижка, наприклад 2,1 − 0,5 = 1,6 $. Усадку, рулон і поворот налаштовуйте в кожному приміщенні, розділ «Виробництво». «PDF / Друк» друкує Лист №1 і в кінці бланк замовлення (стеля з розмірами й ПІБ). Внизу обох аркушів штрих-код: дата + № замовлення.</p></div>
  <p class="mut noprint" style="margin:-4px 0 12px">PDF: у вікні друку оберіть «Зберегти як PDF», потім надішліть файл клієнту у Viber чи Telegram.</p>
  <div class="doc" id="doc"></div>
 </section>
@@ -491,19 +491,19 @@ function rProd0(){
   const n=D.pts.length,sides=D.pts.map((a,i)=>{const b=D.pts[(i+1)%n],h=D.arc&&D.arc[i];return`${LET(i)}${LET((i+1)%n)} - ${mmS(Math.hypot(b[0]-a[0],b[1]-a[1])*1000)}${h?' (дуга '+mmS(Math.abs(h)*1000)+')':''}`});
   const g=P.g;
   out+=`<div class="pg"><div class="ph"><div>${S.logo?`<img src="${S.logo}" alt="">`:`<div class="co">${esc(S.name)}</div>`}</div>
-   <div><div><span>Замовник:</span> <b>${esc(c.name)||'—'}</b></div><div><span>Замовлення:</span> <b>${esc(E.ord||'')} ${d}</b></div></div><div class="rn">[${esc(r.name)}]${bcSVG(bcNum())}</div></div>
+   <div><div><span>Замовник:</span> <b>${esc(c.name)||'—'}</b></div><div><span>Замовлення:</span> <b>${esc(E.ord||'')} ${d}</b></div></div><div class="rn">[${esc(r.name)}]</div></div>
    <div class="pgrid"><div>${planSVG(D,'plan')}</div><div class="pside">${sides.join('<br>')}<br><br>
     Площа, м.кв. - ${fmt(P.A)}<br>Полотно, м.кв. - ${fmt(P.Ash)}<br>Витрата, м.кв. - ${P.cons.toLocaleString('uk-UA',{maximumFractionDigits:3})}<br>Периметр, м - ${fmt(g.P)}<br>
-    Внутр. кути, шт. - ${g.E||0}<br>Зовн. кути, шт. - ${g.F||0}<br>Крив. діл., шт. - ${g.K||0}<br>Крив. діл., м - ${fmt(g.J||0)}<br>Гарпун, м.п. - ${fmt(P.harp)}<br>
+    Внутр. кути, шт. - ${g.E||0}<br>Зовн. кути, шт. - ${g.F||0}<br>Крив. діл., шт. - ${g.K||0}<br>Крив. діл., м - ${fmt(g.J||0)}<br>Гарпун, м.п. - ${fmt(P.harp)}<br>Усадка по довжині (X) - ${fmt(P.shx)}%<br>Усадка по ширині (Y) - ${fmt(P.shy)}%<br>
     <b>Полотно № 1 [${mmS(P.Xs)} x ${mmS(P.Ys)}]</b>
     <table>${cutOrder(P).map(i=>{const t=P.tp(P.vp[i]);return`<tr><td style="text-align:center"><b>${LET(i)}</b></td><td>${mmS(t[0])}</td><td>${mmS(t[1])}</td></tr>`}).join('')}</table></div></div>
-   <div class="pcv"><span>Полотно: ${P.it?esc(P.it.n)+' ['+esc(P.col)+' '+P.it.w+']':'—'}</span><span>${P.shx===P.shy?fmt(P.shx)+'%':fmt(P.shx)+'% / '+fmt(P.shy)+'%'}</span></div>
-   ${P.fit?'':'<p style="color:#e0253a;font-weight:700">Полотно ширше за рулон — потрібна спайка</p>'}${cutSVG(P)}</div>`;
+   <div class="pcv"><span>Полотно: ${P.it?esc(P.it.n)+' ['+esc(P.col)+' '+P.it.w+']':'—'}</span><span>Усадка: по довжині ${fmt(P.shx)}% · по ширині ${fmt(P.shy)}%</span></div>
+   ${P.fit?'':'<p style="color:#e0253a;font-weight:700">Полотно ширше за рулон — потрібна спайка</p>'}${cutSVG(P)}<div class="pbc">${bcSVG(bcNum())}</div></div>`;
   if(!cp)out=out.slice(0,out.lastIndexOf('<div class="pg">'))+out.slice(out.lastIndexOf('<div class="pg">')).replace('<div class="pg">','<div class="pg noprint">');
   const one=out.slice(out.lastIndexOf('<div class="pg')).replace(/^<div class="pg noprint">/,'<div class="pg">');for(let k=1;k<cp;k++)out+=one.replace('<div class="pg">','<div class="pg pdup">');
   bl+=`<div class="pg pbl"><div class="ph"><div>${S.logo?`<img src="${S.logo}" alt="">`:`<div class="co">${esc(S.name)}</div>`}</div>
-   <div><div><span>Замовник:</span> <b>${esc(c.name)||'—'}</b></div><div><span>Замовлення:</span> <b>${esc(E.ord||'')} ${d}</b></div></div><div class="rn">[${esc(r.name)}]${bcSVG(bcNum())}</div></div>
-   <div class="pbig">${planSVG(D,'plan')}</div><div class="psd">${sides.join(' &nbsp;·&nbsp; ')}</div></div><div class="noprint" style="display:none"><table><thead><tr><th>#</th><th>Артикул</th><th>Найменування</th><th>Од.</th><th class="n">Кільк.</th><th class="n">Ціна</th><th class="n">Сума</th></tr></thead><tbody>
+   <div><div><span>Замовник:</span> <b>${esc(c.name)||'—'}</b></div><div><span>Замовлення:</span> <b>${esc(E.ord||'')} ${d}</b></div></div><div class="rn">[${esc(r.name)}]</div></div>
+   <div class="pbig">${planSVG(D,'plan')}</div><div class="psd">${sides.join(' &nbsp;·&nbsp; ')}</div><div class="pbc">${bcSVG(bcNum())}</div></div><div class="noprint" style="display:none"><table><thead><tr><th>#</th><th>Артикул</th><th>Найменування</th><th>Од.</th><th class="n">Кільк.</th><th class="n">Ціна</th><th class="n">Сума</th></tr></thead><tbody>
    ${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.a)}</td><td>${esc(x.n)}</td><td>${esc(x.u)}</td><td class="n">${fmt(x.q)}</td><td class="n">${fmt(x.p)}</td><td class="n">${fmt(x.q*x.p)}</td></tr>`).join('')}</tbody></table>
    <div class="ptot"><span>[ * ${fmt(rate)} = ${fmt(su*rate)} грн ]</span><span>Разом: ${fmt(su)} $</span></div><div style="text-align:end;font-style:italic;text-decoration:underline;margin-top:6px">Передплата (50%): ${fmt(su/2)}</div></div>`}
  out+=bl;
@@ -1212,11 +1212,11 @@ function sheetSVG0(r,P){const c=E.client,W=1400,H=2000,rows=prodRows(P),su=rows.
  const yb=y+42+rows.length*34+60;
  return`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial,sans-serif"><rect width="${W}" height="${H}" fill="#fff"/>
  <rect x="104" y="70" width="1240" height="136" fill="none" stroke="#000" stroke-width="2"/><text x="170" y="150" font-size="26" font-weight="800" text-anchor="middle">${esc(S.name)}</text>
- ${t(485,152,21,700,'end','Замовник :')}${t(520,154,27,800,'start',c.name||'')}${t(485,190,21,700,'end','Замовлення(договір) :')}${t(528,192,27,800,'start',(E.ord||'')+' '+d)}${t(1325,192,27,800,'end','['+r.name+']')}${bcSVG(bcNum(),'x="1105" y="78" width="225" height="74"')}
+ ${t(485,152,21,700,'end','Замовник :')}${t(520,154,27,800,'start',c.name||'')}${t(485,190,21,700,'end','Замовлення(договір) :')}${t(528,192,27,800,'start',(E.ord||'')+' '+d)}${t(1325,192,27,800,'end','['+r.name+']')}
  <rect x="104" y="242" width="826" height="756" fill="none" stroke="#000" stroke-dasharray="3 3"/><rect x="945" y="242" width="399" height="756" fill="none" stroke="#000" stroke-dasharray="3 3"/>${plan}
  ${st.map((x,i)=>t(958,272+i*20,16,400,'start',x)).join('')}
  ${t(176,1066,21,800,'start','Полотно : '+(P.it?P.it.n+'_'+P.col+' '+P.it.w+'мм':'—'))}${tb}
- ${t(1072,yb,17,700,'end','Разом :')}${t(1100,yb,17,700,'start',fmt(su))}${t(1148,yb+69,16,400,'end','Передплата (50%) :   '+fmt(su/2))}</svg>`}
+ ${t(1072,yb,17,700,'end','Разом :')}${t(1100,yb,17,700,'start',fmt(su))}${t(1148,yb+69,16,400,'end','Передплата (50%) :   '+fmt(su/2))}${bcSVG(bcNum(),'x="560" y="1860" width="280" height="90"')}</svg>`}
 const svgPng=svg=>new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=1400;c.height=2000;c.getContext('2d').drawImage(img,0,0);c.toBlob(b=>b?res(b):rej(),'image/png')};img.onerror=rej;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
 $('#b1c').onclick=async()=>{
  const list=E.rooms.map(r=>({r,P:prodOf(r)})).filter(x=>x.P&&x.P.it);if(!list.length)return toast('Немає приміщень з кресленням або розмірами');
