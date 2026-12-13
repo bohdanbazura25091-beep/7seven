@@ -68,7 +68,7 @@ nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1
 .bar>div{pointer-events:auto;max-width:728px;margin:0 auto;background:var(--top);color:#fff;border-radius:14px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px #0004}
 .bar .t{font-size:12px;opacity:.7}.bar .v{font-size:22px;font-weight:800}
 .bar button{margin-inline-start:auto}
-.hide{display:none!important}.room input[data-k=ord]:placeholder-shown{border-color:#e0253a}
+.hide{display:none!important}.alts{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.alts button{font-weight:600}.room input[data-k=ord]:placeholder-shown{border-color:#e0253a}
 .mut{color:var(--mut);font-size:14px}
 .empty{text-align:center;padding:30px 10px;color:var(--mut)}
 /* doc */
@@ -438,14 +438,16 @@ function prodOf(r){
  const shx=pr.sx!==undefined&&pr.sx!==''?num(pr.sx):num(S.pr.sh),shy=pr.sy!==undefined&&pr.sy!==''?num(pr.sy):shx,sx=shx/100,sy=shy/100;
  const its=S.pr.cat.filter(c=>famOf(c)===fam&&c.w>0).sort((a,b)=>a.w-b.w);
  const vp=r.mode==='draw'?r.D.pts:pts,A0=new Set();
- if(pr.rot!==undefined&&pr.rot!=='')A0.add(num(pr.rot));
- else for(let i=0;i<vp.length;i++){const a=vp[i],b=vp[(i+1)%vp.length];let t=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;t=((t%90)+90)%90;t=Math.round(t*100)/100;if(t>89.99)t=0;A0.add(t);A0.add(t+90)}
- if(!A0.size)A0.add(0);let best=null;
+ for(let i=0;i<vp.length;i++){const a=vp[i],b=vp[(i+1)%vp.length];let t=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;t=((t%90)+90)%90;t=Math.round(t*100)/100;if(t>89.99)t=0;A0.add(t);A0.add(t+90)}
+ if(!A0.size)A0.add(0);const fixd=pr.rot!==undefined&&pr.rot!=='';if(fixd)A0.add(num(pr.rot));let best=null;const alts=[];
  for(const deg of A0){const th=deg*Math.PI/180,cs=Math.cos(th),sn=Math.sin(th),rp=pts.map(([x,y])=>[x*cs+y*sn,-x*sn+y*cs]);
   const xs=rp.map(q=>q[0]),ys=rp.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys),X1=(Math.max(...xs)-x0)*1000,Y1=(Math.max(...ys)-y0)*1000,Xs=X1*(1-sx),Ys=Y1*(1-sy);
   const ok=c=>Ys<=c.w+0.5||Y1*(1-Math.max(sy,MAXS))<=c.w+0.5,fix=pr.roll?its.find(c=>c.w===num(pr.roll)):null,it=fix||its.find(ok)||its[its.length-1],fit=!!it&&ok(it);
   const sye=it&&fit&&Ys>it.w+0.5?1-it.w/Y1:sy,Ys2=Y1*(1-sye),cons=it?it.w*Math.round(Xs)/1e6:0;
-  const sc=(fit?0:1e6)+(it&&it.w>3600?1e4:0)+cons*10+(it?it.w/1e5:0);if(!best||sc<best.sc-1e-9)best={sc,deg,th,cs,sn,x0,y0,X1,Y1,Xs,Ys:Ys2,it,fit,cons,sye,tight:sye!==sy}}
+  /* збільшена усадка — штраф 3% витрати: якщо поворот дає майже ту ж витрату без натягу, обираємо поворот */
+  const tight=sye!==sy,sc=(fit?0:1e6)+(it&&it.w>3600?1e4:0)+cons*10*(tight?1.03:1)+(it?it.w/1e5:0),c={sc,deg,th,cs,sn,x0,y0,X1,Y1,Xs,Ys:Ys2,it,fit,cons,sye,tight,waste:cons-(Xs/1000)*(Ys2/1000)};
+  alts.push(c);if(fixd?deg===num(pr.rot):(!best||sc<best.sc-1e-9))best=c}
+ best.alts=alts.filter(c=>Math.abs(((c.deg-best.deg)%180+180)%180)>0.01).sort((a,b)=>a.sc-b.sc);best.fixd=fixd;
  const g=geo(r),sy2=best.sye,tp=([x,y])=>[(x*best.cs+y*best.sn-best.x0)*(1-sx)*1000,(-x*best.sn+y*best.cs-best.y0)*(1-sy2)*1000];
  const tq=pts.map(tp);let harp=0;for(let i=0;i<tq.length;i++){const a=tq[i],b=tq[(i+1)%tq.length];harp+=Math.hypot(b[0]-a[0],b[1]-a[1])/1000}
  return{...best,sx,sy:sy2,shx,shy:Math.round(sy2*10000)/100,fam,its,col:pr.col||'303',A:g.A,Ash:g.A*(1-sx)*(1-sy2),harp,g,pts,vp,tp};
@@ -455,12 +457,15 @@ function prodRows(P){const R=[];if(!P)return R;const it=P.it;
  for(const w of S.pr.wk){if(!w.f)continue;const q=evalF(w.f,P.g);if(q>0)R.push({a:w.a,n:w.n,u:w.u,q,p:num(w.p)})}
  return R}
 const mmS=v=>Math.round(v).toLocaleString('uk-UA').replace(/\s/g,'');
+const RL={90:' ↺ проти год. стрілки',180:' (перевернути)',270:' ↻ за год. стрілкою'};
 function prodText(r){const P=prodOf(r);if(!P)return'<span class="mut">Задайте розміри або накресліть приміщення</span>';
  if(!P.it)return'<span class="warn">У прайсі полотен немає ширин для «'+esc(P.fam)+'»</span>';
  return`Рулон <b>${P.it.w}</b> (${esc(P.it.a)}) · полотно <b>${mmS(P.Xs)} × ${mmS(P.Ys)}</b> мм · поворот ${fmt(P.deg)}°<br>Витрата <b>${P.cons.toLocaleString('uk-UA',{maximumFractionDigits:3})} м²</b> · полотно після усадки ${fmt(P.Ash)} м² · гарпун ${fmt(P.harp)} м`+
   (P.fit?'':`<br><span class="warn">Найширший рулон ${P.it.w} мм вужчий за ${mmS(P.Ys)} мм: потрібна спайка або інше полотно</span>`)+
   (P.tight?`<br>Усадку по ширині збільшено до <b>${fmt(P.shy)}%</b>, щоб полотно влізло в рулон ${P.it.w}`:'')+
-  (Math.max(P.shx,P.shy)>9?'<br><span class="warn">Усадка понад 9% — погодьте з менеджером</span>':'')}
+  (Math.max(P.shx,P.shy)>9?'<br><span class="warn">Усадка понад 9% — погодьте з менеджером</span>':'')+
+  `<br>Відходи <b>${fmt(Math.max(0,P.waste))} м²</b>`+
+  (P.alts.length?`<div class="alts"><span class="mut">Поворот на 90°:</span> ${P.alts.slice(0,2).map(c=>`<button class="sm ghost" data-rot="${c.deg%180===90%180&&c.deg===90?270:c.deg}">${c.it?`рулон ${c.it.w} · витрата ${fmt(c.cons)} м² · відходи ${fmt(Math.max(0,c.waste))} м²`:'—'}${c.fit?(c.tight?' · усадка '+fmt(Math.round(c.sye*10000)/100)+'%':''):' · не влазить'}</button>`).join(' ')}${P.fixd?' <button class="sm ghost" data-rot="">Авто</button>':''}</div>`:'')}
 function prodHTML(r){const pr=r.pr||{},P=prodOf(r),fl=fams(),fam=P?P.fam:(pr.fam||fl[0]),its=S.pr.cat.filter(c=>famOf(c)===fam&&c.w>0).sort((a,b)=>a.w-b.w);
  const rots=[...new Set((r.mode==='draw'&&r.D?r.D.pts:[]).map((a,i,p)=>{const b=p[(i+1)%p.length];let t=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;t=((t%90)+90)%90;return Math.round(t*100)/100%90}).filter(t=>t>0.01).flatMap(t=>[t,t+90]))];
  return`<details class="items prod" open><summary>Виробництво${P&&P.it?` · рулон ${P.it.w}, витрата ${fmt(P.cons)} м²`:''}</summary>
@@ -469,7 +474,7 @@ function prodHTML(r){const pr=r.pr||{},P=prodOf(r),fl=fams(),fam=P?P.fam:(pr.fam
    <label>Рулон<select data-pk="roll"><option value="">Авто</option>${its.map(c=>`<option value="${c.w}" ${num(pr.roll)===c.w?'selected':''}>${c.w} · ${esc(c.a)}</option>`).join('')}</select></label>
    <label>Усадка по довжині, %<input data-pk="sx" inputmode="decimal" value="${esc(pr.sx??'')}" placeholder="${fmt(num(S.pr.sh))}"></label>
    <label>Усадка по ширині, %<input data-pk="sy" inputmode="decimal" value="${esc(pr.sy??'')}" placeholder="як по довжині"></label></div>
-  <label style="margin-top:8px">Поворот креслення<select data-pk="rot"><option value="">Авто (найменша витрата)</option>${[0,90,...rots].map(t=>`<option value="${t}" ${pr.rot!==undefined&&pr.rot!==''&&num(pr.rot)===t?'selected':''}>${fmt(t)}°</option>`).join('')}</select></label>
+  <label style="margin-top:8px">Поворот креслення<select data-pk="rot"><option value="">Авто (найменша витрата)</option>${[0,90,180,270,...rots].map(t=>`<option value="${t}" ${pr.rot!==undefined&&pr.rot!==''&&num(pr.rot)===t?'selected':''}>${fmt(t)}°${RL[t]||''}</option>`).join('')}</select></label>
   <div class="res" data-prodres>${prodText(r)}</div>
   <p class="mut" style="margin:6px 0 0">Загардинник: по довжині 0%, по ширині 3%. Безщілинна: 6%. Відріз: 0%.</p></details>`}
 /* штрих-код Code 128: дата замовлення ррммдд + № замовлення (як «ВКЛАДКА» в Аркуляторі) */
@@ -579,6 +584,7 @@ function rClient(){
  $('#cName').value=E.client.name;$('#cPhone').value=E.client.phone;$('#cAddr').value=E.client.addr;$('#cDate').value=E.client.date;
  $('#disc').value=E.disc;$('#trip').value=E.trip;$('#cNote').value=E.note;
 }
+$('#rooms').addEventListener('click',e=>{const b=e.target.closest('[data-rot]');if(!b)return;const r=room(b);if(!r)return;e.stopPropagation();r.pr=r.pr||{};r.pr.rot=b.dataset.rot;rRooms()},true);
 const room=el=>E.rooms.find(r=>r.id===el.closest('[data-r]')?.dataset.r);
 $('#rooms').addEventListener('input',e=>{
  const r=room(e.target);if(!r)return;
