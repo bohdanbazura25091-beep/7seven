@@ -132,16 +132,19 @@ dialog::backdrop{background:#0007}
 #v-est .pf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .prod .pr2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .prod .res{margin-top:8px;font-size:14px;line-height:1.5}.prod .res b{font-weight:800}.prod .warn{color:var(--acc);font-weight:700}
-.pg{margin-bottom:26px}.pg.pdup{display:none}.pg .pbc{margin-top:14px}.pg .bc{display:block;width:230px;height:auto;margin:0 auto}.pg .pbig svg{width:100%;height:auto;max-height:215mm;display:block;margin:10px 0}.pg .psd{font-size:14px;text-align:center;border-top:1px dashed #999;padding-top:8px}.pg+.pg{border-top:2px dashed #ccc;padding-top:22px}
-.pg .ph{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;border:2px solid #16181d;padding:8px 12px;margin-bottom:12px}
-.pg .ph img{max-height:46px;max-width:120px}.pg .ph .co{font-size:18px}.pg .ph span{color:#555;font-size:13px}.pg .ph b{font-size:17px}.pg .ph .rn{font-weight:800;font-size:17px}
-.pg .pgrid{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:12px;border:1px dashed #999;padding:10px}
-.pg .pside{font-size:12.5px;line-height:1.45}.pg .pside table{font-size:12.5px;margin:6px 0}.pg .pside td{padding:2px 6px;border:1px solid #333;text-align:end}
+.pg{margin-bottom:26px}.pg.pdup{display:none}.pg .pbc{margin-top:14px}.pg .bc{display:block;width:300px;height:auto;margin:0 auto}.pg .pbig{border:1px dashed #999;margin-top:6px}.pg .pbig svg{width:100%;height:auto;max-height:200mm;display:block;margin:10px 0}.pg+.pg{border-top:2px dashed #ccc;padding-top:22px}
+.pg .ph{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;border:1.5px solid #3b4a7a;padding:8px 12px;margin-bottom:12px}
+.pg .ph img{max-height:56px;max-width:150px}.pg .ph .co{font-size:20px;font-weight:800}.pg .ph .pl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline;border-left:1.5px solid #3b4a7a;padding-left:12px}.pg .ph .pl span{text-align:end;font-weight:700;font-size:13px;color:#333}.pg .ph b{font-size:18px}
+.pg .ph .rn{font-weight:800;font-size:18px;text-align:end;display:flex;flex-direction:column;gap:3px}.pg .ph .rn small{font-size:11px;font-weight:600;color:#555}
+.pg .pgrid{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:12px}.pg .pbox{border:1px dashed #999;padding:4px 8px}.pg .pbt{font-weight:800;font-size:13px}
+.pg .pgrid.pbt2{grid-template-columns:1fr auto;border:1px dashed #999;padding:8px 12px;font-size:12.5px}.pg .pbt2 .psc{align-self:start}
+.pg .psc{display:grid;grid-auto-flow:column;gap:0 18px;justify-content:start;line-height:1.4}.pg .pside hr{border:0;border-top:1px dashed #555;width:60%;margin:8px 0}
+.pg .pside{font-size:12.5px;line-height:1.45}.pg .pside table{font-size:12.5px;margin:6px 0}.pg .pside td{padding:2px 8px;border:1px solid #bbb;text-align:end}
 .pg .pcv{display:flex;justify-content:space-between;font-weight:800;margin:12px 0 4px}
-.pg .cut{width:100%;max-height:320px;display:block;border:1px dashed #999}
+.pg .cut{width:100%;max-height:320px;display:block}
 .pg .ptot{display:flex;justify-content:space-between;font-weight:800;margin-top:-8px}
-@media(max-width:600px){.pg .pgrid{grid-template-columns:1fr}#v-est .pf{grid-template-columns:1fr 1fr}}
-@media print{.pg{border-top:0!important;padding-top:0!important;margin-bottom:0;position:relative;height:262mm;overflow:hidden;break-inside:avoid}.pg .pbc{position:absolute;left:0;right:0;bottom:0;margin:0}.pg .cut{max-height:78mm}.pg .pgrid .plan{max-height:95mm}.pg~.pg{break-before:page}#doc:has(.pg){border:0;padding:0}.pg.pdup{display:block}
+@media(max-width:600px){.pg .pgrid{grid-template-columns:1fr}.pg .ph{grid-template-columns:1fr}#v-est .pf{grid-template-columns:1fr 1fr}}
+@media print{.pg{border-top:0!important;padding-top:0!important;margin-bottom:0;position:relative;height:262mm;overflow:hidden;break-inside:avoid}.pg .pbc{position:absolute;left:0;right:0;bottom:0;margin:0}.pg .cut{max-height:85mm}.pg .pgrid .plan{max-height:90mm}.pg .pbig svg{max-height:125mm}.pg~.pg{break-before:page}#doc:has(.pg){border:0;padding:0}.pg.pdup{display:block}
  @page{margin:12mm}
  body{background:#fff;padding:0}
  header.top,nav.tabs,.bar,.acts,.noprint,section:not(#v-est){display:none!important}
@@ -467,7 +470,9 @@ function prodHTML(r){const pr=r.pr||{},P=prodOf(r),fl=fams(),fam=P?P.fam:(pr.fam
 const C128='212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(' ');
 function c128(t){const C=/^(\d\d)+$/.test(t),v=[C?105:104];if(C)for(let i=0;i<t.length;i+=2)v.push(+t.slice(i,i+2));else for(const ch of t)v.push(Math.max(0,Math.min(94,ch.charCodeAt(0)-32)));
  let sum=v[0];for(let i=1;i<v.length;i++)sum+=v[i]*i;v.push(sum%103,106);return v.map(k=>C128[k]).join('')}
-const bcNum=()=>E.ord&&E.client.date?E.client.date.slice(2).replace(/-/g,'')+String(E.ord).replace(/\D/g,''):'';
+const bcNum=o=>(o??E.ord)&&E.client.date?E.client.date.slice(2).replace(/-/g,'')+String(o??E.ord).replace(/\D/g,''):'';
+/* кожна стеля — окремий номер, як в Аркуляторі: 2-га кімната = № замовлення + 1 */
+const ordI=i=>{const o=String(E.ord||'');if(!i)return o;const m=o.match(/^(.*?)(\d+)$/);return m?m[1]+String(+m[2]+i).padStart(m[2].length,'0'):o}
 function bcSVG(t,attr){if(!t)return'';const p=c128(t);let x=10,bars='';for(let i=0;i<p.length;i++){const w=+p[i];if(i%2===0)bars+=`<rect x="${x}" y="0" width="${w}" height="44"/>`;x+=w}
  return`<svg ${attr||'class="bc"'} viewBox="0 0 ${x+10} 58" xmlns="http://www.w3.org/2000/svg"><rect width="${x+10}" height="58" fill="#fff"/><g fill="#000">${bars}</g><text x="${(x+10)/2}" y="56" font-size="11" text-anchor="middle" font-family="Arial,sans-serif" letter-spacing="1">${t}</text></svg>`}
 let MMU=false;
@@ -486,24 +491,28 @@ function rProd(){MMU=true;try{return rProd0()}finally{MMU=false}}
 function rProd0(){
  const c=E.client,rate=num(S.pr.rate)||1,d=c.date?c.date.slice(8,10)+'.'+c.date.slice(5,7)+'.'+c.date.slice(2,4):'';let TU=0,out='',bl='';
  const cp=Math.max(0,Math.round(num(S.pr.cp??1)));if(!cp)out='';
- for(const r of E.rooms){const P=prodOf(r);if(!P)continue;
+ let ri=-1;for(const r of E.rooms){const P=prodOf(r);if(!P)continue;ri++;
   const D=r.mode==='draw'?r.D:{pts:P.pts,closed:true,marks:[]},rows=prodRows(P),su=rows.reduce((a,x)=>a+x.q*x.p,0);TU+=su;
   const n=D.pts.length,sides=D.pts.map((a,i)=>{const b=D.pts[(i+1)%n],h=D.arc&&D.arc[i];return`${LET(i)}${LET((i+1)%n)} - ${mmS(Math.hypot(b[0]-a[0],b[1]-a[1])*1000)}${h?' (дуга '+mmS(Math.abs(h)*1000)+')':''}`});
-  const g=P.g;
-  out+=`<div class="pg"><div class="ph"><div>${S.logo?`<img src="${S.logo}" alt="">`:`<div class="co">${esc(S.name)}</div>`}</div>
-   <div><div><span>Замовник:</span> <b>${esc(c.name)||'—'}</b></div><div><span>Замовлення:</span> <b>${esc(E.ord||'')} ${d}</b></div></div><div class="rn">[${esc(r.name)}]</div></div>
-   <div class="pgrid"><div>${planSVG(D,'plan')}</div><div class="pside">${sides.join('<br>')}<br><br>
+  const g=P.g,on=ordI(ri),bn=bcNum(on),sd=`<div class="psc" style="grid-template-rows:repeat(${n>6?Math.ceil(n/2):n},auto)">${sides.map(x=>`<div>${x}</div>`).join('')}</div>`,
+   cv=`<div class="pcv"><span>Полотно : ${P.it?esc(P.it.n)+' ['+esc(P.col)+' '+P.it.w+']':'—'}</span><span>${Math.abs(P.shx-P.shy)<1e-9?fmt(P.shx)+'%':'X '+fmt(P.shx)+'% · Y '+fmt(P.shy)+'%'}</span></div>`,
+   hd=t=>`<div class="ph"><div>${S.logo?`<img src="${S.logo}" alt="">`:`<div class="co">${esc(S.name)}</div>`}</div>
+   <div class="pl"><span>Замовник :</span><b>${esc(c.name)||'—'}</b><span>Замовлення :</span><b>${esc(on)} ${d}</b></div><div class="rn"><small>_/_ tel.: ${esc(c.phone||'')}</small>[${esc(r.name)}]${t?'<small>['+t+']</small>':''}</div></div>`,
+   kut=`Внутр. кути, шт. - ${g.E||0}<br>Зовн. кути, шт. - ${g.F||0}<br>Крив. діл., шт. - ${g.K||0}<br>Крив. діл., м - ${fmt(g.J||0)}<br>`,
+   zero=`Внутрішні вирізи, м.кв. - 0<br>Внутр. вирізи, м.п. - 0<br>Ручний шов, м.п. - 0`;
+  out+=`<div class="pg">${hd('')}
+   <div class="pgrid"><div class="pbox"><div class="pbt">${esc(r.name)}</div>${planSVG(D,'plan')}</div><div class="pside">${sd}<hr>
     Площа, м.кв. - ${fmt(P.A)}<br>Полотно, м.кв. - ${fmt(P.Ash)}<br>Витрата, м.кв. - ${P.cons.toLocaleString('uk-UA',{maximumFractionDigits:3})}<br>Периметр, м - ${fmt(g.P)}<br>
-    Внутр. кути, шт. - ${g.E||0}<br>Зовн. кути, шт. - ${g.F||0}<br>Крив. діл., шт. - ${g.K||0}<br>Крив. діл., м - ${fmt(g.J||0)}<br>Гарпун, м.п. - ${fmt(P.harp)}<br>Усадка по довжині (X) - ${fmt(P.shx)}%<br>Усадка по ширині (Y) - ${fmt(P.shy)}%<br>
-    <b>Полотно № 1 [${mmS(P.Xs)} x ${mmS(P.Ys)}]</b>
+    ${kut}Гарпун, м.п. - ${fmt(P.harp)}<br>Довжина швів, м.п. - 0<br>${zero}</div></div>
+   ${cv}${P.fit?'':'<p style="color:#e0253a;font-weight:700">Полотно ширше за рулон — потрібна спайка</p>'}
+   <div class="pgrid pcg"><div>${cutSVG(P)}</div><div class="pside"><b>Полотно № 1 [${mmS(P.Xs)} x ${mmS(P.Ys)}]</b>
     <table>${cutOrder(P).map(i=>{const t=P.tp(P.vp[i]);return`<tr><td style="text-align:center"><b>${LET(i)}</b></td><td>${mmS(t[0])}</td><td>${mmS(t[1])}</td></tr>`}).join('')}</table></div></div>
-   <div class="pcv"><span>Полотно: ${P.it?esc(P.it.n)+' ['+esc(P.col)+' '+P.it.w+']':'—'}</span><span>Усадка: по довжині ${fmt(P.shx)}% · по ширині ${fmt(P.shy)}%</span></div>
-   ${P.fit?'':'<p style="color:#e0253a;font-weight:700">Полотно ширше за рулон — потрібна спайка</p>'}${cutSVG(P)}<div class="pbc">${bcSVG(bcNum())}</div></div>`;
+   <div class="pbc">${bcSVG(bn)}</div></div>`;
   if(!cp)out=out.slice(0,out.lastIndexOf('<div class="pg">'))+out.slice(out.lastIndexOf('<div class="pg">')).replace('<div class="pg">','<div class="pg noprint">');
   const one=out.slice(out.lastIndexOf('<div class="pg')).replace(/^<div class="pg noprint">/,'<div class="pg">');for(let k=1;k<cp;k++)out+=one.replace('<div class="pg">','<div class="pg pdup">');
-  bl+=`<div class="pg pbl"><div class="ph"><div>${S.logo?`<img src="${S.logo}" alt="">`:`<div class="co">${esc(S.name)}</div>`}</div>
-   <div><div><span>Замовник:</span> <b>${esc(c.name)||'—'}</b></div><div><span>Замовлення:</span> <b>${esc(E.ord||'')} ${d}</b></div></div><div class="rn">[${esc(r.name)}]</div></div>
-   <div class="pbig">${planSVG(D,'plan')}</div><div class="psd">${sides.join(' &nbsp;·&nbsp; ')}</div><div class="pbc">${bcSVG(bcNum())}</div></div><div class="noprint" style="display:none"><table><thead><tr><th>#</th><th>Артикул</th><th>Найменування</th><th>Од.</th><th class="n">Кільк.</th><th class="n">Ціна</th><th class="n">Сума</th></tr></thead><tbody>
+  bl+=`<div class="pg pbl">${hd('Бланк замовлення')}
+   <div class="pgrid pbt2">${sd}<div class="pside">Площа, м.кв. - ${fmt(P.A)}<br>Витрата, м.кв. - ${P.cons.toLocaleString('uk-UA',{maximumFractionDigits:3})}<br>Периметр, м - ${fmt(g.P)}<br>${kut}${zero}</div></div>
+   ${cv}<div class="pbig">${planSVG(D,'plan')}</div><div class="pbc">${bcSVG(bn)}</div></div><div class="noprint" style="display:none"><table><thead><tr><th>#</th><th>Артикул</th><th>Найменування</th><th>Од.</th><th class="n">Кільк.</th><th class="n">Ціна</th><th class="n">Сума</th></tr></thead><tbody>
    ${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.a)}</td><td>${esc(x.n)}</td><td>${esc(x.u)}</td><td class="n">${fmt(x.q)}</td><td class="n">${fmt(x.p)}</td><td class="n">${fmt(x.q*x.p)}</td></tr>`).join('')}</tbody></table>
    <div class="ptot"><span>[ * ${fmt(rate)} = ${fmt(su*rate)} грн ]</span><span>Разом: ${fmt(su)} $</span></div><div style="text-align:end;font-style:italic;text-decoration:underline;margin-top:6px">Передплата (50%): ${fmt(su/2)}</div></div>`}
  out+=bl;
