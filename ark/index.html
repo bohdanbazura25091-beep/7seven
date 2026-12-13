@@ -68,7 +68,7 @@ nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1
 .bar>div{pointer-events:auto;max-width:728px;margin:0 auto;background:var(--top);color:#fff;border-radius:14px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px #0004}
 .bar .t{font-size:12px;opacity:.7}.bar .v{font-size:22px;font-weight:800}
 .bar button{margin-inline-start:auto}
-.hide{display:none!important}
+.hide{display:none!important}.room input[data-k=ord]:placeholder-shown{border-color:#e0253a}
 .mut{color:var(--mut);font-size:14px}
 .empty{text-align:center;padding:30px 10px;color:var(--mut)}
 /* doc */
@@ -171,18 +171,19 @@ dialog::backdrop{background:#0007}
   <div id="inList"></div>
  </div>
  <div class="card">
-  <h2>Замовник</h2>
+  <h2>Об'єкт</h2>
   <div class="g2">
-   <label>Ім'я<input id="cName" placeholder="Наприклад, Ірина"></label>
+   <label>ПІБ замовника<input id="cName" placeholder="Прізвище Ім'я По батькові"></label>
    <label>Телефон<input id="cPhone" type="tel" placeholder="+380..."></label>
   </div>
   <div class="g2" style="margin-top:10px">
-   <label>Адреса<input id="cAddr" placeholder="вул. ..."></label>
+   <label>Адреса об'єкта<input id="cAddr" placeholder="вул. ..."></label>
    <label>Дата заміру<input id="cDate" type="date"></label>
   </div>
  </div>
  <div id="rooms"></div>
  <button id="addRoom" class="pri" style="width:100%">+ Додати приміщення</button>
+ <div class="row" style="margin-top:12px"><button id="oSave" class="pri" style="flex:1">Зберегти об'єкт</button><button id="oNew" class="ghost">Новий об'єкт</button></div>
  <div class="card hide" style="margin-top:14px">
   <h2>На весь об'єкт</h2>
   <div class="g2">
@@ -199,25 +200,25 @@ dialog::backdrop{background:#0007}
  <div class="acts">
   <button id="bPrint" class="pri">PDF / Друк</button>
   <button id="bCopy" class="hide">Копіювати текст</button>
-  <button id="bSave">Зберегти в історію</button>
+  <button id="bSave">Зберегти об'єкт</button><button id="bSaveOld" class="hide"></button>
   <button id="bGlcOut">Файл для Аркулятора (.glc)</button>
   <button id="b1c">Файли для 1С (5 шт. на стелю)</button>
  </div>
  <div class="seg noprint hide" id="estM" style="margin-bottom:12px"><button data-m="cli" class="on">Кошторис для клієнта</button><button data-m="prod">Лист №1 (виробництво)</button></div>
  <div class="card noprint" id="pForm"><div class="pf">
-  <label>№ замовлення 1С<input id="pOrd" inputmode="numeric" placeholder="053296"></label>
+  <label class="hide">№ замовлення 1С<input id="pOrd" inputmode="numeric" placeholder="053296"></label>
   <label>Курс, грн за $<input id="pRate" inputmode="decimal"></label>
   <label>Знижка на полотно, $/м²<input id="pDisc" inputmode="decimal" placeholder="0,5"></label>
   <label>Лист №1, копій<input id="pCp" inputmode="numeric"></label>
   <label class="chk" style="align-self:end;min-height:44px"><input type="checkbox" id="pBl"> Бланк замовлення</label></div>
-  <p class="mut" style="margin:0">Ціна полотна = прайс мінус знижка, наприклад 2,1 − 0,5 = 1,6 $. Усадку, рулон і поворот налаштовуйте в кожному приміщенні, розділ «Виробництво». «PDF / Друк» друкує Лист №1 і в кінці бланк замовлення (стеля з розмірами й ПІБ). Внизу обох аркушів штрих-код: дата + № замовлення.</p></div>
+  <p class="mut" style="margin:0">Ціна полотна = прайс мінус знижка, наприклад 2,1 − 0,5 = 1,6 $. Усадку, рулон і поворот налаштовуйте в кожному приміщенні, розділ «Виробництво». «PDF / Друк» друкує Лист №1 і в кінці бланк замовлення (стеля з розмірами й ПІБ). Внизу обох аркушів штрих-код: дата + № стелі. № стелі й ПІБ вписуються в кожній кімнаті на вкладці «Об'єкт».</p></div>
   <div class="doc" id="doc"></div>
 </section>
 
 <!-- ІСТОРІЯ -->
 <section id="v-hist" class="hide">
  <div class="card">
-  <h2>Збережені кошториси</h2>
+  <h2>Збережені об'єкти</h2>
   <input id="hq" placeholder="Пошук: ім'я, телефон, адреса">
   <div class="seg" id="hflt" style="margin-top:10px">
    <button data-f="active" class="on">Активні</button><button data-f="wait">Очікують</button><button data-f="done">Виконані</button><button data-f="all">Усі</button>
@@ -285,7 +286,7 @@ dialog::backdrop{background:#0007}
 <div class="bar" id="bar"><div><div><div class="t" id="bInfo">0 м²</div><div class="v hide" id="bSum">0 грн</div></div><button class="pri" id="goEst">Лист №1 →</button></div></div>
 
 <nav class="tabs">
- <button data-v="zamir" class="on"><svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21H3z"/><path d="m13 7 4 4"/></svg>Замовлення</button>
+ <button data-v="zamir" class="on"><svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21H3z"/><path d="m13 7 4 4"/></svg>Об'єкт</button>
  <button data-v="est"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h8"/></svg>Лист №1</button>
  <button data-v="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Історія</button>
  <button data-v="set"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Налаштування</button>
@@ -477,6 +478,9 @@ function c128(t){const C=/^(\d\d)+$/.test(t),v=[C?105:104];if(C)for(let i=0;i<t.
  let sum=v[0];for(let i=1;i<v.length;i++)sum+=v[i]*i;v.push(sum%103,106);return v.map(k=>C128[k]).join('')}
 const bcNum=o=>(o??E.ord)&&E.client.date?E.client.date.slice(2).replace(/-/g,'')+String(o??E.ord).replace(/\D/g,''):'';
 /* кожна стеля — окремий номер, як в Аркуляторі: 2-га кімната = № замовлення + 1 */
+/* номер стелі й ПІБ — вручну в кожній кімнаті (ПІБ порожнє — береться з об'єкта) */
+const rOrd=r=>String(r.ord||'').trim(),rFio=r=>String(r.fio||'').trim()||E.client.name||'';
+function fixOrd(e){if(e.ord&&!e.rooms.some(r=>r.ord)){let i=0;const o=String(e.ord),m=o.match(/^(.*?)(\d+)$/);for(const r of e.rooms)r.ord=i===0||!m?(i++?o:o):m[1]+String(+m[2]+i++).padStart(m[2].length,'0')}delete e.ord;return e}
 const ordI=i=>{const o=String(E.ord||'');if(!i)return o;const m=o.match(/^(.*?)(\d+)$/);return m?m[1]+String(+m[2]+i).padStart(m[2].length,'0'):o}
 function bcSVG(t,attr){if(!t)return'';const p=c128(t);let x=10,bars='';for(let i=0;i<p.length;i++){const w=+p[i];if(i%2===0)bars+=`<rect x="${x}" y="0" width="${w}" height="44"/>`;x+=w}
  return`<svg ${attr||'class="bc"'} viewBox="0 0 ${x+10} 58" xmlns="http://www.w3.org/2000/svg"><rect width="${x+10}" height="58" fill="#fff"/><g fill="#000">${bars}</g><text x="${(x+10)/2}" y="56" font-size="11" text-anchor="middle" font-family="Arial,sans-serif" letter-spacing="1">${t}</text></svg>`}
@@ -499,10 +503,10 @@ function rProd0(){
  let ri=-1;for(const r of E.rooms){const P=prodOf(r);if(!P)continue;ri++;
   const D=r.mode==='draw'?r.D:{pts:P.pts,closed:true,marks:[]},rows=prodRows(P),su=rows.reduce((a,x)=>a+x.q*x.p,0);TU+=su;
   const n=D.pts.length,sides=D.pts.map((a,i)=>{const b=D.pts[(i+1)%n],h=D.arc&&D.arc[i];return`${LET(i)}${LET((i+1)%n)} - ${mmS(Math.hypot(b[0]-a[0],b[1]-a[1])*1000)}${h?' (дуга '+mmS(Math.abs(h)*1000)+')':''}`});
-  const g=P.g,on=ordI(ri),bn=bcNum(on),sd=`<div class="psc" style="grid-template-rows:repeat(${n>6?Math.ceil(n/2):n},auto)">${sides.map(x=>`<div>${x}</div>`).join('')}</div>`,
+  const g=P.g,on=rOrd(r),bn=bcNum(on),fio=rFio(r),sd=`<div class="psc" style="grid-template-rows:repeat(${n>6?Math.ceil(n/2):n},auto)">${sides.map(x=>`<div>${x}</div>`).join('')}</div>`,
    cv=`<div class="pcv"><span>Полотно : ${P.it?esc(P.it.n)+' ['+esc(P.col)+' '+P.it.w+']':'—'}</span><span>${Math.abs(P.shx-P.shy)<1e-9?fmt(P.shx)+'%':'X '+fmt(P.shx)+'% · Y '+fmt(P.shy)+'%'}</span></div>`,
    hd=t=>`<div class="ph"><div>${S.logo?`<img src="${S.logo}" alt="">`:`<div class="co">${esc(S.name)}</div>`}</div>
-   <div class="pl"><span>Замовник :</span><b>${esc(c.name)||'—'}</b><span>Замовлення :</span><b>${esc(on)} ${d}</b></div><div class="rn"><small>_/_ tel.: ${esc(c.phone||'')}</small>[${esc(r.name)}]${t?'<small>['+t+']</small>':''}</div></div>`,
+   <div class="pl"><span>Замовник :</span><b>${esc(fio)||'—'}</b><span>Замовлення :</span><b>${on?esc(on):'<i style="color:#e0253a">№ не вказано</i>'} ${d}</b></div><div class="rn"><small>_/_ tel.: ${esc(c.phone||'')}</small>[${esc(r.name)}]${t?'<small>['+t+']</small>':''}</div></div>`,
    kut=`Внутр. кути, шт. - ${g.E||0}<br>Зовн. кути, шт. - ${g.F||0}<br>Крив. діл., шт. - ${g.K||0}<br>Крив. діл., м - ${fmt(g.J||0)}<br>`,
    zero=`Внутрішні вирізи, м.кв. - 0<br>Внутр. вирізи, м.п. - 0<br>Ручний шов, м.п. - 0`;
   out+=`<div class="pg">${hd('')}
@@ -538,6 +542,7 @@ function rRooms(){
   const g=geo(r);
   return `<div class="card room" data-r="${r.id}">
   <div class="rhead"><input data-k="name" value="${esc(r.name)}" aria-label="Назва приміщення"><button class="ghost sm" data-del title="Видалити" aria-label="Видалити приміщення">✕</button></div>
+  <div class="g2" style="margin:8px 0 10px"><label>№ стелі (замовлення 1С)<input data-k="ord" inputmode="numeric" value="${esc(r.ord||'')}" placeholder="066537"></label><label>ПІБ замовника<input data-k="fio" value="${esc(r.fio||'')}" placeholder="${esc(E.client.name||'як в об\'єкті')}"></label></div>
   <div class="seg" data-mode><button data-m="rect" class="${r.mode==='rect'?'on':''}">Прямокутник</button><button data-m="draw" class="${r.mode==='draw'?'on':''}">Креслення</button><button data-m="man" class="${r.mode==='man'?'on':''}">Вручну</button></div>
   ${r.canvN?`<p class="mut" style="margin:8px 0 0">Замірник: полотно «${esc(r.canvN)}»</p>`:''}<label style="margin-top:10px" class="hide">Полотно<select data-k="canv">${S.canv.map(c=>`<option value="${esc(c.id)}" ${c.id===r.canv?'selected':''}>${esc(c.n)} — ${fmt(c.p)} грн/м²</option>`).join('')}</select></label>
   ${r.mode==='draw'
@@ -633,9 +638,13 @@ function text(){
  if(S.phone)s+=`\n\n${S.name}, тел. ${S.phone}`;
  return s;
 }
-$('#bPrint').onclick=()=>{const old=document.title;document.title=ESTM==='prod'?`${E.ord||'Лист'} ${E.client.name||''}`.trim():`Кошторис ${S.name} ${E.client.name||''} ${dUA(E.client.date)}`.trim();try{window.print()}catch(e){toast('Друк недоступний у цьому вікні')}setTimeout(()=>document.title=old,1000)};
+$('#bPrint').onclick=()=>{saveObj(true);const old=document.title;document.title=ESTM==='prod'?`${E.rooms.map(rOrd).filter(Boolean).join('-')||'Лист'} ${E.client.name||''}`.trim():`Кошторис ${S.name} ${E.client.name||''} ${dUA(E.client.date)}`.trim();try{window.print()}catch(e){toast('Друк недоступний у цьому вікні')}setTimeout(()=>document.title=old,1000)};
 $('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(text());toast('Скопійовано — вставте у Viber чи Telegram')}catch(e){toast('Не вдалося скопіювати')}};
-$('#bSave').onclick=()=>{
+function saveObj(quiet){const t=calcAll(),rec={...JSON.parse(JSON.stringify(E)),total:t.tot,area:t.A,saved:Date.now()};
+ const i=H.findIndex(h=>h.id===E.id);if(i>=0){rec.status=H[i].status;H[i]=rec}else H.unshift(rec);save('ark_hist',H);if(!quiet)toast("Об'єкт збережено: "+(E.client.name||'без імені')+', '+E.rooms.length+' прим.')}
+$('#oSave').onclick=$('#bSave').onclick=()=>saveObj();
+$('#oNew').onclick=async()=>{if(await ask("Почати новий об'єкт? Поточний збережеться в історію.")){if(E.rooms.some(r=>roomPts(r)))saveObj(true);E=blank();rClient();rRooms();toast("Новий об'єкт")}};
+$('#bSaveOld').onclick=()=>{
  const t=calcAll(),rec={...JSON.parse(JSON.stringify(E)),total:t.tot,area:t.A,saved:Date.now()};
  const i=H.findIndex(h=>h.id===E.id);if(i>=0){rec.status=H[i].status;H[i]=rec}else H.unshift(rec);
  save('ark_hist',H);toast('Збережено в історію');
@@ -646,20 +655,20 @@ let hf='active';
 const ST={active:'Активний',wait:'Очікує',done:'Виконано'};
 function rHist(){
  const q=$('#hq').value.trim().toLowerCase();
- const L=H.filter(h=>(hf==='all'||h.status===hf)&&(!q||[h.client.name,h.client.phone,h.client.addr].join(' ').toLowerCase().includes(q)));
- $('#hlist').innerHTML=L.length?L.map(h=>`<div class="hist" data-h="${esc(h.id)}"><div class="i"><b>${esc(h.client.name)||'Без імені'}</b><span class="mut">${dUA(h.client.date)} · ${fmt(h.area||0)} м² · ${esc(h.client.addr)}</span></div>
- <div style="text-align:end"><div class="s">${money(h.total||0)}</div>
+ const L=H.filter(h=>(hf==='all'||h.status===hf)&&(!q||[h.client.name,h.client.phone,h.client.addr,...h.rooms.map(r=>(r.ord||'')+' '+(r.fio||'')+' '+r.name)].join(' ').toLowerCase().includes(q)));
+ $('#hlist').innerHTML=L.length?L.map(h=>`<div class="hist" data-h="${esc(h.id)}"><div class="i"><b>${esc(h.client.name)||'Без імені'}</b><span class="mut">${dUA(h.client.date)} · ${fmt(h.area||0)} м² · ${esc(h.client.addr)}</span><span class="mut" style="display:block">${h.rooms.map(r=>esc(r.name)+(r.ord?' — № '+esc(r.ord):'')).join(' · ')}</span></div>
+ <div style="text-align:end"><div class="s">${h.rooms.length} прим.</div>
  <select data-st aria-label="Статус" style="min-height:36px;padding:4px 8px;font-size:14px;margin-top:4px">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${h.status===k?'selected':''}>${v}</option>`).join('')}</select></div>
  <div class="row" style="flex-direction:column;gap:4px"><button class="sm" data-open>Відкрити</button><button class="sm ghost" data-hdel>Видалити</button></div></div>`).join('')
- :`<div class="empty">Тут з'являться кошториси, які ви збережете.</div>`;
+ :`<div class="empty">Тут з'являться об'єкти, які ви збережете.</div>`;
 }
 $('#hq').oninput=rHist;
 $('#hflt').onclick=e=>{const b=e.target.closest('button');if(!b)return;hf=b.dataset.f;$$('#hflt button').forEach(x=>x.classList.toggle('on',x===b));rHist()};
 $('#hlist').addEventListener('change',e=>{if(e.target.dataset.st!==undefined){const h=H.find(x=>x.id===e.target.closest('[data-h]').dataset.h);h.status=e.target.value;save('ark_hist',H);rHist()}});
 $('#hlist').addEventListener('click',async e=>{
  const el=e.target.closest('[data-h]');if(!el)return;const h=H.find(x=>x.id===el.dataset.h);
- if(e.target.closest('[data-open]')){E=JSON.parse(JSON.stringify(h));delete E.total;delete E.area;delete E.saved;rClient();rRooms();show('zamir');toast('Відкрито')}
- if(e.target.closest('[data-hdel]')&&await ask('Видалити кошторис «'+(h.client.name||'без імені')+'»?')){H=H.filter(x=>x!==h);save('ark_hist',H);rHist()}
+ if(e.target.closest('[data-open]')){E=fixOrd(JSON.parse(JSON.stringify(h)));delete E.total;delete E.area;delete E.saved;rClient();rRooms();show('zamir');toast('Відкрито')}
+ if(e.target.closest('[data-hdel]')&&await ask('Видалити об\'єкт «'+(h.client.name||'без імені')+'»?')){H=H.filter(x=>x!==h);save('ark_hist',H);rHist()}
 });
 function dl(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:type||'application/json'}));a.download=name;a.style.display='none';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 $('#bExp').onclick=()=>{dl(`7seven-kopiya-${today()}.json`,JSON.stringify({v:1,set:S,hist:H},null,1));toast('Файл копії збережено')};
@@ -1212,8 +1221,8 @@ function cab(files){// uncompressed MS-CAB; files:[{n:Uint8Array name(cp1251),d:
  let p=coffFiles,off=0;for(const f of files){v.setUint32(p,f.d.length,true);v.setUint32(p+4,off,true);v.setUint16(p+8,0,true);v.setUint16(p+10,dt,true);v.setUint16(p+12,tm,true);v.setUint16(p+14,0x20,true);buf.set(f.n,p+16);p+=16+f.n.length+1;off+=f.d.length}
  p=dataStart;for(const b of blocks){v.setUint32(p,0,true);v.setUint16(p+4,b.length,true);v.setUint16(p+6,b.length,true);buf.set(b,p+8);p+=8+b.length}
  return buf}
-function sheetSVG(r,P,o){MMU=true;try{return sheetSVG0(r,P,o??E.ord)}finally{MMU=false}}
-function sheetSVG0(r,P,o){const c=E.client,W=1400,H=2000,rows=prodRows(P),su=rows.reduce((a,x)=>a+x.q*x.p,0),d=c.date?c.date.slice(8,10)+'.'+c.date.slice(5,7)+'.'+c.date.slice(2,4):'';
+function sheetSVG(r,P,o){MMU=true;try{return sheetSVG0(r,P,o??rOrd(r))}finally{MMU=false}}
+function sheetSVG0(r,P,o){const c={...E.client,name:rFio(r)},W=1400,H=2000,rows=prodRows(P),su=rows.reduce((a,x)=>a+x.q*x.p,0),d=c.date?c.date.slice(8,10)+'.'+c.date.slice(5,7)+'.'+c.date.slice(2,4):'';
  const D=r.mode==='draw'?r.D:{pts:P.pts,closed:true,marks:[]},n=D.pts.length,t=(x,y,s,w,a,tx)=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="${w||400}" text-anchor="${a||'start'}">${esc(tx)}</text>`;
  const plan=planSVG(D,'').replace('<svg ','<svg x="110" y="250" width="810" height="740" ');
  let st=D.pts.map((a,i)=>{const b=D.pts[(i+1)%n];return`${LET(i)}${LET((i+1)%n)} - ${mmS(Math.hypot(b[0]-a[0],b[1]-a[1])*1000)}`});
@@ -1234,15 +1243,17 @@ function sheetSVG0(r,P,o){const c=E.client,W=1400,H=2000,rows=prodRows(P),su=row
 const svgPng=svg=>new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=1400;c.height=2000;c.getContext('2d').drawImage(img,0,0);c.toBlob(b=>b?res(b):rej(),'image/png')};img.onerror=rej;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
 /* кожна стеля — окреме замовлення в 1С: свій номер (№ замовлення, +1, +2…) і свій комплект із 5 файлів */
 async function bundle1c(r,P,o){
- const base=o.replace(/[\\/:*?"<>|\s]/g,''),g=toGlc({...E,ord:o,rooms:[r]}).txt,body=g.slice(g.indexOf('ROOMBEGIN'),g.lastIndexOf('ROOMEND')+7)+'\r\n';
+ const base=o.replace(/[\\/:*?"<>|\s]/g,''),g=toGlc({...E,ord:o,client:{...E.client,name:rFio(r)},rooms:[r]}).txt,body=g.slice(g.indexOf('ROOMBEGIN'),g.lastIndexOf('ROOMEND')+7)+'\r\n';
  const glc=enc1251(g),txt=enc1251(statTxt(P)),np=new TextEncoder().encode(np20([{r,P}]));
  const cb=cab([{n:enc1251(base+'.glc'),d:enc1251(body)},{n:enc1251(base+'.txt'),d:txt},{n:enc1251(base+'_нп20.txt'),d:np}]);
  const F=[[base+'.glc',glc],[base+'.txt',txt],[base+'_нп20.txt',np],[base+'.cab',cb]];
  try{F.push([base+'.png',await svgPng(sheetSVG(r,P,o))])}catch(e){}
  return F}
 $('#b1c').onclick=async()=>{
- if(!E.ord){toast('Вкажіть № замовлення 1С: Кошторис → Лист №1');return}
- const list=E.rooms.map(r=>({r,P:prodOf(r)})).filter(x=>x.P).map((x,i)=>({...x,o:ordI(i)})).filter(x=>x.P.it);if(!list.length)return toast('Немає приміщень з кресленням або розмірами');
+ const list=E.rooms.map(r=>({r,P:prodOf(r)})).filter(x=>x.P).filter(x=>x.P.it).map(x=>({...x,o:rOrd(x.r)}));if(!list.length)return toast('Немає приміщень з кресленням або розмірами');
+ const no=list.filter(x=>!x.o);if(no.length){toast('Вкажіть № стелі: '+no.map(x=>x.r.name).join(', '));show('zamir');return}
+ const dup=list.map(x=>x.o).filter((o,i,a)=>a.indexOf(o)!==i);if(dup.length)return toast('Однаковий № стелі: '+dup.join(', '));
+ saveObj(true);
  const G=[];for(const x of list)G.push({x,F:await bundle1c(x.r,x.P,x.o)});
  const F=G.flatMap(g=>g.F),urls=F.map(([n,d])=>URL.createObjectURL(d instanceof Blob?d:new Blob([d],{type:'application/octet-stream'})));let k=0;
  $('#dlgFl').innerHTML=G.map(g=>`${G.length>1?`<div style="font-weight:800;margin-top:6px">№ ${esc(g.x.o)} — ${esc(g.x.r.name)}</div>`:''}`+g.F.map(([n])=>`<a class="btn" href="${urls[k++]}" download="${esc(n)}" style="display:block;text-align:start;padding:10px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit;font-weight:700">⬇ ${esc(n)}</a>`).join('')).join('');
@@ -1262,7 +1273,7 @@ function zipStore(files){const te=new TextEncoder(),loc=[],cen=[];let off=0;
  return new Blob([...loc,...cen,e],{type:'application/zip'})}
 $('#bGlcOut').onclick=()=>{
  const g=toGlc(E);if(!g.n)return toast('Немає приміщень з кресленням або розмірами');
- const nm=(E.ord||((E.client.addr||E.client.name||'7seven')+' '+dUA(E.client.date))).replace(/[\\/:*?"<>|]/g,' ').trim();
+ const nm=(E.rooms.map(rOrd).filter(Boolean).join('-')||((E.client.addr||E.client.name||'7seven')+' '+dUA(E.client.date))).replace(/[\\/:*?"<>|]/g,' ').trim();
  try{dl(nm+'.glc',enc1251(g.txt),'application/octet-stream');toast(g.skip?`Збережено. Пропущено приміщень без креслення: ${g.skip}`:'Файл .glc збережено')}catch(e){toast('Не вдалося зберегти файл')}
 };
 
@@ -1275,7 +1286,7 @@ async function takeO(o,ask1=true){
  const e=o.e,nm=(e.client&&e.client.name)||'без імені';
  if(ask1&&!await ask(`Відкрити замовлення «${nm}» (${e.rooms.length} прим.) від замірника? Поточне збережеться в історію.`))return;
  if(E.rooms.some(r=>roomPts(r))){const t=calcAll(),rec={...JSON.parse(JSON.stringify(E)),total:t.tot,area:t.A,saved:Date.now()},i=H.findIndex(h=>h.id===E.id);if(i>=0){rec.status=H[i].status;H[i]=rec}else H.unshift(rec);save('ark_hist',H)}
- const old=H.find(h=>h.id===e.id);E={...e,status:'active'};if(old){E.ord=E.ord||old.ord;for(const r of E.rooms){const p=old.rooms.find(x=>x.id===r.id);if(p&&p.pr&&!r.pr)r.pr=p.pr}}
+ const old=H.find(h=>h.id===e.id);E={...e,status:'active'};if(old){for(const r of E.rooms){const p=old.rooms.find(x=>x.id===r.id);if(p){if(p.pr&&!r.pr)r.pr=p.pr;if(p.ord&&!r.ord)r.ord=p.ord;if(p.fio&&!r.fio)r.fio=p.fio}}}fixOrd(E);
  save('ark_draft',E);rClient();rRooms();show('zamir');toast('Замовлення «'+nm+'» відкрито')}
 async function takeUrl(u){const m=String(u).match(/[#&]z=([A-Za-z0-9_-]+)/);if(!m)return toast('У посиланні немає замовлення');try{await takeO(await unpackO(m[1]))}catch(e){toast('Посилання пошкоджене — попросіть надіслати ще раз')}}
 function rIn(){const L=load('7s_send',[]);$('#inList').innerHTML=L.length?'<p class="mut" style="margin:10px 0 4px">Передані на цьому пристрої:</p>'+L.slice(0,8).map((o,i)=>`<button class="ghost sm" data-in="${i}" style="display:block;width:100%;text-align:start;margin-top:4px">${esc(o.e.client.name||'без імені')} · ${o.e.rooms.length} прим. · ${new Date(o.t).toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</button>`).join(''):''}
@@ -1301,7 +1312,7 @@ let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('#in
 $('#inst').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('#inst').style.display='none'};
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-rClient();rSet();rRooms();rIn();
+fixOrd(E);rClient();rSet();rRooms();rIn();
 if(/[#&]z=/.test(location.hash)){const h=location.hash;history.replaceState(null,'',location.pathname+location.search);takeUrl(h)}
 window.__7s={get ED(){return ED},angles,sideLabels,U,polyGeo,get E(){return E},calcRoom};
 }
