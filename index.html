@@ -463,8 +463,10 @@ function prodHTML(r){const pr=r.pr||{},P=prodOf(r),fl=fams(),fam=P?P.fam:(pr.fam
   <label style="margin-top:8px">Поворот креслення<select data-pk="rot"><option value="">Авто (найменша витрата)</option>${[0,90,...rots].map(t=>`<option value="${t}" ${pr.rot!==undefined&&pr.rot!==''&&num(pr.rot)===t?'selected':''}>${fmt(t)}°</option>`).join('')}</select></label>
   <div class="res" data-prodres>${prodText(r)}</div>
   <p class="mut" style="margin:6px 0 0">Загардинник: по довжині 0%, по ширині 3%. Безщілинна: 6%. Відріз: 0%.</p></details>`}
-function cutSVG(P){const w=P.it?P.it.w:P.Ys,X=P.Xs,o=P.pts.map(P.tp),pad=Math.max(X,w)*0.08,u=Math.max(X,w)/40;
- const vs=P.vp.map(P.tp);
+/* полотно ріжеться з виворітного боку: схема розкрою віддзеркалена, таблиця точок іде від кута біля початку координат у зворотному порядку, як в Аркуляторі */
+function cutOrder(P){const t=P.vp.map(P.tp),n=t.length;let s0=0;t.forEach((q,i)=>{if(q[0]+q[1]<t[s0][0]+t[s0][1]-1e-6)s0=i});return t.map((_,k)=>((s0-k)%n+n)%n)}
+function cutSVG(P){const w=P.it?P.it.w:P.Ys,X=P.Xs,mir=q=>{const t=P.tp(q);return[t[0],P.Ys-t[1]]},o=P.pts.map(mir),pad=Math.max(X,w)*0.08,u=Math.max(X,w)/40;
+ const vs=P.vp.map(mir);
  return`<svg class="cut" viewBox="${-pad*1.6} ${-pad*1.3} ${X+pad*5.2} ${w+pad*2.6}" xmlns="http://www.w3.org/2000/svg" font-family="Manrope,sans-serif">
  <rect x="0" y="0" width="${X}" height="${w}" fill="#f3f4f6" stroke="#888" stroke-dasharray="${u} ${u*.6}" stroke-width="${u*.12}"/>
  <polygon points="${o.map(q=>q.join(',')).join(' ')}" fill="#fff8d6" stroke="#16181d" stroke-width="${u*.2}"/>
@@ -485,7 +487,7 @@ function rProd(){
     Площа, м.кв. - ${fmt(P.A)}<br>Полотно, м.кв. - ${fmt(P.Ash)}<br>Витрата, м.кв. - ${P.cons.toLocaleString('uk-UA',{maximumFractionDigits:3})}<br>Периметр, м - ${fmt(g.P)}<br>
     Внутр. кути, шт. - ${g.E||0}<br>Зовн. кути, шт. - ${g.F||0}<br>Крив. діл., шт. - ${g.K||0}<br>Крив. діл., м - ${fmt(g.J||0)}<br>Гарпун, м.п. - ${fmt(P.harp)}<br>
     <b>Полотно № 1 [${mmS(P.Xs)} x ${mmS(P.Ys)}]</b>
-    <table>${P.vp.map((q,i)=>{const t=P.tp(q);return`<tr><td style="text-align:center"><b>${LET(i)}</b></td><td>${mmS(t[0])}</td><td>${mmS(t[1])}</td></tr>`}).join('')}</table></div></div>
+    <table>${cutOrder(P).map(i=>{const t=P.tp(P.vp[i]);return`<tr><td style="text-align:center"><b>${LET(i)}</b></td><td>${mmS(t[0])}</td><td>${mmS(t[1])}</td></tr>`}).join('')}</table></div></div>
    <div class="pcv"><span>Полотно: ${P.it?esc(P.it.n)+' ['+esc(P.col)+' '+P.it.w+']':'—'}</span><span>${P.shx===P.shy?fmt(P.shx)+'%':fmt(P.shx)+'% / '+fmt(P.shy)+'%'}</span></div>
    ${P.fit?'':'<p style="color:#e0253a;font-weight:700">Полотно ширше за рулон — потрібна спайка</p>'}${cutSVG(P)}</div>`;
   if(!cp)out=out.slice(0,out.lastIndexOf('<div class="pg">'))+out.slice(out.lastIndexOf('<div class="pg">')).replace('<div class="pg">','<div class="pg noprint">');
