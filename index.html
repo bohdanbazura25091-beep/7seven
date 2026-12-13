@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>7Seven — кошторис натяжних стель</title>
+<meta name="claude:search" content="Застосунок 7Seven для майстрів натяжних стель: замір приміщень, автоматичний розрахунок площі й периметра, кошторис за власним прайсом, PDF для клієнта та історія замовлень. Працює без інтернету, ставиться на телефон як програма. Схоже на калькулятор кошторису або CRM для замірника.">
+<meta name="theme-color" content="#16181d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f3f1,#0f1115);--card:light-dark(#fff,#191c22);--ink:light-dark(#16181d,#eceef2);
+--mut:light-dark(#646a75,#9aa1ad);--line:light-dark(#e2e3e6,#2a2e37);--fld:light-dark(#f6f6f4,#12151a);
+--top:#16181d;--acc:#e0253a;--acc2:light-dark(#fde8ea,#3a161b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:150px}
+h1,h2,h3{line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--fld)}
+textarea{min-height:70px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label{display:block;font-size:13px;color:var(--mut);font-weight:600}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink)}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:10px 16px;font-weight:700;background:var(--fld);border:1px solid var(--line)}
+.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ghost{background:transparent}
+.sm{min-height:36px;padding:6px 12px;font-size:14px}
+header.top{position:sticky;top:0;z-index:10;background:var(--top);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.02em}
+.logo b{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:var(--acc);font-size:22px}
+.logo small{display:block;font-size:12px;font-weight:600;opacity:.7;letter-spacing:0}
+.top .sum{margin-inline-start:auto;text-align:end;font-weight:800;font-size:18px;white-space:nowrap}
+.top .sum small{display:block;font-size:11px;opacity:.65;font-weight:600}
+#inst{display:none;background:#fff1;color:#fff;border-color:#fff3}
+main{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{font-size:20px;margin-bottom:12px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fld);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;min-height:38px;color:var(--mut)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{font-size:13px;font-weight:700;background:var(--acc2);color:var(--acc);padding:4px 10px;border-radius:99px}
+.room{border-inline-start:4px solid var(--acc)}
+.rhead{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.rhead input{font-weight:800;font-size:18px}
+.items{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.it:last-child{border-bottom:0}
+.it .nm{font-weight:600;font-size:15px}.it .nm small{display:block;color:var(--mut);font-weight:500;font-size:13px}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{width:40px;min-height:40px;padding:0;font-size:20px}
+.qty input{width:64px;text-align:center;min-height:40px;padding:6px}
+.qty input.auto{color:var(--acc);font-weight:800}
+details summary{cursor:pointer;font-weight:800;padding:6px 0;min-height:36px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:10;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{border:0;border-radius:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mut);min-height:60px}
+nav.tabs button.on{color:var(--acc)}
+nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
+.bar{position:fixed;left:0;right:0;bottom:60px;z-index:9;padding:8px 16px calc(8px + env(safe-area-inset-bottom)*0);pointer-events:none}
+.bar>div{pointer-events:auto;max-width:728px;margin:0 auto;background:var(--top);color:#fff;border-radius:14px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px #0004}
+.bar .t{font-size:12px;opacity:.7}.bar .v{font-size:22px;font-weight:800}
+.bar button{margin-inline-start:auto}
+.hide{display:none!important}
+.mut{color:var(--mut);font-size:14px}
+.empty{text-align:center;padding:30px 10px;color:var(--mut)}
+/* doc */
+.doc{background:#fff;color:#16181d;border-radius:16px;padding:28px;border:1px solid var(--line)}
+.doc .dh{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:3px solid var(--acc);padding-bottom:14px;margin-bottom:16px;flex-wrap:wrap}
+.doc .dh img{max-height:60px;max-width:180px}
+.doc .co{font-weight:800;font-size:24px}
+.doc .req{font-size:13px;color:#555;white-space:pre-line}
+.doc h3{font-size:22px;margin:4px 0 2px}
+.doc table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0 18px}
+.doc th{text-align:start;font-size:12px;color:#666;font-weight:700;border-bottom:1px solid #ddd;padding:6px 4px}
+.doc td{padding:6px 4px;border-bottom:1px solid #eee;vertical-align:top}
+.doc td.n,.doc th.n{text-align:end;white-space:nowrap}
+.doc .rt{background:#f4f4f2;font-weight:800}
+.doc .tot{display:flex;justify-content:space-between;font-size:24px;font-weight:800;border-top:3px solid #16181d;padding-top:10px;margin-top:6px}
+.doc .sub{display:flex;justify-content:space-between;font-size:15px;padding:2px 0}
+.doc .meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;font-size:14px;margin-bottom:10px}
+.doc .meta span{color:#666}
+.doc .note{font-size:13px;color:#555;margin-top:16px;white-space:pre-line}
+.doc .sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:36px;font-size:13px;color:#666}
+.doc .sign div{border-top:1px solid #999;padding-top:4px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.acts button{flex:1 1 160px}
+.hist{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.hist .i{flex:1}.hist b{display:block}.hist .s{font-weight:800;white-space:nowrap}
+.st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--fld);border:1px solid var(--line)}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) 100px 40px;gap:6px;align-items:center;margin-bottom:6px}
+.pl.i5{grid-template-columns:minmax(0,1fr) 80px 150px 90px auto 40px}
+.chk{display:flex;align-items:center;gap:4px;white-space:nowrap;color:var(--ink);font-weight:600}.chk input{width:20px;min-height:20px;margin:0}
+.pl button{padding:0;min-height:44px}
+.toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:var(--top);color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+dialog{border:0;border-radius:16px;background:var(--card);color:var(--ink);max-width:420px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:#0007}
+/* editor */
+.ed{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
+.ed .eb{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--top);color:#fff}
+.ed .eb button{background:#fff1;border-color:#fff3;color:#fff}
+.ed .eb .pri{background:var(--acc);border-color:var(--acc)}
+.ed .eb .t{font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed .ei{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px 0}
+.ed .hint{margin:8px 10px 0;padding:8px 12px;border-radius:10px;background:var(--top);color:#fff;font-size:14px;font-weight:600}
+.ed svg{flex:1;width:100%;touch-action:none;display:block;background:light-dark(#fff,#14171c);margin-top:8px;user-select:none;-webkit-user-select:none}
+.ed .tb{padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;background:var(--card);border-top:1px solid var(--line)}
+.ed .tb .row{flex-wrap:nowrap;overflow-x:auto}
+.ed .tb .row button{flex:none}
+.ed .on2{background:var(--acc);color:#fff;border-color:var(--acc)}
+.mini{display:block;width:100%;max-height:220px;margin-top:10px;background:var(--fld);border-radius:12px;border:1px solid var(--line)}
+.doc .plan{width:100%;max-height:340px;margin:6px 0 4px;display:block}
+.doc .lg{font-size:13px;color:#555;margin-bottom:8px}
+@media(max-width:600px){.pl.i5{grid-template-columns:80px minmax(0,1fr) 84px;padding:8px 0;border-bottom:1px solid var(--line)}.pl.i5>input[data-f=n]{grid-column:1/-1;font-weight:700}.pl.i5 .chk{grid-column:1/3}.doc{padding:18px}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+ @page{margin:12mm}
+ body{background:#fff;padding:0}
+ header.top,nav.tabs,.bar,.acts,.noprint,section:not(#v-est){display:none!important}
+ main{padding:0;max-width:none}
+ .doc{border:0;padding:0;border-radius:0}
+ .doc tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="logo"><b>7</b><div><span id="hName">7Seven</span><small>натяжні стелі · кошторис</small></div></div>
+ <button id="inst" class="sm">Встановити</button>
+ <div class="sum"><small>Разом</small><span id="hSum">0 грн</span></div>
+</header>
+
+<main>
+<!-- ЗАМІР -->
+<section id="v-zamir">
+ <div class="card">
+  <h2>Замовник</h2>
+  <div class="g2">
+   <label>Ім'я<input id="cName" placeholder="Наприклад, Ірина"></label>
+   <label>Телефон<input id="cPhone" type="tel" placeholder="+380..."></label>
+  </div>
+  <div class="g2" style="margin-top:10px">
+   <label>Адреса<input id="cAddr" placeholder="вул. ..."></label>
+   <label>Дата заміру<input id="cDate" type="date"></label>
+  </div>
+ </div>
+ <div id="rooms"></div>
+ <button id="addRoom" class="pri" style="width:100%">+ Додати приміщення</button>
+ <div class="card" style="margin-top:14px">
+  <h2>На весь об'єкт</h2>
+  <div class="g2">
+   <label>Знижка, %<input id="disc" type="number" inputmode="decimal" min="0" max="100" step="1" value="0"></label>
+   <label>Виїзд / доставка, грн<input id="trip" type="number" inputmode="decimal" min="0" step="50" value="0"></label>
+  </div>
+  <label style="margin-top:10px">Примітка для клієнта<textarea id="cNote" placeholder="Строки, умови оплати, гарантія..."></textarea></label>
+  <div class="row" style="margin-top:12px"><button id="newEst" class="ghost sm">Новий кошторис</button></div>
+ </div>
+</section>
+
+<!-- КОШТОРИС -->
+<section id="v-est" class="hide">
+ <div class="acts">
+  <button id="bPrint" class="pri">PDF / Друк</button>
+  <button id="bCopy">Копіювати текст</button>
+  <button id="bSave">Зберегти в історію</button>
+  <button id="bGlcOut">Файл для Аркулятора (.glc)</button>
+ </div>
+ <p class="mut noprint" style="margin:-4px 0 12px">PDF: у вікні друку оберіть «Зберегти як PDF», потім надішліть файл клієнту у Viber чи Telegram.</p>
+ <div class="doc" id="doc"></div>
+</section>
+
+<!-- ІСТОРІЯ -->
+<section id="v-hist" class="hide">
+ <div class="card">
+  <h2>Збережені кошториси</h2>
+  <input id="hq" placeholder="Пошук: ім'я, телефон, адреса">
+  <div class="seg" id="hflt" style="margin-top:10px">
+   <button data-f="active" class="on">Активні</button><button data-f="wait">Очікують</button><button data-f="done">Виконані</button><button data-f="all">Усі</button>
+  </div>
+  <div id="hlist"></div>
+ </div>
+ <div class="card">
+  <h2>Резервна копія</h2>
+  <p class="mut">Дані зберігаються лише на цьому пристрої. Раз на тиждень робіть копію і зберігайте її на Google Диску або в Telegram.</p>
+  <div class="row"><button id="bExp">Зберегти копію (файл)</button><button id="bImp">Відновити з файлу</button><input id="fImp" type="file" accept=".json,application/json" class="hide"></div>
+ </div>
+ <div class="card">
+  <h2>Креслення з Аркулятора</h2>
+  <p class="mut">Оберіть один або кілька файлів <b>.glc</b> з папки PLANS. Кожен файл стане кошторисом у вкладці «Виконані» з кресленнями всіх кімнат і розрахунком за вашим поточним прайсом. Дуги імпортуються ламаною лінією.</p>
+  <button id="bGlc">Обрати файли .glc</button><input id="fGlc" type="file" accept=".glc" multiple class="hide">
+ </div>
+</section>
+
+<!-- НАЛАШТУВАННЯ -->
+<section id="v-set" class="hide">
+ <div class="card">
+  <h2>Фірма</h2>
+  <div class="g2">
+   <label>Назва<input id="sName"></label>
+   <label>Телефон<input id="sPhone" type="tel"></label>
+  </div>
+  <label style="margin-top:10px">Реквізити (ФОП, адреса, сайт, соцмережі)<textarea id="sReq"></textarea></label>
+  <label style="margin-top:10px">Текст внизу кошторису<textarea id="sFoot"></textarea></label>
+  <div class="row" style="margin-top:10px">
+   <button id="bLogo">Завантажити логотип</button><button id="bLogoX" class="ghost">Прибрати</button>
+   <input id="fLogo" type="file" accept="image/*" class="hide"><img id="logoPrev" alt="" style="max-height:44px">
+  </div>
+ </div>
+ <div class="card">
+  <h2>Полотна, грн/м²</h2>
+  <div id="pCanv"></div>
+  <button id="addCanv" class="sm">+ Полотно</button>
+  <label style="margin-top:12px">Мінімальна площа приміщення для розрахунку, м²<input id="sMinA" type="number" inputmode="decimal" min="0" step="0.5"></label>
+ </div>
+ <div class="card">
+  <h2>Роботи й матеріали</h2>
+  <p class="mut">Формула рахує кількість сама. Змінні: <b>A</b> — площа, <b>D</b> — периметр, <b>E</b> — внутрішні кути, <b>F</b> — зовнішні кути, <b>N</b> — усі кути. Функції: RoundUp, Round, Max, Min. Приклади: <code>RoundUp(D/2.5)*2.5</code> — профіль планками по 2,5 м; <code>Max(E+F-4;0)</code> — кути понад чотири. Порожньо — кількість вводите вручну.</p>
+  <div id="pItems"></div>
+  <button id="addItem" class="sm">+ Позиція</button>
+ </div>
+ <div class="card">
+  <h2>Прайс з Аркулятора</h2>
+  <p class="mut">Оберіть файли з папки ResData: <b>mirror_canvas.txt</b> (полотна), <b>mirror_perim.txt</b> (профілі), <b>mirror_rash.txt</b> (роботи). Полотна замінять поточний список, профілі й роботи додадуться вимкненими: у приміщенні їх вмикає кнопка «+», а галочка «завжди» рахує позицію в кожному приміщенні. Ціни множаться на курс, наприклад 41,5 для доларів.</p>
+  <label>Курс (множник цін)<input id="sRate" inputmode="decimal" value="1"></label>
+  <button id="bArk" style="margin-top:10px">Обрати файли прайсу</button><input id="fArk" type="file" accept=".txt,.fxt" multiple class="hide">
+ </div>
+ <p class="mut">Ціни в прайсі — приклад. Замініть їх своїми, усе зберігається автоматично.</p>
+</section>
+</main>
+
+<div class="bar" id="bar"><div><div><div class="t" id="bInfo">0 м²</div><div class="v" id="bSum">0 грн</div></div><button class="pri" id="goEst">Кошторис →</button></div></div>
+
+<nav class="tabs">
+ <button data-v="zamir" class="on"><svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21H3z"/><path d="m13 7 4 4"/></svg>Замір</button>
+ <button data-v="est"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h8"/></svg>Кошторис</button>
+ <button data-v="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Історія</button>
+ <button data-v="set"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Налаштування</button>
+</nav>
+
+<div class="ed hide" id="ed">
+ <div class="eb"><button id="edX" class="sm" aria-label="Скасувати">✕</button><span class="t" id="edT">Креслення</span>
+  <button id="edU" class="sm" aria-label="Скасувати дію">↶</button><button id="edOk" class="pri sm">✓ Готово</button></div>
+ <div class="ei" id="edI"></div>
+ <div class="hint" id="edH"></div>
+ <svg id="sv" xmlns="http://www.w3.org/2000/svg"></svg>
+ <div class="tb">
+  <div class="row">
+   <div class="seg" id="edM" style="flex:none"><button data-m="wall" class="on">Стіни</button><button data-m="light">Світло</button></div>
+   <button id="edO" class="sm on2" title="Тільки прямі кути">∟ 90°</button>
+   <button id="edZo" class="sm" aria-label="Зменшити">−</button><button id="edZi" class="sm" aria-label="Збільшити">+</button>
+   <button id="edC" class="sm ghost">Очистити</button>
+  </div>
+  <div class="row hide" id="edP"></div>
+ </div>
+</div>
+<dialog id="dlgL"><p style="margin-top:0;font-weight:700">Довжина стіни, м</p><input id="dlgLv" inputmode="decimal"><div class="row" style="justify-content:flex-end;margin-top:12px"><button id="dlgLn" class="ghost">Скасувати</button><button id="dlgLy" class="pri">OK</button></div></dialog>
+<dialog id="dlg"><p id="dlgT" style="margin-top:0;font-weight:700"></p><div class="row" style="justify-content:flex-end"><button id="dlgN" class="ghost">Скасувати</button><button id="dlgY" class="pri">Так</button></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
+const r2=n=>Math.round(n*100)/100;
+const money=n=>Math.round(n).toLocaleString('uk-UA').replace(/,/g,' ')+' грн';
+const fmt=n=>r2(n).toLocaleString('uk-UA');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dUA=s=>s?s.split('-').reverse().join('.'):'';
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Не вдалося зберегти: пам\'ять пристрою заповнена')}};
+
+const DEF={name:'7Seven',phone:'',req:'',foot:'Кошторис дійсний 14 днів. Гарантія на полотно та монтаж.',logo:'',minA:0,
+ canv:[{id:'mat',n:'Матове MSD',p:350},{id:'sat',n:'Сатинове',p:380},{id:'gl',n:'Глянцеве',p:420},{id:'tk',n:'Тканинне Descor',p:900}],
+ items:[
+  {id:'prof',n:'Профіль ПВХ з монтажем',u:'м.п.',p:120,f:'RoundUp(D/2.5)*2.5'},
+  {id:'vst',n:'Вставка-заглушка',u:'м.п.',p:30,f:'D+0.2'},
+  {id:'kut',n:'Обробка кута',u:'шт',p:50,f:'E+F'},
+  {id:'lamp',n:'Закладна + монтаж світильника',u:'шт',p:250,a:''},
+  {id:'lus',n:'Закладна + монтаж люстри',u:'шт',p:400,a:''},
+  {id:'pipe',n:'Обхід труби',u:'шт',p:150,a:''},
+  {id:'karn',n:'Ніша під карниз',u:'м.п.',p:450,a:''},
+  {id:'shad',n:'Тіньовий профіль',u:'м.п.',p:350,a:''},
+  {id:'line',n:'Світлова лінія',u:'м.п.',p:1200,a:''},
+  {id:'film',n:'Захист стін плівкою',u:'м²',p:25,a:''}
+ ]};
+let S=Object.assign({},DEF,load('7s_set',{}));
+const AF={perim:'D',corners:'E+F',area:'A'};
+function migrate(){for(const it of S.items){if(it.f===undefined){it.f=AF[it.a]||'';delete it.a}}}
+migrate();
+let H=load('7s_hist',[]);
+const blank=()=>({id:uid(),client:{name:'',phone:'',addr:'',date:today()},rooms:[newRoom(1)],disc:0,trip:0,note:'',status:'active'});
+function newRoom(i){return{id:uid(),name:'Приміщення '+i,mode:'rect',L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,q:{}}}
+let E=load('7s_draft',null)||blank();
+
+/* ---------- calc ---------- */
+function polyGeo(D){
+ const p=D&&D.pts||[],n=p.length;if(!D||!D.closed||n<3)return{A:0,P:0,C:0,E:0,F:0};
+ let a=0,per=0;for(let i=0;i<n;i++){const[x1,y1]=p[i],[x2,y2]=p[(i+1)%n];a+=x1*y2-x2*y1;per+=Math.hypot(x2-x1,y2-y1)}
+ let E=0,F=0;const sg=Math.sign(a);
+ for(let i=0;i<n;i++){const o=p[(i+n-1)%n],c=p[i],q=p[(i+1)%n],l1=Math.hypot(c[0]-o[0],c[1]-o[1]),l2=Math.hypot(q[0]-c[0],q[1]-c[1]);
+  if(!l1||!l2)continue;const cr=((c[0]-o[0])*(q[1]-c[1])-(c[1]-o[1])*(q[0]-c[0]))/(l1*l2);
+  if(Math.abs(cr)<0.03)continue;if(Math.sign(cr)===sg)E++;else F++}
+ return{A:Math.abs(a)/2,P:per,C:E+F,E,F}
+}
+function geo(r){
+ if(r.mode==='draw')return polyGeo(r.D);
+ if(r.mode==='rect'){const L=num(r.L),W=num(r.W),k=L&&W?4:0;return{A:L*W,P:L&&W?2*(L+W):0,C:k,E:k,F:0}}
+ const F=Math.min(num(r.F),num(r.C));return{A:num(r.A),P:num(r.P),C:num(r.C),E:num(r.C)-F,F}
+}
+const FN={roundup:'Math.ceil',round:'Math.round',ceil:'Math.ceil',floor:'Math.floor',max:'Math.max',min:'Math.min',abs:'Math.abs'};
+const FC={};
+function compile(f){
+ if(f in FC)return FC[f];let fn=null;
+ const t=String(f||'').trim();
+ if(t){const toks=t.replace(/,/g,'.').match(/\d*\.?\d+|[A-Za-z_][A-Za-z_0-9]*|[-+*/()]|;|\S/g)||[];let ok=true;
+  const out=toks.map((k,i)=>{if(/^\d*\.?\d+$/.test(k)||/^[-+*/()]$/.test(k))return k;if(k===';')return',';
+   if(/^[A-Za-z_]/.test(k)){const lk=k.toLowerCase();if(FN[lk]&&toks[i+1]==='(')return FN[lk];return'(v['+JSON.stringify(k.toUpperCase())+']||0)'}ok=false;return''});
+  if(ok)try{fn=new Function('v','return +('+out.join(' ')+')');fn({})}catch(e){fn=null}}
+ return FC[f]=fn;
+}
+function vars(g){return{A:g.A,D:g.P,P:g.P,E:g.E||0,F:g.F||0,N:g.C}}
+function evalF(f,g){const fn=compile(f);if(!fn)return 0;try{const v=fn(vars(g));return isFinite(v)?Math.max(0,r2(v)):0}catch(e){return 0}}
+function autoQ(it,g){return it.f?evalF(it.f,g):0}
+const isMan=(r,it)=>{const v=r.q[it.id];return!(v===undefined||v===''||v===null)};
+const isOn=(r,it)=>!!it.f&&(r.on&&r.on[it.id]!==undefined?r.on[it.id]:it.on!==false);
+function qOf(r,it,g){return isMan(r,it)?num(r.q[it.id]):isOn(r,it)?autoQ(it,g):0}
+function calcRoom(r){
+ const g=geo(r),cv=S.canv.find(c=>c.id===r.canv)||S.canv[0]||{n:'—',p:0};
+ const aBill=Math.max(g.A,g.A>0?num(S.minA):0);
+ const lines=[];
+ if(g.A>0)lines.push({n:'Полотно «'+cv.n+'»',q:r2(aBill),u:'м²',p:cv.p,s:aBill*cv.p});
+ for(const it of S.items){const q=qOf(r,it,g);if(q>0)lines.push({n:it.n,q,u:it.u,p:it.p,s:q*it.p})}
+ return{g,lines,sum:lines.reduce((a,l)=>a+l.s,0)}
+}
+function calcAll(){
+ const rs=E.rooms.map(r=>({r,...calcRoom(r)}));
+ const sub=rs.reduce((a,x)=>a+x.sum,0),dsc=sub*Math.min(100,Math.max(0,num(E.disc)))/100,trip=num(E.trip);
+ return{rs,sub,dsc,trip,tot:sub-dsc+trip,A:rs.reduce((a,x)=>a+x.g.A,0)}
+}
+
+/* ---------- render zamir ---------- */
+function rRooms(){
+ $('#rooms').innerHTML=E.rooms.map((r,i)=>{
+  const g=geo(r);
+  return `<div class="card room" data-r="${r.id}">
+  <div class="rhead"><input data-k="name" value="${esc(r.name)}" aria-label="Назва приміщення"><button class="ghost sm" data-del title="Видалити" aria-label="Видалити приміщення">✕</button></div>
+  <div class="seg" data-mode><button data-m="rect" class="${r.mode==='rect'?'on':''}">Прямокутник</button><button data-m="draw" class="${r.mode==='draw'?'on':''}">Креслення</button><button data-m="man" class="${r.mode==='man'?'on':''}">Вручну</button></div>
+  <label style="margin-top:10px">Полотно<select data-k="canv">${S.canv.map(c=>`<option value="${esc(c.id)}" ${c.id===r.canv?'selected':''}>${esc(c.n)} — ${fmt(c.p)} грн/м²</option>`).join('')}</select></label>
+  ${r.mode==='draw'
+   ?`${r.D&&r.D.pts.length?planSVG(r.D,'mini'):''}<button class="pri" data-draw style="width:100%;margin-top:10px">${r.D&&r.D.pts.length?'Редагувати креслення':'Накреслити приміщення'}</button>`
+   :r.mode==='rect'
+   ?`<div class="g2" style="margin-top:10px"><label>Довжина, м<input data-k="L" inputmode="decimal" value="${esc(r.L)}" placeholder="0,0"></label><label>Ширина, м<input data-k="W" inputmode="decimal" value="${esc(r.W)}" placeholder="0,0"></label></div>`
+   :`<div class="g3" style="margin-top:10px"><label>Площа, м²<input data-k="A" inputmode="decimal" value="${esc(r.A)}"></label><label>Периметр, м<input data-k="P" inputmode="decimal" value="${esc(r.P)}"></label><label>Кутів<input data-k="C" inputmode="numeric" value="${esc(r.C)}"></label></div><label style="margin-top:10px">з них зовнішніх кутів<input data-k="F" inputmode="numeric" value="${esc(r.F||'')}" placeholder="0"></label>`}
+  <div class="chips" data-chips></div>
+  <details class="items" ${i===E.rooms.length-1?'open':''}><summary>Освітлення, профілі, роботи</summary>
+   ${S.items.map(it=>`<div class="it" data-it="${esc(it.id)}"><div class="nm">${esc(it.n)}<small>${fmt(it.p)} грн / ${esc(it.u)}${it.f?' · авто':''}</small></div>
+   <div class="qty"><button data-d="-1" aria-label="Менше">−</button><input inputmode="decimal" aria-label="Кількість"><button data-d="1" aria-label="Більше">+</button></div></div>`).join('')}
+  </details></div>`}).join('');
+ rLive();
+}
+function rLive(){
+ for(const r of E.rooms){
+  const el=$(`[data-r="${r.id}"]`);if(!el)continue;
+  const c=calcRoom(r);
+  el.querySelector('[data-chips]').innerHTML=`<span class="chip">S ${fmt(c.g.A)} м²</span><span class="chip">P ${fmt(c.g.P)} м</span><span class="chip">кутів ${c.g.C}${c.g.F?` (${c.g.E} внутр. · ${c.g.F} зовн.)`:''}</span><span class="chip">${money(c.sum)}</span>`;
+  for(const it of S.items){
+   const inp=el.querySelector(`[data-it="${CSS.escape(it.id)}"] input`);if(!inp||document.activeElement===inp)continue;
+   const man=isMan(r,it),on=isOn(r,it);
+   inp.value=man?r.q[it.id]:on?(autoQ(it,c.g)||''):'';inp.placeholder='0';inp.classList.toggle('auto',!man&&on);
+  }
+ }
+ const t=calcAll();
+ $('#hSum').textContent=$('#bSum').textContent=money(t.tot);
+ $('#bInfo').textContent=`${E.rooms.length} прим. · ${fmt(t.A)} м²`;
+ save('7s_draft',E);
+}
+function rClient(){
+ $('#cName').value=E.client.name;$('#cPhone').value=E.client.phone;$('#cAddr').value=E.client.addr;$('#cDate').value=E.client.date;
+ $('#disc').value=E.disc;$('#trip').value=E.trip;$('#cNote').value=E.note;
+}
+const room=el=>E.rooms.find(r=>r.id===el.closest('[data-r]')?.dataset.r);
+$('#rooms').addEventListener('input',e=>{
+ const r=room(e.target);if(!r)return;
+ const k=e.target.dataset.k,it=e.target.closest('[data-it]');
+ if(k){r[k]=e.target.value;rLive()}
+ else if(it){const v=e.target.value.trim();if(v===''){delete r.q[it.dataset.it]}else r.q[it.dataset.it]=v;e.target.classList.remove('auto');rLive()}
+});
+$('#rooms').addEventListener('change',e=>{if(e.target.dataset.k==='canv'){room(e.target).canv=e.target.value;rLive()}});
+$('#rooms').addEventListener('click',async e=>{
+ const r=room(e.target);if(!r)return;
+ const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-draw')){openEd(r)}
+ else if(b.dataset.m){const was=r.mode;r.mode=b.dataset.m;
+  if(r.mode==='draw'&&!(r.D&&r.D.pts.length)){const L=num(r.L),W=num(r.W);r.D={pts:L&&W&&was==='rect'?[[0,0],[L,0],[L,W],[0,W]]:[],closed:!!(L&&W&&was==='rect'),marks:[]};if(!r.D.pts.length){rRooms();openEd(r);return}}if(r.mode==='man'&&!r.A){const g=geo({...r,mode:'rect'});if(g.A){r.A=r2(g.A);r.P=r2(g.P);r.C=g.C}}rRooms()}
+ else if(b.hasAttribute('data-del')){if(await ask('Видалити «'+r.name+'»?')){E.rooms=E.rooms.filter(x=>x!==r);if(!E.rooms.length)E.rooms.push(newRoom(1));rRooms()}}
+ else if(b.dataset.d){const id=b.closest('[data-it]').dataset.it,it=S.items.find(x=>x.id===id);
+  r.on=r.on||{};const d=num(b.dataset.d);
+  if(it.f&&!isMan(r,it)&&!isOn(r,it)&&d>0){r.on[id]=true}
+  else{const nv=r2(qOf(r,it,geo(r))+d);if(nv<=0&&it.f){delete r.q[id];r.on[id]=false}else r.q[id]=String(Math.max(0,nv))}
+  rLive()}
+});
+$('#addRoom').onclick=()=>{E.rooms.push(newRoom(E.rooms.length+1));rRooms();$$('.room').at(-1).scrollIntoView({behavior:'smooth'})};
+[['cName','name'],['cPhone','phone'],['cAddr','addr'],['cDate','date']].forEach(([i,k])=>$('#'+i).oninput=e=>{E.client[k]=e.target.value;save('7s_draft',E)});
+$('#disc').oninput=e=>{E.disc=e.target.value;rLive()};$('#trip').oninput=e=>{E.trip=e.target.value;rLive()};
+$('#cNote').oninput=e=>{E.note=e.target.value;save('7s_draft',E)};
+$('#newEst').onclick=async()=>{if(await ask('Почати новий кошторис? Незбережені зміни поточного зникнуть.')){E=blank();rClient();rRooms();toast('Новий кошторис')}};
+
+/* ---------- estimate ---------- */
+function rDoc(){
+ const t=calcAll(),c=E.client;
+ $('#doc').innerHTML=`<div class="dh"><div>${S.logo?`<img src="${S.logo}" alt="">`:`<div class="co">${esc(S.name)}</div>`}<div class="req">${esc(S.req)}${S.phone?'\nТел.: '+esc(S.phone):''}</div></div>
+  <div style="text-align:end"><h3>Кошторис</h3><div class="req">№ ${esc(E.id.toUpperCase())}<br>${dUA(c.date)}</div></div></div>
+  <div class="meta"><div><span>Замовник:</span> ${esc(c.name)||'—'}</div><div><span>Телефон:</span> ${esc(c.phone)||'—'}</div><div style="grid-column:1/-1"><span>Адреса:</span> ${esc(c.addr)||'—'}</div></div>
+  <table><thead><tr><th>Найменування</th><th class="n">К-сть</th><th class="n">Ціна</th><th class="n">Сума</th></tr></thead><tbody>
+  ${t.rs.map(x=>(x.r.mode==='draw'&&x.r.D&&x.r.D.closed?`<tr><td colspan="4" style="border:0">${planSVG(x.r.D,'plan')}${legend(x.r.D)}</td></tr>`:'')+`<tr class="rt"><td colspan="3">${esc(x.r.name)} · ${fmt(x.g.A)} м², P ${fmt(x.g.P)} м</td><td class="n">${money(x.sum)}</td></tr>`+
+   x.lines.map(l=>`<tr><td>${esc(l.n)}</td><td class="n">${fmt(l.q)} ${esc(l.u)}</td><td class="n">${fmt(l.p)}</td><td class="n">${money(l.s)}</td></tr>`).join('')).join('')}
+  </tbody></table>
+  ${t.dsc||t.trip?`<div class="sub"><span>Сума робіт</span><b>${money(t.sub)}</b></div>`:''}
+  ${t.dsc?`<div class="sub"><span>Знижка ${fmt(num(E.disc))}%</span><b>−${money(t.dsc)}</b></div>`:''}
+  ${t.trip?`<div class="sub"><span>Виїзд / доставка</span><b>${money(t.trip)}</b></div>`:''}
+  <div class="tot"><span>До сплати</span><span>${money(t.tot)}</span></div>
+  ${E.note?`<div class="note">${esc(E.note)}</div>`:''}
+  ${S.foot?`<div class="note">${esc(S.foot)}</div>`:''}
+  <div class="sign"><div>Виконавець</div><div>Замовник</div></div>`;
+}
+function text(){
+ const t=calcAll(),c=E.client;
+ let s=`${S.name} — кошторис натяжних стель\n${dUA(c.date)}${c.name?' · '+c.name:''}${c.addr?'\n'+c.addr:''}\n\n`;
+ for(const x of t.rs){s+=`▪ ${x.r.name} (${fmt(x.g.A)} м²) — ${money(x.sum)}\n`;for(const l of x.lines)s+=`   ${l.n}: ${fmt(l.q)} ${l.u} × ${fmt(l.p)} = ${money(l.s)}\n`}
+ if(t.dsc)s+=`\nЗнижка ${fmt(num(E.disc))}%: −${money(t.dsc)}`;
+ if(t.trip)s+=`\nВиїзд / доставка: ${money(t.trip)}`;
+ s+=`\n\nДО СПЛАТИ: ${money(t.tot)}`;
+ if(E.note)s+='\n\n'+E.note;
+ if(S.phone)s+=`\n\n${S.name}, тел. ${S.phone}`;
+ return s;
+}
+$('#bPrint').onclick=()=>{const old=document.title;document.title=`Кошторис ${S.name} ${E.client.name||''} ${dUA(E.client.date)}`.trim();try{window.print()}catch(e){toast('Друк недоступний у цьому вікні')}setTimeout(()=>document.title=old,1000)};
+$('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(text());toast('Скопійовано — вставте у Viber чи Telegram')}catch(e){toast('Не вдалося скопіювати')}};
+$('#bSave').onclick=()=>{
+ const t=calcAll(),rec={...JSON.parse(JSON.stringify(E)),total:t.tot,area:t.A,saved:Date.now()};
+ const i=H.findIndex(h=>h.id===E.id);if(i>=0){rec.status=H[i].status;H[i]=rec}else H.unshift(rec);
+ save('7s_hist',H);toast('Збережено в історію');
+};
+
+/* ---------- history ---------- */
+let hf='active';
+const ST={active:'Активний',wait:'Очікує',done:'Виконано'};
+function rHist(){
+ const q=$('#hq').value.trim().toLowerCase();
+ const L=H.filter(h=>(hf==='all'||h.status===hf)&&(!q||[h.client.name,h.client.phone,h.client.addr].join(' ').toLowerCase().includes(q)));
+ $('#hlist').innerHTML=L.length?L.map(h=>`<div class="hist" data-h="${esc(h.id)}"><div class="i"><b>${esc(h.client.name)||'Без імені'}</b><span class="mut">${dUA(h.client.date)} · ${fmt(h.area||0)} м² · ${esc(h.client.addr)}</span></div>
+ <div style="text-align:end"><div class="s">${money(h.total||0)}</div>
+ <select data-st aria-label="Статус" style="min-height:36px;padding:4px 8px;font-size:14px;margin-top:4px">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${h.status===k?'selected':''}>${v}</option>`).join('')}</select></div>
+ <div class="row" style="flex-direction:column;gap:4px"><button class="sm" data-open>Відкрити</button><button class="sm ghost" data-hdel>Видалити</button></div></div>`).join('')
+ :`<div class="empty">Тут з'являться кошториси, які ви збережете.</div>`;
+}
+$('#hq').oninput=rHist;
+$('#hflt').onclick=e=>{const b=e.target.closest('button');if(!b)return;hf=b.dataset.f;$$('#hflt button').forEach(x=>x.classList.toggle('on',x===b));rHist()};
+$('#hlist').addEventListener('change',e=>{if(e.target.dataset.st!==undefined){const h=H.find(x=>x.id===e.target.closest('[data-h]').dataset.h);h.status=e.target.value;save('7s_hist',H);rHist()}});
+$('#hlist').addEventListener('click',async e=>{
+ const el=e.target.closest('[data-h]');if(!el)return;const h=H.find(x=>x.id===el.dataset.h);
+ if(e.target.closest('[data-open]')){E=JSON.parse(JSON.stringify(h));delete E.total;delete E.area;delete E.saved;rClient();rRooms();show('zamir');toast('Відкрито')}
+ if(e.target.closest('[data-hdel]')&&await ask('Видалити кошторис «'+(h.client.name||'без імені')+'»?')){H=H.filter(x=>x!==h);save('7s_hist',H);rHist()}
+});
+function dl(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:type||'application/json'}));a.download=name;a.style.display='none';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+$('#bExp').onclick=()=>{dl(`7seven-kopiya-${today()}.json`,JSON.stringify({v:1,set:S,hist:H},null,1));toast('Файл копії збережено')};
+$('#bImp').onclick=()=>$('#fImp').click();
+$('#fImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.hist))throw 0;
+ if(!await ask(`Відновити ${d.hist.length} кошторисів і налаштування з файлу? Поточні дані буде замінено.`))return;
+ H=d.hist;S=Object.assign({},DEF,d.set||{});migrate();save('7s_hist',H);save('7s_set',S);rSet();rRooms();rHist();toast('Відновлено')}catch(err){toast('Це не файл копії 7Seven')}e.target.value=''};
+
+/* ---------- settings ---------- */
+function rSet(){
+ $('#sName').value=S.name;$('#sPhone').value=S.phone;$('#sReq').value=S.req;$('#sFoot').value=S.foot;$('#sMinA').value=S.minA||'';
+ $('#logoPrev').src=S.logo||'';$('#logoPrev').classList.toggle('hide',!S.logo);$('#hName').textContent=S.name||'7Seven';
+ $('#pCanv').innerHTML=S.canv.map((c,i)=>`<div class="pl" data-i="${i}"><input data-f="n" value="${esc(c.n)}" aria-label="Назва полотна"><input data-f="p" inputmode="decimal" value="${esc(c.p)}" aria-label="Ціна за м²"><button class="ghost" data-x aria-label="Видалити">✕</button></div>`).join('');
+ $('#pItems').innerHTML=S.items.map((c,i)=>`<div class="pl i5" data-i="${i}"><input data-f="n" value="${esc(c.n)}" aria-label="Назва"><select data-f="u" class="u" aria-label="Одиниця">${['шт','м.п.','м²','компл'].map(u=>`<option ${u===c.u?'selected':''}>${u}</option>`).join('')}</select>
+ <input data-f="f" class="a" value="${esc(c.f||'')}" placeholder="вручну" aria-label="Формула кількості" style="font-family:ui-monospace,monospace;${c.f&&!compile(c.f)?'border-color:var(--acc)':''}">
+ <input data-f="p" inputmode="decimal" value="${esc(c.p)}" aria-label="Ціна"><label class="chk" title="Рахувати в кожному приміщенні автоматично"><input type="checkbox" data-f="on" ${c.on!==false?'checked':''}> завжди</label><button class="ghost" data-x aria-label="Видалити">✕</button></div>`).join('');
+}
+const saveS=()=>{save('7s_set',S);$('#hName').textContent=S.name||'7Seven'};
+[['sName','name'],['sPhone','phone'],['sReq','req'],['sFoot','foot'],['sMinA','minA']].forEach(([i,k])=>$('#'+i).oninput=e=>{S[k]=k==='minA'?num(e.target.value):e.target.value;saveS()});
+function plBind(sel,arr){
+ const h=e=>{const row=e.target.closest('[data-i]');if(!row||!e.target.dataset.f)return;const o=S[arr][row.dataset.i],f=e.target.dataset.f;o[f]=f==='on'?e.target.checked:f==='p'?num(e.target.value):e.target.value;saveS()};
+ $(sel).addEventListener('input',h);$(sel).addEventListener('change',h);
+ $(sel).addEventListener('click',async e=>{if(!e.target.closest('[data-x]'))return;const i=+e.target.closest('[data-i]').dataset.i;
+  if(await ask('Видалити «'+S[arr][i].n+'» з прайсу?')){S[arr].splice(i,1);saveS();rSet()}});
+}
+plBind('#pCanv','canv');plBind('#pItems','items');
+$('#addCanv').onclick=()=>{S.canv.push({id:uid(),n:'Нове полотно',p:0});saveS();rSet()};
+$('#addItem').onclick=()=>{S.items.push({id:uid(),n:'Нова позиція',u:'шт',p:0,f:''});saveS();rSet()};
+$('#bLogo').onclick=()=>$('#fLogo').click();
+$('#bLogoX').onclick=()=>{S.logo='';saveS();rSet()};
+$('#fLogo').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,400/img.width,160/img.height),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);S.logo=c.toDataURL('image/png');saveS();rSet();URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)};
+
+/* ---------- drawing ---------- */
+const COL=['#e0253a','#f59e0b','#2563eb','#059669','#7c3aed','#0891b2'];
+const pal=()=>S.items.filter(it=>it.u==='шт'&&!it.f);
+const r1=n=>Math.round(n*100)/100;
+function inPoly(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function sideLabels(D,u){
+ const p=D.pts,n=p.length,L=[],segs=D.closed?n:n-1;
+ for(let i=0;i<segs;i++){const[x1,y1]=p[i],[x2,y2]=p[(i+1)%n],len=Math.hypot(x2-x1,y2-y1);if(len<0.01)continue;
+  let nx=(y2-y1)/len,ny=-(x2-x1)/len;const mx=(x1+x2)/2,my=(y1+y2)/2;
+  if(D.closed&&inPoly(mx+nx*0.05,my+ny*0.05,p)){nx=-nx;ny=-ny}
+  L.push({i,x:mx+nx*u*1.6,y:my+ny*u*1.6,t:fmt(len)})}
+ return L;
+}
+function markSVG(m,u){
+ const k=pal().findIndex(it=>it.id===m.id),c=COL[(k<0?0:k)%COL.length],s=u*0.9;
+ if(k<=0)return`<g><circle cx="${m.x}" cy="${m.y}" r="${s*.55}" fill="${c}"/>${[0,1,2,3,4,5,6,7].map(a=>{const t=a*Math.PI/4;return`<line x1="${m.x+Math.cos(t)*s*.75}" y1="${m.y+Math.sin(t)*s*.75}" x2="${m.x+Math.cos(t)*s*1.1}" y2="${m.y+Math.sin(t)*s*1.1}" stroke="${c}" stroke-width="${s*.14}"/>`}).join('')}</g>`;
+ if(k===1)return`<g><circle cx="${m.x}" cy="${m.y}" r="${s*1.1}" fill="none" stroke="${c}" stroke-width="${s*.18}"/>${[0,1,2,3,4,5].map(a=>{const t=a*Math.PI/3;return`<circle cx="${m.x+Math.cos(t)*s*.7}" cy="${m.y+Math.sin(t)*s*.7}" r="${s*.25}" fill="${c}"/>`}).join('')}<circle cx="${m.x}" cy="${m.y}" r="${s*.3}" fill="${c}"/></g>`;
+ return`<rect x="${m.x-s*.6}" y="${m.y-s*.6}" width="${s*1.2}" height="${s*1.2}" rx="${s*.2}" fill="${c}" transform="rotate(45 ${m.x} ${m.y})"/>`;
+}
+function shape(D,u,ink,edit){
+ const p=D.pts;if(!p.length)return'';
+ const pts=p.map(q=>q.join(',')).join(' ');
+ let s=D.closed?`<polygon points="${pts}" fill="${ink}" fill-opacity=".07" stroke="${ink}" stroke-width="${u*.22}" stroke-linejoin="round"/>`
+  :`<polyline points="${pts}" fill="none" stroke="${ink}" stroke-width="${u*.22}" stroke-linejoin="round"/>`;
+ if(D.closed){const g=polyGeo(D);let cx=0,cy=0;p.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=p.length;cy/=p.length;
+  if(!inPoly(cx,cy,p)){cx=p[0][0]+u*3;cy=p[0][1]+u*3}
+  s+=`<text x="${cx}" y="${cy}" font-size="${u*1.3}" text-anchor="middle" font-weight="800" fill="${ink}">${fmt(g.A)} м²</text>`}
+ s+=(D.marks||[]).map(m=>markSVG(m,u)).join('');
+ s+=sideLabels(D,u).map(l=>`<g><rect x="${l.x-u*1.7}" y="${l.y-u*.75}" width="${u*3.4}" height="${u*1.5}" rx="${u*.4}" fill="${edit?'#16181d':'#fff'}" ${edit?'':'stroke="#16181d" stroke-width="'+u*.06+'"'}/><text x="${l.x}" y="${l.y+u*.4}" font-size="${u*1.05}" text-anchor="middle" font-weight="800" fill="${edit?'#fff':'#16181d'}">${l.t}</text></g>`).join('');
+ if(edit)s+=p.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="${u*.55}" fill="${i===0&&!D.closed?'#f59e0b':'#fff'}" stroke="${ink}" stroke-width="${u*.15}"/>`).join('');
+ return s;
+}
+function bbox(D){const a=[...D.pts,...(D.marks||[]).map(m=>[m.x,m.y])];if(!a.length)return null;
+ const xs=a.map(q=>q[0]),ys=a.map(q=>q[1]);return{x:Math.min(...xs),y:Math.min(...ys),X:Math.max(...xs),Y:Math.max(...ys)}}
+function planSVG(D,cls){
+ const b=bbox(D)||{x:0,y:0,X:4,Y:3},w=Math.max(b.X-b.x,1),h=Math.max(b.Y-b.y,1),u=Math.max(w,h)/30,m=u*4;
+ return`<svg class="${cls}" viewBox="${b.x-m} ${b.y-m} ${w+2*m} ${h+2*m}" xmlns="http://www.w3.org/2000/svg" font-family="Manrope,sans-serif">${shape(D,u,'#16181d',false)}</svg>`;
+}
+function legend(D){const c={};(D.marks||[]).forEach(m=>c[m.id]=(c[m.id]||0)+1);
+ return`<div class="lg">${Object.entries(c).map(([id,n])=>{const it=S.items.find(x=>x.id===id);return it?esc(it.n)+': '+n:''}).filter(Boolean).join(' · ')}</div>`}
+
+let ED=null;const sv=$('#sv');
+function openEd(r){
+ const pl=pal();
+ ED={r,D:JSON.parse(JSON.stringify(r.D||{pts:[],closed:false,marks:[]})),hist:[],mode:'wall',ortho:true,sel:(pl[0]||{}).id,vb:null,dirty:false};
+ ED.D.marks=ED.D.marks||[];
+ $('#edT').textContent=r.name;$('#ed').classList.remove('hide');document.body.style.overflow='hidden';
+ $$('#edM button').forEach(b=>b.classList.toggle('on',b.dataset.m==='wall'));$('#edP').classList.add('hide');
+ $('#edP').innerHTML=pl.map((it,i)=>`<button class="sm ${i===0?'on2':''}" data-p="${esc(it.id)}"><span style="color:${COL[i%COL.length]}">●</span> ${esc(it.n)}</button>`).join('')||'<span class="mut">Немає позицій «шт» у прайсі</span>';
+ fit();edDraw();
+}
+function fit(){const W=sv.clientWidth||360,H=sv.clientHeight||500,b=bbox(ED.D);
+ let x=-1,y=-1,w=8;if(b){const bw=b.X-b.x+2,bh=b.Y-b.y+2;w=Math.max(bw,bh*W/H,4);x=(b.x+b.X)/2-w/2;y=(b.y+b.Y)/2-w*H/W/2}
+ ED.vb={x,y,w,h:w*H/W}}
+new ResizeObserver(()=>{if(ED&&ED.vb){ED.vb.h=ED.vb.w*sv.clientHeight/Math.max(1,sv.clientWidth);edDraw()}}).observe(sv);
+const U=()=>ED.vb.w/32;
+function edDraw(){
+ const{x,y,w,h}=ED.vb,u=U(),D=ED.D;sv.setAttribute('viewBox',`${x} ${y} ${w} ${h}`);
+ let g='';const st=0.5,x0=Math.floor(x/st)*st,y0=Math.floor(y/st)*st;
+ if(w/st<200){for(let gx=x0;gx<=x+w;gx+=st)g+=`<line x1="${gx}" y1="${y}" x2="${gx}" y2="${y+h}" stroke="#8a93a3" stroke-opacity="${Math.abs(gx%1)<.01?.45:.2}" stroke-width="${u*.05}"/>`;
+  for(let gy=y0;gy<=y+h;gy+=st)g+=`<line x1="${x}" y1="${gy}" x2="${x+w}" y2="${gy}" stroke="#8a93a3" stroke-opacity="${Math.abs(gy%1)<.01?.45:.2}" stroke-width="${u*.05}"/>`}
+ const ink=getComputedStyle(document.body).color;
+ sv.innerHTML=g+`<g font-family="Manrope,sans-serif">${shape(D,u,ink,true)}</g>`;
+ const gg=polyGeo(D),c={};D.marks.forEach(m=>c[m.id]=(c[m.id]||0)+1);
+ $('#edI').innerHTML=`<span class="chip">клітинка 50 см</span><span class="chip">S ${fmt(gg.A)} м²</span><span class="chip">P ${fmt(gg.P)} м</span><span class="chip">кутів ${gg.C}${gg.F?` (${gg.E} внутр. · ${gg.F} зовн.)`:''}</span>`+
+  pal().map((it,i)=>c[it.id]?`<span class="chip" style="color:${COL[i%COL.length]}">${esc(it.n)}: ${c[it.id]}</span>`:'').join('');
+ $('#edH').textContent=ED.mode==='light'?(D.closed?'Оберіть світильник унизу й торкніться місця на плані. Торкніться світильника ще раз, щоб прибрати.':'Спочатку замкніть контур стін.')
+  :!D.pts.length?'Торкніться першого кута кімнати. Тягніть пальцем порожнє місце, щоб посунути сітку.'
+  :!D.closed?'Торкайтеся кутів по черзі. Щоб замкнути — торкніться першої (жовтої) точки.'
+  :'Торкніться цифри на стіні, щоб ввести точну довжину. Кути можна тягнути пальцем.';
+}
+const snap=v=>Math.round(v*10)/10;
+function svgPt(e){const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(sv.getScreenCTM().inverse());return[q.x,q.y]}
+function push(){ED.hist.push(JSON.stringify(ED.D));if(ED.hist.length>100)ED.hist.shift();ED.dirty=true}
+let pd=null;
+sv.addEventListener('pointerdown',e=>{if(!ED)return;sv.setPointerCapture(e.pointerId);const p=svgPt(e),u=U();
+ let hv=-1;if(ED.mode==='wall')ED.D.pts.forEach((q,i)=>{if(Math.hypot(q[0]-p[0],q[1]-p[1])<u*1.2)hv=i});
+ pd={sx:e.clientX,sy:e.clientY,p,hv,moved:false,vb0:{...ED.vb},pushed:false}});
+sv.addEventListener('pointermove',e=>{if(!pd)return;
+ if(Math.hypot(e.clientX-pd.sx,e.clientY-pd.sy)>8)pd.moved=true;if(!pd.moved)return;
+ if(pd.hv>=0&&(ED.D.closed||pd.hv!==0||ED.D.pts.length>1)){if(!pd.pushed){push();pd.pushed=true}const p=svgPt(e);ED.D.pts[pd.hv]=[snap(p[0]),snap(p[1])];edDraw()}
+ else{const k=pd.vb0.w/sv.clientWidth;ED.vb.x=pd.vb0.x-(e.clientX-pd.sx)*k;ED.vb.y=pd.vb0.y-(e.clientY-pd.sy)*k;edDraw()}});
+sv.addEventListener('pointerup',e=>{if(!pd)return;const d=pd;pd=null;if(!d.moved)tap(d.p)});
+sv.addEventListener('pointercancel',()=>pd=null);
+sv.addEventListener('wheel',e=>{if(!ED)return;e.preventDefault();zoom(e.deltaY>0?1.15:1/1.15,svgPt(e))},{passive:false});
+function zoom(f,c){const v=ED.vb;c=c||[v.x+v.w/2,v.y+v.h/2];const w=Math.min(60,Math.max(1.5,v.w*f)),k=w/v.w;v.x=c[0]-(c[0]-v.x)*k;v.y=c[1]-(c[1]-v.y)*k;v.w=w;v.h*=k;edDraw()}
+async function tap(p){
+ const D=ED.D,u=U();
+ if(ED.mode==='light'){
+  if(!D.closed)return;
+  const i=D.marks.findIndex(m=>Math.hypot(m.x-p[0],m.y-p[1])<u*1.2);
+  if(i>=0){push();D.marks.splice(i,1)}else if(ED.sel){push();D.marks.push({x:Math.round(p[0]*20)/20,y:Math.round(p[1]*20)/20,id:ED.sel})}
+  return edDraw();
+ }
+ const lb=sideLabels(D,u).find(l=>Math.abs(l.x-p[0])<u*1.9&&Math.abs(l.y-p[1])<u*1);
+ if(lb){const v=await askLen(lb.t.replace(/\s/g,''));if(v>0){push();setLen(lb.i,v);edDraw()}return}
+ if(D.closed)return;
+ const f=D.pts[0];
+ if(D.pts.length>=3&&Math.hypot(f[0]-p[0],f[1]-p[1])<u*1.3){push();D.closed=true;return edDraw()}
+ let q=[snap(p[0]),snap(p[1])];const l=D.pts.at(-1);
+ if(l&&ED.ortho){if(Math.abs(q[0]-l[0])>Math.abs(q[1]-l[1]))q[1]=l[1];else q[0]=l[0]}
+ if(l&&q[0]===l[0]&&q[1]===l[1])return;
+ push();D.pts.push(q);edDraw();
+}
+function setLen(i,L){
+ const p=ED.D.pts,n=p.length,A=p[i],B=p[(i+1)%n],len=Math.hypot(B[0]-A[0],B[1]-A[1]);if(!len)return;
+ const dx=(B[0]-A[0])/len*L+A[0]-B[0],dy=(B[1]-A[1])/len*L+A[1]-B[1];
+ const ax=Math.abs(B[0]-A[0])<1e-6||Math.abs(B[1]-A[1])<1e-6;
+ const ci=(i+2)%n,hasC=ED.D.closed?n>=3:i+2<n;
+ if(ax&&hasC&&ci!==i){const C=p[ci],perp=(Math.abs(B[0]-A[0])<1e-6)?Math.abs(C[1]-B[1])<1e-6:Math.abs(C[0]-B[0])<1e-6;
+  if(perp)p[ci]=[r1(C[0]+dx),r1(C[1]+dy)]}
+ p[(i+1)%n]=[r1(B[0]+dx),r1(B[1]+dy)];
+}
+function askLen(v){return new Promise(res=>{const d=$('#dlgL'),inp=$('#dlgLv');inp.value=v;
+ const done=x=>{d.close();$('#dlgLy').onclick=$('#dlgLn').onclick=inp.onkeydown=null;res(x)};
+ $('#dlgLy').onclick=()=>done(num(inp.value));$('#dlgLn').onclick=()=>done(0);inp.onkeydown=e=>{if(e.key==='Enter')done(num(inp.value))};
+ d.showModal();inp.select()})}
+$('#edU').onclick=()=>{const h=ED.hist.pop();if(h){ED.D=JSON.parse(h);edDraw()}};
+$('#edZi').onclick=()=>zoom(1/1.25);$('#edZo').onclick=()=>zoom(1.25);
+$('#edO').onclick=()=>{ED.ortho=!ED.ortho;$('#edO').classList.toggle('on2',ED.ortho)};
+$('#edC').onclick=async()=>{if(await ask('Стерти все креслення цього приміщення?')){push();ED.D={pts:[],closed:false,marks:[]};edDraw()}};
+$('#edM').onclick=e=>{const b=e.target.closest('button');if(!b)return;ED.mode=b.dataset.m;$$('#edM button').forEach(x=>x.classList.toggle('on',x===b));$('#edP').classList.toggle('hide',ED.mode!=='light');edDraw()};
+$('#edP').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;ED.sel=b.dataset.p;$$('#edP button').forEach(x=>x.classList.toggle('on2',x===b))};
+function closeEd(){$('#ed').classList.add('hide');document.body.style.overflow='';ED=null;rRooms()}
+$('#edX').onclick=async()=>{if(!ED.dirty||await ask('Вийти без збереження змін у кресленні?'))closeEd()};
+$('#edOk').onclick=async()=>{
+ const D=ED.D,r=ED.r;
+ if(D.pts.length>=3&&!D.closed){if(!await ask('Контур не замкнено. Замкнути його автоматично?'))return;D.closed=true}
+ r.D=D;const c={};D.marks.forEach(m=>c[m.id]=(c[m.id]||0)+1);
+ for(const it of pal()){if(c[it.id])r.q[it.id]=String(c[it.id]);else if(r.dm&&r.dm[it.id])r.q[it.id]=''}
+ r.dm=c;closeEd();toast('Креслення збережено');
+};
+
+/* ---------- import from Arkulator ---------- */
+const dec1251=async f=>new TextDecoder('windows-1251').decode(await f.arrayBuffer());
+function arkRecords(txt){const R=[];let cur=null;
+ for(const ln of txt.split(/\r?\n/)){if(ln==='RecordBegin')cur={};else if(ln==='RecordEnd'){if(cur)R.push(cur);cur=null}
+  else if(cur){const i=ln.indexOf('-/-');if(i>0)cur[ln.slice(0,i)]=ln.slice(i+3)}}
+ return R}
+const UNIT=u=>{u=(u||'').replace(/\s/g,'').toLowerCase();return/кв|м2|м²/.test(u)?'м²':/м\.?п/.test(u)?'м.п.':/шт/.test(u)?'шт':u.replace(/\.$/,'')||'шт'};
+function arkF(f){f=(f||'').trim();if(!f||/^[\d.,]+$/.test(f))return'';if(f==='A-M')return'A';
+ return/^[ADEFN0-9.,+\-*\/() ;]*$/.test(f.replace(/roundup|round|max|min/ig,''))?f:''}
+$('#bArk').onclick=()=>$('#fArk').click();
+$('#fArk').onchange=async e=>{
+ const files=[...e.target.files];e.target.value='';if(!files.length)return;
+ const rate=num($('#sRate').value)||1,canv=[],items=[];
+ for(const f of files){const R=arkRecords(await dec1251(f));const isC=/canvas/i.test(f.name);let grp='';
+  for(const r of R){const n=(r.Name||'').trim(),p=num(r.Cena);
+   if(!r.ART_NO&&!p){if(n)grp=n;continue}if(!n)continue;
+   if(isC){const m=n.match(/^(.*?)\s*(\d+[.,]\d+)\s*м\.?$/),base=(grp?grp+' · ':'')+(m?m[1]:n),w=m?num(m[2]):0;
+    let c=canv.find(x=>x.n===base);if(!c){c={id:uid(),n:base,p:0,w:[]};canv.push(c)}c.p=Math.max(c.p,r2(p*rate));if(w&&!c.w.includes(w))c.w.push(w)}
+   else{if(UNIT(r.Units)==='%')continue;items.push({id:uid(),n,u:UNIT(r.Units),p:r2(p*rate),f:arkF(r.Formula),on:false})}}}
+ if(!canv.length&&!items.length)return toast('У файлах не знайдено позицій');
+ if(!await ask(`Знайдено полотен: ${canv.length}, позицій: ${items.length}.${canv.length?' Поточний список полотен буде замінено.':''} Імпортувати?`))return;
+ if(canv.length){canv.forEach(c=>c.w.sort((a,b)=>a-b));S.canv=canv;for(const r of E.rooms)r.canv=canv[0].id}
+ for(const it of items)if(!S.items.some(x=>x.n===it.n&&x.u===it.u))S.items.push(it);
+ saveS();rSet();rRooms();toast('Прайс імпортовано');
+};
+function parseGlc(txt,fname){
+ const L=txt.split(/\r?\n/),get=k=>{const l=L.find(x=>x.startsWith(k+'_**_'));return l?l.slice(k.length+4).trim():''};
+ const rooms=[];let r=null,inP=false;
+ for(const ln of L){
+  if(ln==='ROOMBEGIN'){r={name:'',pts:[]};rooms.push(r);continue}
+  if(!r)continue;
+  if(ln.startsWith('RoomName '))r.name=ln.slice(9).trim();
+  else if(ln==='POINTS')inP=true;else if(ln==='POINTSEND')inP=false;
+  else if(inP&&ln.startsWith('AnglePoint ')){const[x,y]=ln.slice(11).split(',').map(Number);if(isFinite(x)&&isFinite(y))r.pts.push([x,y])}
+ }
+ const tel=[get('OBJ_ZakTelef'),get('ORG_TELEF'),get('OBJ_ZAKNO')].find(v=>/\d{6,}/.test(v.replace(/\D/g,'')))||'';
+ const est={id:uid(),client:{name:get('OBJ_ZakName')||fname.replace(/\.glc$/i,''),phone:tel,addr:get('OBJ_ADDR')||(get('ORG_NAME')!==fname.replace(/\.glc$/i,'')?get('ORG_NAME'):''),date:today()},rooms:[],disc:0,trip:0,note:'',status:'done'};
+ rooms.filter(x=>x.pts.length>=3).forEach((x,i)=>{
+  const mx=Math.min(...x.pts.map(p=>p[0])),my=Math.max(...x.pts.map(p=>p[1]));
+  const pts=x.pts.map(([a,b])=>[r1((a-mx)/1000),r1((my-b)/1000)]);
+  est.rooms.push({id:uid(),name:x.name||'Приміщення '+(i+1),mode:'draw',L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,q:{},D:{pts,closed:true,marks:[]}})});
+ return est;
+}
+function totals(est){const k=E;E=est;const t=calcAll();E=k;return t}
+$('#bGlc').onclick=()=>$('#fGlc').click();
+$('#fGlc').onchange=async e=>{
+ const files=[...e.target.files];e.target.value='';let n=0,bad=0;
+ for(const f of files){try{const est=parseGlc(await dec1251(f),f.name);if(!est.rooms.length){bad++;continue}
+  const d=new Date(f.lastModified||Date.now());est.client.date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const t=totals(est);H.push({...est,total:t.tot,area:t.A,saved:Date.now()});n++}catch(err){bad++}}
+ save('7s_hist',H);hf='done';$$('#hflt button').forEach(x=>x.classList.toggle('on',x.dataset.f==='done'));rHist();
+ toast(`Імпортовано: ${n}${bad?`, пропущено: ${bad}`:''}`);
+};
+
+/* ---------- export to Arkulator ---------- */
+function enc1251(str){const out=new Uint8Array(str.length);const SP={0x401:0xA8,0x451:0xB8,0x404:0xAA,0x454:0xBA,0x406:0xB2,0x456:0xB3,0x407:0xAF,0x457:0xBF,0x490:0xA5,0x491:0xB4,0x2116:0xB9,0x2019:0x92,0xAB:0xAB,0xBB:0xBB,0x2014:0x97,0x2013:0x96};
+ for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);out[i]=c<128?c:c>=0x410&&c<=0x44F?c-0x350:SP[c]||63}return out}
+const guid=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:r&3|8).toString(16)})).toUpperCase();
+const serial=s=>{const[y,m,d]=(s||today()).split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/864e5)+25569};
+const mm=v=>String(Math.round(v*100)/100);
+function roomPts(r){
+ if(r.mode==='draw'&&r.D&&r.D.closed&&r.D.pts.length>=3)return r.D.pts;
+ if(r.mode==='rect'){const L=num(r.L),W=num(r.W);if(L&&W)return[[0,0],[L,0],[L,W],[0,W]]}
+ return null}
+function toGlc(est){
+ const rooms=est.rooms.map(r=>({r,p:roomPts(r)})).filter(x=>x.p),L=[],d=serial(est.client.date);
+ const tot=rooms.reduce((a,x)=>a+polyGeo({pts:x.p,closed:true}).A,0);
+ L.push('OBJ_ZAKNO_**_','OBJ_ADDR_**_'+(est.client.addr||''),'OBJ_ZAMER_**_','OBJ_DOC1C_**_','OBJ_1C_exp_file_**_','OBJ_ZakName_**_'+(est.client.name||''),'OBJ_ZakTelef_**_'+(est.client.phone||''),
+  'GgoCount '+rooms.length,'GgoAllSqw '+r2(tot),'ORG_NAME_**_'+(est.client.addr||est.client.name||''),'ORG_ADDR_**_','ORG_TELEF_**_'+(est.client.phone||''),'DilerID_**_0','CODE_1C_**_','ManagerID_**_1','MVDate2_**_'+d,'MailDate_**_0','FtpDate_**_0','MVTextW200_**_');
+ let ox=1000;
+ for(const{r,p:pts}of rooms){
+  const maxY=Math.max(...pts.map(q=>q[1])),P=pts.map(([x,y])=>[x*1000+ox,(maxY-y)*1000+1000]),n=P.length,g=polyGeo({pts,closed:true});
+  ox+=(Math.max(...pts.map(q=>q[0]))+1.5)*1000;
+  const ch=i=>{let s='',k=i;do{s=String.fromCharCode(65+k%26)+s;k=Math.floor(k/26)-1}while(k>=0);return s};
+  const pt=q=>mm(q[0])+', '+mm(q[1]);
+  L.push('ROOMBEGIN','RoomName '+r.name,'UID1 '+guid(),'RoomHeight 0','Date1 '+d,'Date2 '+d,'RoomWWidth 5','NumOrCharGgo False','WITHOUT_POLOTNO False','WITHOUT_HARPOON False','POINTS');
+  P.forEach(q=>L.push('AnglePoint '+pt(q)));
+  L.push('POINTSEND','OTRARCS');P.forEach((q,i)=>L.push('WallWid3 '+i+', 0'));
+  L.push('OTRARCSEND','BLUEPOINTS','BLUEPOINTSEND','otrlist_');
+  P.forEach((q,i)=>{const j=(i+1)%n;L.push('NPLine','PoBeg '+pt(q),'PoEnd '+pt(P[j]),'Wid1 100');if(i>0)L.push('PoNumber1 '+i);if(j>0)L.push('PoNumber2 '+j);
+   L.push('IdntBeg '+ch(i),'IdntEnd '+ch(j),'IdntBeg2 ','IdntEnd2 ','FixedBeg False','END')});
+  L.push('otrlist_end','dim_lines_','dim_lines_end','StartPointA -1','VIREZS','VIREZSEND','GlobPlanX 0','GlobPlanY 0','ZONESLIST','OneZone','ZoneGUI1 '+guid(),'LevlVal 0','TprTipe 0','det_number 0','Otkos 0','ZoneColor 13041663');
+  P.forEach((q,i)=>L.push('ZoneLine','PoBeg '+pt(q),'PoEnd '+pt(P[(i+1)%n]),'Wid1 -10','TipeOtr 1','END'));
+  L.push('ZoneDepth 0','ZoneDepth2 0','Dep_X1 -1','Dep_Y1 -1','Dep_Alp 0','DepthBase0 0','PPGrpID 0','PPLevlNum 0','ZoneColor 13041663','Zcol_num 0','Zrow_num 0','HandMade False','OneZoneEND','ZONESLISTEND','ALLDIMLINES','ALLDIMLINESEND','ESTIME_BEGIN','ESTIME_END','MontageGPrs 0','ReduceGPrs 0','GValsBegin',
+   'A '+r2(g.A),'B '+r2(g.A),'C '+r2(g.A),'D '+r2(g.P),'E '+g.E,'F '+g.F,'I 0','J 0','G '+r2(g.P),'L 0','M 0','O 0','P 0','Q 0','R 0','GValsEnd','GValSclad 0','UseSclad False','UpackID 0','MontID 0','RulonID ','ROOMEND');
+ }
+ L.push('glob_esti1_start_','doc_rows_start_','glob_esti1_end_');
+ return{txt:L.join('\r\n')+'\r\n',n:rooms.length,skip:est.rooms.length-rooms.length};
+}
+$('#bGlcOut').onclick=()=>{
+ const g=toGlc(E);if(!g.n)return toast('Немає приміщень з кресленням або розмірами');
+ const nm=((E.client.addr||E.client.name||'7seven')+' '+dUA(E.client.date)).replace(/[\\/:*?"<>|]/g,' ').trim();
+ try{dl(nm+'.glc',enc1251(g.txt),'application/octet-stream');toast(g.skip?`Збережено. Пропущено приміщень без креслення: ${g.skip}`:'Файл .glc збережено')}catch(e){toast('Не вдалося зберегти файл')}
+};
+
+/* ---------- nav & ui ---------- */
+function show(v){
+ for(const s of ['zamir','est','hist','set'])$('#v-'+s).classList.toggle('hide',s!==v);
+ $$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ $('#bar').classList.toggle('hide',v!=='zamir');
+ if(v==='est')rDoc();if(v==='hist')rHist();if(v==='zamir')rRooms();
+ scrollTo(0,0);
+}
+$$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+$('#goEst').onclick=()=>show('est');
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+function ask(m){return new Promise(res=>{const d=$('#dlg');$('#dlgT').textContent=m;
+ const done=v=>{d.close();$('#dlgY').onclick=$('#dlgN').onclick=null;res(v)};$('#dlgY').onclick=()=>done(true);$('#dlgN').onclick=()=>done(false);
+ try{d.showModal()}catch(e){res(true)}})}
+
+/* install / offline */
+let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('#inst').style.display='block'});
+$('#inst').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('#inst').style.display='none'};
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+rClient();rSet();rRooms();
+}
+</script>
+</body>
+</html>
