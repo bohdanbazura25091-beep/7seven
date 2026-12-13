@@ -95,8 +95,8 @@ nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1
 .hist{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .hist .i{flex:1}.hist b{display:block}.hist .s{font-weight:800;white-space:nowrap}
 .st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--fld);border:1px solid var(--line)}
-.pl{display:grid;grid-template-columns:minmax(0,1fr) 100px 40px;gap:6px;align-items:center;margin-bottom:6px}
-.pl.i5{grid-template-columns:minmax(0,1fr) 80px 150px 90px auto 40px}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) 110px 100px 40px;gap:6px;align-items:center;margin-bottom:6px}
+.pl.i5{grid-template-columns:minmax(0,1fr) 80px 150px 110px 90px auto 40px}
 .chk{display:flex;align-items:center;gap:4px;white-space:nowrap;color:var(--ink);font-weight:600}.chk input{width:20px;min-height:20px;margin:0}
 .pl button{padding:0;min-height:44px}
 .toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:var(--top);color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -119,7 +119,7 @@ dialog::backdrop{background:#0007}
 .mini{display:block;width:100%;max-height:220px;margin-top:10px;background:var(--fld);border-radius:12px;border:1px solid var(--line)}
 .doc .plan{width:100%;max-height:340px;margin:6px 0 4px;display:block}
 .doc .lg{font-size:13px;color:#555;margin-bottom:8px}
-@media(max-width:600px){.pl.i5{grid-template-columns:80px minmax(0,1fr) 84px;padding:8px 0;border-bottom:1px solid var(--line)}.pl.i5>input[data-f=n]{grid-column:1/-1;font-weight:700}.pl.i5 .chk{grid-column:1/3}.doc{padding:18px}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.pl:not(.i5){grid-template-columns:minmax(0,1fr) 90px 40px}.pl:not(.i5)>input[data-f=n]{grid-column:1/-1;font-weight:700}.pl.i5{grid-template-columns:80px minmax(0,1fr) 84px;padding:8px 0;border-bottom:1px solid var(--line)}.pl.i5>input[data-f=n]{grid-column:1/-1;font-weight:700}.pl.i5 .chk{grid-column:1/3}.doc{padding:18px}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{
  @page{margin:12mm}
@@ -172,6 +172,7 @@ dialog::backdrop{background:#0007}
   <button id="bCopy">Копіювати текст</button>
   <button id="bSave">Зберегти в історію</button>
   <button id="bGlcOut">Файл для Аркулятора (.glc)</button>
+  <button id="b1c">Файл для 1С (УНФ)</button>
  </div>
  <p class="mut noprint" style="margin:-4px 0 12px">PDF: у вікні друку оберіть «Зберегти як PDF», потім надішліть файл клієнту у Viber чи Telegram.</p>
  <div class="doc" id="doc"></div>
@@ -499,10 +500,10 @@ $('#fImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d
 function rSet(){
  $('#sName').value=S.name;$('#sPhone').value=S.phone;$('#sReq').value=S.req;$('#sFoot').value=S.foot;$('#sMinA').value=S.minA||'';
  $('#logoPrev').src=S.logo||'';$('#logoPrev').classList.toggle('hide',!S.logo);$('#hName').textContent=S.name||'7Seven';
- $('#pCanv').innerHTML=S.canv.map((c,i)=>`<div class="pl" data-i="${i}"><input data-f="n" value="${esc(c.n)}" aria-label="Назва полотна"><input data-f="p" inputmode="decimal" value="${esc(c.p)}" aria-label="Ціна за м²"><button class="ghost" data-x aria-label="Видалити">✕</button></div>`).join('');
+ $('#pCanv').innerHTML=S.canv.map((c,i)=>`<div class="pl" data-i="${i}"><input data-f="n" value="${esc(c.n)}" aria-label="Назва полотна"><input data-f="k" value="${esc(c.k||'')}" placeholder="код 1С" aria-label="Код або артикул 1С"><input data-f="p" inputmode="decimal" value="${esc(c.p)}" aria-label="Ціна за м²"><button class="ghost" data-x aria-label="Видалити">✕</button></div>`).join('');
  $('#pItems').innerHTML=S.items.map((c,i)=>`<div class="pl i5" data-i="${i}"><input data-f="n" value="${esc(c.n)}" aria-label="Назва"><select data-f="u" class="u" aria-label="Одиниця">${['шт','м.п.','м²','компл'].map(u=>`<option ${u===c.u?'selected':''}>${u}</option>`).join('')}</select>
  <input data-f="f" class="a" value="${esc(c.f||'')}" placeholder="вручну" aria-label="Формула кількості" style="font-family:ui-monospace,monospace;${c.f&&!compile(c.f)?'border-color:var(--acc)':''}">
- <input data-f="p" inputmode="decimal" value="${esc(c.p)}" aria-label="Ціна"><label class="chk" title="Рахувати в кожному приміщенні автоматично"><input type="checkbox" data-f="on" ${c.on!==false?'checked':''}> завжди</label><button class="ghost" data-x aria-label="Видалити">✕</button></div>`).join('');
+ <input data-f="k" value="${esc(c.k||'')}" placeholder="код 1С" aria-label="Код або артикул 1С"><input data-f="p" inputmode="decimal" value="${esc(c.p)}" aria-label="Ціна"><label class="chk" title="Рахувати в кожному приміщенні автоматично"><input type="checkbox" data-f="on" ${c.on!==false?'checked':''}> завжди</label><button class="ghost" data-x aria-label="Видалити">✕</button></div>`).join('');
 }
 const saveS=()=>{save('7s_set',S);$('#hName').textContent=S.name||'7Seven'};
 [['sName','name'],['sPhone','phone'],['sReq','req'],['sFoot','foot'],['sMinA','minA']].forEach(([i,k])=>$('#'+i).oninput=e=>{S[k]=k==='minA'?num(e.target.value):e.target.value;saveS()});
@@ -761,8 +762,8 @@ $('#fArk').onchange=async e=>{
   for(const r of R){const n=(r.Name||'').trim(),p=num(r.Cena);
    if(!r.ART_NO&&!p){if(n)grp=n;continue}if(!n)continue;
    if(isC){const m=n.match(/^(.*?)\s*(\d+[.,]\d+)\s*м\.?$/),base=(grp?grp+' · ':'')+(m?m[1]:n),w=m?num(m[2]):0;
-    let c=canv.find(x=>x.n===base);if(!c){c={id:uid(),n:base,p:0,w:[]};canv.push(c)}c.p=Math.max(c.p,r2(p*rate));if(w&&!c.w.includes(w))c.w.push(w)}
-   else{if(UNIT(r.Units)==='%')continue;items.push({id:uid(),n,u:UNIT(r.Units),p:r2(p*rate),f:arkF(r.Formula),on:false})}}}
+    let c=canv.find(x=>x.n===base);if(!c){c={id:uid(),n:base,p:0,w:[],k:r.ART_NO||''};canv.push(c)}c.p=Math.max(c.p,r2(p*rate));if(w&&!c.w.includes(w))c.w.push(w)}
+   else{if(UNIT(r.Units)==='%')continue;items.push({id:uid(),n,u:UNIT(r.Units),p:r2(p*rate),f:arkF(r.Formula),on:false,k:r.ART_NO||''})}}}
  if(!canv.length&&!items.length)return toast('У файлах не знайдено позицій');
  if(!await ask(`Знайдено полотен: ${canv.length}, позицій: ${items.length}.${canv.length?' Поточний список полотен буде замінено.':''} Імпортувати?`))return;
  if(canv.length){canv.forEach(c=>c.w.sort((a,b)=>a-b));S.canv=canv;for(const r of E.rooms)r.canv=canv[0].id}
@@ -833,6 +834,19 @@ function toGlc(est){
  L.push('glob_esti1_start_','doc_rows_start_','glob_esti1_end_');
  return{txt:L.join('\r\n')+'\r\n',n:rooms.length,skip:est.rooms.length-rooms.length};
 }
+$('#b1c').onclick=()=>{
+ const t=calcAll(),rows=new Map();
+ for(const x of t.rs){const cv=S.canv.find(c=>c.id===x.r.canv)||S.canv[0]||{};
+  x.lines.forEach((l,j)=>{const src=j===0&&x.g.A>0?{n:cv.n,k:cv.k}:S.items.find(it=>it.n===l.n)||{n:l.n};
+   const key=(src.k||src.n)+'|'+l.p;const o=rows.get(key)||{k:src.k||'',n:src.n||l.n,u:l.u,p:l.p,q:0};o.q+=l.q;rows.set(key,o)})}
+ if(!rows.size)return toast('Кошторис порожній');
+ const k=t.sub>0?(t.tot-t.trip)/t.sub:1,c=v=>'"'+String(v).replace(/"/g,'""')+'"',n2=v=>String(Math.round(v*100)/100).replace('.',',');
+ const L=[['Код','Номенклатура','Од.','Кількість','Ціна','Знижка %','Сума'].map(c).join(';')];
+ for(const o of rows.values())L.push([c(o.k),c(o.n),c(o.u),n2(o.q),n2(o.p),n2(num(E.disc)),n2(o.q*o.p*k)].join(';'));
+ if(t.trip)L.push([c(''),c('Виїзд / доставка'),c('послуга'),'1',n2(t.trip),'0',n2(t.trip)].join(';'));
+ const nm=('1С '+(E.client.addr||E.client.name||'7seven')+' '+dUA(E.client.date)).replace(/[\\/:*?"<>|]/g,' ').trim();
+ try{dl(nm+'.csv','\ufeff'+L.join('\r\n')+'\r\n','text/csv');toast('Файл для 1С збережено')}catch(e){toast('Не вдалося зберегти файл')}
+};
 $('#bGlcOut').onclick=()=>{
  const g=toGlc(E);if(!g.n)return toast('Немає приміщень з кресленням або розмірами');
  const nm=((E.client.addr||E.client.name||'7seven')+' '+dUA(E.client.date)).replace(/[\\/:*?"<>|]/g,' ').trim();
