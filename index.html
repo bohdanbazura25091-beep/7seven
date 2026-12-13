@@ -195,9 +195,9 @@ dialog::backdrop{background:#0007}
   <button id="bCopy">Копіювати текст</button>
   <button id="bSave">Зберегти в історію</button>
   <button id="bGlcOut">Файл для Аркулятора (.glc)</button>
-  <button id="b1c">Файли для 1С (5 шт. на стелю)</button>
+  <button id="b1c" class="hide">Файли для 1С</button><button id="bSend" class="pri">Передати у виробництво</button>
  </div>
- <div class="seg noprint" id="estM" style="margin-bottom:12px"><button data-m="cli" class="on">Кошторис для клієнта</button><button data-m="prod">Лист №1 (виробництво)</button></div>
+ <div class="seg noprint hide" id="estM" style="margin-bottom:12px"><button data-m="cli" class="on">Кошторис для клієнта</button><button data-m="prod">Лист №1 (виробництво)</button></div>
  <div class="card noprint hide" id="pForm"><div class="pf">
   <label>№ замовлення 1С<input id="pOrd" inputmode="numeric" placeholder="053296"></label>
   <label>Курс, грн за $<input id="pRate" inputmode="decimal"></label>
@@ -264,7 +264,7 @@ dialog::backdrop{background:#0007}
   <label>Курс (множник цін)<input id="sRate" inputmode="decimal" value="1"></label>
   <button id="bArk" style="margin-top:10px">Обрати файли прайсу</button><input id="fArk" type="file" accept=".txt,.fxt" multiple class="hide">
  </div>
- <div class="card">
+ <div class="card hide" id="cProd">
   <h2>Виробництво (Аркулятор)</h2>
   <div class="g3"><label>Курс, грн за $<input id="sPRate" inputmode="decimal"></label><label>Усадка за замовч., %<input id="sPSh" inputmode="decimal"></label><label>Знижка за замовч., $/м²<input id="sPDisc" inputmode="decimal"></label></div>
   <h3 style="margin:14px 0 6px">Роботи у кошторисі виробництва, $</h3>
@@ -541,7 +541,6 @@ function rRooms(){
    ?`<div class="g2" style="margin-top:10px"><label>Довжина, м<input data-k="L" inputmode="decimal" value="${esc(r.L)}" placeholder="0,0"></label><label>Ширина, м<input data-k="W" inputmode="decimal" value="${esc(r.W)}" placeholder="0,0"></label></div>`
    :`<div class="g3" style="margin-top:10px"><label>Площа, м²<input data-k="A" inputmode="decimal" value="${esc(r.A)}"></label><label>Периметр, м<input data-k="P" inputmode="decimal" value="${esc(r.P)}"></label><label>Кутів<input data-k="C" inputmode="numeric" value="${esc(r.C)}"></label></div><label style="margin-top:10px">з них зовнішніх кутів<input data-k="F" inputmode="numeric" value="${esc(r.F||'')}" placeholder="0"></label>`}
   <div class="chips" data-chips></div>
-  ${r.mode!=='man'?prodHTML(r):''}
   <details class="items" ${i===E.rooms.length-1?'open':''}><summary>Освітлення, профілі, роботи</summary>
    ${S.items.map(it=>`<div class="it" data-it="${esc(it.id)}"><div class="nm">${esc(it.n)}<small>${fmt(it.p)} грн / ${esc(it.u)}${it.f?' · авто':''}</small></div>
    <div class="qty"><button data-d="-1" aria-label="Менше">−</button><input inputmode="decimal" aria-label="Кількість"><button data-d="1" aria-label="Більше">+</button></div></div>`).join('')}
@@ -1261,6 +1260,18 @@ $('#bGlcOut').onclick=()=>{
  try{dl(nm+'.glc',enc1251(g.txt),'application/octet-stream');toast(g.skip?`Збережено. Пропущено приміщень без креслення: ${g.skip}`:'Файл .glc збережено')}catch(e){toast('Не вдалося зберегти файл')}
 };
 
+
+/* ---------- передача замовлення замірник → виробництво: стиснутий JSON у посиланні ---------- */
+async function packO(o){const st=new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));const u=new Uint8Array(await new Response(st).arrayBuffer());let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function unpackO(t){t=t.replace(/-/g,'+').replace(/_/g,'/');const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}
+$('#bSend').onclick=async()=>{
+ if(!E.rooms.some(r=>roomPts(r)))return toast('Немає приміщень з розмірами або кресленням');
+ const o={k:'7s',v:1,t:Date.now(),e:{...JSON.parse(JSON.stringify(E)),rooms:E.rooms.map(r=>({...r,canvN:(S.canv.find(c=>c.id===r.canv)||{}).n||''}))}};
+ const L=load('7s_send',[]).filter(x=>x.e.id!==E.id);L.unshift(o);save('7s_send',L.slice(0,30));
+ let url;try{url=new URL('ark/#z='+await packO(o),location.href).href}catch(e){return toast('Браузер застарий для передачі посиланням')}
+ const nm='Замовлення '+(E.client.name||'')+' '+dUA(E.client.date);
+ if(navigator.share){try{await navigator.share({title:nm,text:nm,url});return}catch(e){if(e.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(url);toast('Посилання скопійовано — надішліть його у Viber чи Telegram')}catch(e){prompt('Скопіюйте посилання для виробництва:',url)}};
 /* ---------- nav & ui ---------- */
 function show(v){
  for(const s of ['zamir','est','hist','set'])$('#v-'+s).classList.toggle('hide',s!==v);
