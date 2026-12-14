@@ -598,7 +598,7 @@ $('#rooms').addEventListener('click',async e=>{
  if(b.hasAttribute('data-draw')){openEd(r)}
  else if(b.hasAttribute('data-3d')){open3d(r.D,r,()=>save('7s_draft',E))}
  else if(b.dataset.m){const was=r.mode;r.mode=b.dataset.m;
-  if(r.mode==='draw'&&!(r.D&&r.D.pts.length)){const L=num(r.L),W=num(r.W);r.D={pts:L&&W&&was==='rect'?[[0,0],[L,0],[L,W],[0,W]]:[],closed:!!(L&&W&&was==='rect'),marks:[]};if(!r.D.pts.length){rRooms();openEd(r);return}}if(r.mode==='man'&&!r.A){const g=geo({...r,mode:'rect'});if(g.A){r.A=r2(g.A);r.P=r2(g.P);r.C=g.C}}rRooms()}
+  if(r.mode==='draw'&&!(r.D&&r.D.pts.length)){const L=num(r.L),W=num(r.W);r.D={pts:L&&W&&was==='rect'?[[0,0],[L,0],[L,W],[0,W]]:[],closed:!!(L&&W&&was==='rect'),marks:[],len:L&&W&&was==='rect'?{0:L,1:W,2:L,3:W}:{}};if(!r.D.pts.length){rRooms();openEd(r);return}}if(r.mode==='man'&&!r.A){const g=geo({...r,mode:'rect'});if(g.A){r.A=r2(g.A);r.P=r2(g.P);r.C=g.C}}rRooms()}
  else if(b.hasAttribute('data-del')){if(await ask('Видалити «'+r.name+'»?')){E.rooms=E.rooms.filter(x=>x!==r);if(!E.rooms.length)E.rooms.push(newRoom(1));rRooms()}}
  else if(b.dataset.d){const id=b.closest('[data-it]').dataset.it,it=S.items.find(x=>x.id===id);
   r.on=r.on||{};const d=num(b.dataset.d);
@@ -786,7 +786,7 @@ function shape(D,u,ink,edit){
  p.forEach((q,i)=>{let bx=0,by=-1;const a=angles(D).find(x=>x.i===i);if(a){bx=-a.bx;by=-a.by}
   s+=`<text x="${q[0]+bx*u*1.4}" y="${q[1]+by*u*1.4+u*.35}" font-size="${u*.9}" text-anchor="middle" font-weight="800" fill="#2563eb">${LET(i)}</text>`});
  s+=DL.map(l=>`<g><rect x="${l.x-u*1.7}" y="${l.y-u*.7}" width="${u*3.4}" height="${u*1.4}" rx="${u*.4}" fill="#fff" stroke="${l.bad?'#e0253a':'#2563eb'}" stroke-width="${u*.08}"/><text x="${l.x}" y="${l.y+u*.38}" font-size="${u*.95}" text-anchor="middle" font-weight="800" fill="${l.bad?'#e0253a':'#2563eb'}">${l.t}</text></g>`).join('');
- s+=sideLabels(D,u).map(l=>{const w=u*(l.t.length*.62+1);return`<g><rect x="${l.x-w/2}" y="${l.y-u*.75}" width="${w}" height="${u*1.5}" rx="${u*.4}" fill="${edit?(l.m?'#16181d':'#5b6170'):'#fff'}" ${edit?'':'stroke="#16181d" stroke-width="'+u*.06+'"'}/><text x="${l.x}" y="${l.y+u*.4}" font-size="${u*1.05}" text-anchor="middle" font-weight="800" fill="${edit?'#fff':'#16181d'}">${l.t}</text></g>`}).join('');
+ s+=sideLabels(D,u).map(l=>{if(edit&&!l.m)l={...l,t:'?'};const w=u*(Math.max(l.t.length,2)*.62+1);return`<g><rect x="${l.x-w/2}" y="${l.y-u*.75}" width="${w}" height="${u*1.5}" rx="${u*.4}" fill="${edit?(l.m?'#16181d':'#e0253a'):'#fff'}" ${edit?'':'stroke="#16181d" stroke-width="'+u*.06+'"'}/><text x="${l.x}" y="${l.y+u*.4}" font-size="${u*1.05}" text-anchor="middle" font-weight="800" fill="${edit?'#fff':'#16181d'}">${l.t}</text></g>`}).join('');
  if(edit)s+=p.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="${u*.55}" fill="${i===0&&!D.closed?'#f59e0b':ED&&ED.dsel===i?'#2563eb':'#fff'}" stroke="${ink}" stroke-width="${u*.15}"/>`).join('');
  return s;
 }
@@ -862,7 +862,7 @@ function edDraw(){
   :ED.mode==='diag'?(!D.closed?'Спочатку замкніть контур стін.':ED.dsel>=0?`Кут ${LET(ED.dsel)} вибрано. Торкніться другого кута діагоналі.`:`Торкніться двох кутів і введіть діагональ. Для точної форми ${need?`потрібно ще ${need} діаг.`:'діагоналей достатньо'}. Синя цифра — змінити, 0 — видалити.`)
   :!D.pts.length?'Торкніться першого кута кімнати. Двома пальцями — масштаб, одним по порожньому — посунути.'
   :!D.closed?'Торкайтеся кутів по черзі. Щоб замкнути — торкніться першої (жовтої) точки.'
-  :'Цифра на стіні — точна довжина або дуга, в см. Торкніться кута — ввести кут у градусах. Утримайте кут, щоб пересунути.';
+  :'Торкніться кожного червоного «?» і введіть довжину стіни з рулетки, см (без цього не збереже). Цифра на стіні — точна довжина або дуга. Торкніться кута — ввести кут у градусах. Утримайте кут, щоб пересунути.';
 }
 const snap=v=>Math.round(v*10)/10;
 function svgPt(e){const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(sv.getScreenCTM().inverse());return[q.x,q.y]}
@@ -957,7 +957,7 @@ async function tap(p){
  }
  const lb=sideLabels(D,u).find(l=>Math.abs(l.x-p[0])<u*(l.t.length*.31+.6)&&Math.abs(l.y-p[1])<u*1);
  if(lb){const i=lb.i,n=D.pts.length,A=D.pts[i],B=D.pts[(i+1)%n],c0=Math.hypot(B[0]-A[0],B[1]-A[1]),h0=D.arc[i]||0,a0=h0?cm(arcInfo([0,0],[c0,0],Math.abs(h0),1,4).len).replace(/\s/g,''):'';
-  const fl=[{k:'c',l:D.closed?'Довжина (по прямій між кутами), см':'Довжина стіни, см',v:cm(c0).replace(/\s/g,'')}];
+  const fl=[{k:'c',l:D.closed?'Довжина (по прямій між кутами), см':'Довжина стіни, см',v:D.len[i]!=null?cm(c0).replace(/\s/g,''):''}];
   if(D.closed)fl.push({k:'h',l:'Дуга: прогин, см (0 — пряма стіна)',v:h0?cm(Math.abs(h0)).replace(/\s/g,''):''},{k:'a',l:'або довжина по дузі (рулеткою по стіні), см',v:a0},{k:'in',l:'дуга всередину кімнати',t:'check',v:h0<0});
   const f=await form(`Стіна ${LET(i)}${LET((i+1)%n)}`,fl);if(!f)return;
   const c=num(f.c)/100;if(!(c>0))return;push();
@@ -1101,6 +1101,8 @@ $('#edX').onclick=async()=>{if(!ED.dirty||await ask('Вийти без збер�
 $('#edOk').onclick=async()=>{
  const D=ED.D,r=ED.r;
  if(D.pts.length>=3&&!D.closed){if(!await ask('Контур не замкнено. Замкнути його автоматично?'))return;D.closed=true}
+ if(D.pts.length>=2){const n=D.pts.length,sg=D.closed?n:n-1,miss=[];for(let i=0;i<sg;i++)if(D.len[i]==null)miss.push(LET(i)+LET((i+1)%n));
+  if(miss.length){edDraw();return toast('Вкажіть довжину стін: '+miss.join(', ')+' (червоні «?»)')}}
  r.D=D;const c={};D.marks.forEach(m=>c[m.id]=(c[m.id]||0)+1);
  for(const it of pal()){if(c[it.id])r.q[it.id]=String(c[it.id]);else if(r.dm&&r.dm[it.id])r.q[it.id]=''}
  r.dm=c;closeEd();toast('Креслення збережено');
@@ -1149,7 +1151,7 @@ function parseGlc(txt,fname){
  rooms.filter(x=>x.pts.length>=3).forEach((x,i)=>{
   const mx=Math.min(...x.pts.map(p=>p[0])),my=Math.max(...x.pts.map(p=>p[1]));
   const pts=x.pts.map(([a,b])=>[r1((a-mx)/1000),r1((my-b)/1000)]);
-  est.rooms.push({id:uid(),name:x.name||'Приміщення '+(i+1),mode:'draw',L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,q:{},D:{pts,closed:true,marks:[]}})});
+  est.rooms.push({id:uid(),name:x.name||'Приміщення '+(i+1),mode:'draw',L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,q:{},D:{pts,closed:true,marks:[],len:Object.fromEntries(pts.map((a,k)=>{const b=pts[(k+1)%pts.length];return[k,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*1e4)/1e4]}))}})});
  return est;
 }
 function totals(est){const k=E;E=est;const t=calcAll();E=k;return t}
