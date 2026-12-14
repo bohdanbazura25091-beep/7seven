@@ -169,6 +169,7 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
 .shp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
 .shp button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;min-height:84px;font-size:13px;font-weight:700}
 .shp svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round}
+.edbar button{padding:6px 9px;flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -334,12 +335,12 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
  <svg id="sv" xmlns="http://www.w3.org/2000/svg"></svg>
  <div class="tb">
   <div class="seg" id="edM"><button data-m="wall" class="on">Стіни</button><button data-m="diag">Діаг.</button><button data-m="prof">Профіль</button><button data-m="line">Лінії</button><button data-m="light">Світло</button></div>
-  <div class="row">
+  <div class="row edbar" style="flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px">
    <button id="edO" class="sm on2" title="Тільки прямі кути">∟ 90°</button>
    <button id="edZo" class="sm" aria-label="Зменшити">−</button><button id="edZi" class="sm" aria-label="Збільшити">+</button>
    <button id="edL" class="sm" title="Зафіксувати довжини стін і тягати кути">🔒 Довжини</button>
-   <button id="edR" class="sm" title="Повернути креслення на 90°">⟳ Повернути</button>
-   <button id="edC" class="sm ghost">Очистити</button>
+   <button id="edR" class="sm" title="Повернути креслення на 90°">⟳ 90°</button>
+   <button id="edC" class="sm ghost" title="Очистити креслення" aria-label="Очистити креслення">🗑</button>
   </div>
   <div class="row hide" id="edP"></div>
   <div class="row hide" id="edA"></div>
@@ -799,8 +800,9 @@ function sideLabels(D,u){
  for(let i=0;i<segs;i++){const A=p[i],B=p[(i+1)%n],len=Math.hypot(B[0]-A[0],B[1]-A[1]);if(len<0.005)continue;
   let nx=(B[1]-A[1])/len,ny=-(B[0]-A[0])/len,mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2;
   if(D.closed){nx*=sg;ny*=sg}
-  const h=D.arc&&D.arc[i];let off=u*1.6,sl=len;if(h&&D.closed){const ai=arcInfo(A,B,h,sg,4);mx=ai.mid[0];my=ai.mid[1];sl=ai.len;if(h<0)off=-off}
-  L.push({i,x:mx+nx*off,y:my+ny*off,t:(MMU?mmS(sl*1000):cm(sl))+(h&&D.closed?' ⌒':''),m:!!(D.len&&D.len[i]!=null)})}
+  const h=D.arc&&D.arc[i];let off=u*1.6,sl=len;if(h){const ai=arcInfo(A,B,h,sg,4);mx=ai.mid[0];my=ai.mid[1];sl=ai.len;if(h<0)off=-off}
+  const f=v=>MMU?mmS(v*1000):cm(v);
+  L.push({i,x:mx+nx*off,y:my+ny*off,t:h?(D.circ?f(sl)+' ⌒':`⌒${f(sl)} / ${f(len)}`):f(len),m:!!(D.len&&D.len[i]!=null)})}
  return L;
 }
 /* кут між двома дугами, що плавно переходять одна в одну (коло, овал) — не кут */
@@ -839,6 +841,8 @@ function shape(D,u,ink,edit){
   const nx=-(l.b[1]-l.a[1])/len,ny=(l.b[0]-l.a[0])/len,mx=(l.a[0]+l.b[0])/2+nx*u*1.1,my=(l.a[1]+l.b[1])/2+ny*u*1.1;
   s+=`<line x1="${l.a[0]}" y1="${l.a[1]}" x2="${l.b[0]}" y2="${l.b[1]}" stroke="${c}" stroke-width="${u*.5}" stroke-linecap="round"/><text x="${mx}" y="${my+u*.35}" font-size="${u*.9}" text-anchor="middle" font-weight="800" fill="${c}" stroke="#fff" stroke-width="${u*.25}" paint-order="stroke">${cm(len)}</text>`}
  if(edit&&ED&&ED.lstart)s+=`<circle cx="${ED.lstart[0]}" cy="${ED.lstart[1]}" r="${u*.45}" fill="${lCol(ED.lid)||'#f59e0b'}"/>`;
+ if(D.arc&&!D.circ){const n=p.length;for(const k in D.arc){const i=+k;if(!D.arc[i]||i>=n||(!D.closed&&i>=n-1))continue;const A=p[i],B=p[(i+1)%n];
+  s+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${ink}" stroke-opacity=".45" stroke-width="${u*.08}" stroke-dasharray="${u*.35} ${u*.3}"/>`}}
  const DL=diagLabels(D);
  s+=DL.map(l=>`<line x1="${l.A[0]}" y1="${l.A[1]}" x2="${l.B[0]}" y2="${l.B[1]}" stroke="${l.bad?'#e0253a':'#2563eb'}" stroke-width="${u*.1}" stroke-dasharray="${u*.5} ${u*.35}"/>`).join('');
  if(D.closed){const g=polyGeo(D);let cx=0,cy=0;p.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=p.length;cy/=p.length;
@@ -1052,14 +1056,24 @@ async function tap(p){
   D.pts=t.pts.map(q=>[R(q[0]-d/2+cx),R(q[1]-d/2+cy)]);D.arc=t.arc;D.len=t.len;D.circ=d;return edDraw()}
  const lb=sideLabels(D,u).find(l=>Math.abs(l.x-p[0])<u*(l.t.length*.31+.6)&&Math.abs(l.y-p[1])<u*1);
  if(lb){const i=lb.i,n=D.pts.length,A=D.pts[i],B=D.pts[(i+1)%n],c0=Math.hypot(B[0]-A[0],B[1]-A[1]),h0=D.arc[i]||0,a0=h0?cm(arcInfo([0,0],[c0,0],Math.abs(h0),1,4).len).replace(/\s/g,''):'';
-  const fl=[{k:'c',l:D.closed?'Довжина (по прямій між кутами), см':'Довжина стіни, см',v:D.len[i]!=null?cm(c0).replace(/\s/g,''):''}];
-  if(D.closed)fl.push({k:'h',l:'Дуга: прогин, см (0 — пряма стіна)',v:h0?cm(Math.abs(h0)).replace(/\s/g,''):''},{k:'a',l:'або довжина по дузі (рулеткою по стіні), см',v:a0},{k:'in',l:'дуга всередину кімнати',t:'check',v:h0<0});
+  const hs=h0?cm(Math.abs(h0)).replace(/\s/g,''):'';
+  const fl=[{k:'tp',l:'Стіна',t:'select',o:[['s','Пряма'],['c','Крива (дуга)']],v:h0?'c':'s'},
+   {k:'c',l:'По прямій між точками, см',v:D.len[i]!=null?cm(c0).replace(/\s/g,''):''},
+   {k:'a',l:'Крива: довжина по кривій (рулеткою вздовж стіни), см',v:a0},
+   {k:'in',l:'крива всередину кімнати',t:'check',v:h0<0},
+   {k:'h',l:'або прогин — найглибше місце від прямої, см',v:hs}];
   const f=await form(`Стіна ${LET(i)}${LET((i+1)%n)}`,fl);if(!f)return;
-  const c=num(f.c)/100;if(!(c>0))return;push();
+  const c=num(f.c)/100;if(!(c>0))return toast('Вкажіть довжину по прямій');
+  const cv=f.tp==='c',aN=num(f.a)/100,hN=num(f.h)/100;
+  if(cv&&aN>0&&aN<=c&&String(f.a).trim()!==a0)return toast('Довжина по кривій має бути більшою, ніж по прямій');
+  if(cv&&!(aN>c)&&!(hN>0))return toast(aN>0?'Довжина по кривій має бути більшою, ніж по прямій':'Для кривої вкажіть довжину по кривій');
+  push();
   if(D.closed&&!D.diag.length){D.len[i]=c;rebuild(D)}
   else if(Math.abs(c-c0)>1e-4){if(D.diag.length){D.len[i]=c;solve(D)}else{setLen(i,c);D.len[i]=c}}
   else D.len[i]=c;
-  if(D.closed){let h=num(f.h)/100;const a=num(f.a)/100;if(String(f.a).trim()!==a0&&a>c){let lo=0,hi=c*3;for(let k=0;k<60;k++){const m=(lo+hi)/2;(arcInfo([0,0],[c,0],m,1,4).len<a?lo=m:hi=m)}h=lo}
+  if(!cv)delete D.arc[i];
+  else{let h=hN;const hChg=String(f.h).trim()!==hs,aChg=String(f.a).trim()!==a0;
+   if(aN>c&&(aChg||!hChg)){let lo=0,hi=c*3;for(let k=0;k<60;k++){const m=(lo+hi)/2;(arcInfo([0,0],[c,0],m,1,4).len<aN?lo=m:hi=m)}h=lo}
    if(h>0)D.arc[i]=f.in?-h:h;else delete D.arc[i]}
   return edDraw()}
  if(D.closed){const i=hitV(p,u);if(i<0)return;const a=angles(D).find(x=>x.i===i);if(!a)return;
