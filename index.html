@@ -9,6 +9,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="7Seven">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -36,7 +39,7 @@ header.top{position:sticky;top:0;z-index:10;background:var(--top);color:#fff;dis
 .logo small{display:block;font-size:12px;font-weight:600;opacity:.7;letter-spacing:0}
 .top .sum{margin-inline-start:auto;text-align:end;font-weight:800;font-size:18px;white-space:nowrap}
 .top .sum small{display:block;font-size:11px;opacity:.65;font-weight:600}
-#inst{display:none;background:#fff1;color:#fff;border-color:#fff3}
+#inst{display:none;white-space:nowrap;background:#fff1;color:#fff;border-color:#fff3}
 main{max-width:760px;margin:0 auto;padding:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
 .card h2{font-size:20px;margin-bottom:12px}
@@ -154,6 +157,10 @@ dialog::backdrop{background:#0007}
 }
 body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],body.noest #objPr{display:none!important}
 body:not(.noest) #zAct{display:none!important}
+.rnames{display:flex;gap:6px;overflow-x:auto;margin:-4px 0 12px;padding-bottom:2px;scrollbar-width:none}.rnames::-webkit-scrollbar{display:none}
+.rnames button{flex:0 0 auto;width:auto;min-height:34px;padding:0 12px;font-size:13px;white-space:nowrap;border-radius:99px}
+.rnames button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#edT{cursor:pointer}
 </style>
 </head>
 <body>
@@ -178,6 +185,7 @@ body:not(.noest) #zAct{display:none!important}
   </div>
  </div>
  <div id="rooms"></div>
+ <datalist id="rnList"><option>Кухня</option><option>Вітальня</option><option>Спальня</option><option>Дитяча</option><option>Ванна</option><option>Санвузол</option><option>Коридор</option><option>Передпокій</option><option>Кабінет</option><option>Гардероб</option><option>Балкон</option><option>Зал</option><option>Кухня-вітальня</option><option>Тамбур</option><option>Комора</option></datalist>
  <button id="addRoom" class="pri" style="width:100%">+ Додати приміщення</button>
  <div class="card" id="zAct" style="margin-top:14px">
   <h2>Замір готовий</h2>
@@ -364,6 +372,8 @@ const PR0=()=>({v:2,rate:42.2,sh:8,disc:0,cat:CAT0.map(([a,n,s,w,p])=>({a,n,s,w,
 migrate();if(!S.pr)S.pr=PR0();if(!S.pr.v){S.pr.v=2;S.pr.cat=PR0().cat}save('7s_set',S);
 let H=load('7s_hist',[]);
 const blank=()=>({id:uid(),client:{name:'',phone:'',addr:'',date:today()},rooms:[newRoom(1)],disc:0,trip:0,note:'',status:'active'});
+const RN=['Кухня','Вітальня','Спальня','Дитяча','Ванна','Санвузол','Коридор','Передпокій','Кабінет','Гардероб','Балкон','Зал'];
+function roomName(base,self){const used=E.rooms.filter(x=>x!==self).map(x=>x.name);if(!used.includes(base))return base;let k=2;while(used.includes(base+' '+k))k++;return base+' '+k}
 function newRoom(i){return{id:uid(),name:'Приміщення '+i,mode:'rect',L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,q:{}}}
 let E=load('7s_draft',null)||blank();
 
@@ -543,7 +553,8 @@ function rRooms(){
  $('#rooms').innerHTML=E.rooms.map((r,i)=>{
   const g=geo(r);
   return `<div class="card room" data-r="${r.id}">
-  <div class="rhead"><input data-k="name" value="${esc(r.name)}" aria-label="Назва приміщення"><button class="ghost sm" data-del title="Видалити" aria-label="Видалити приміщення">✕</button></div>
+  <div class="rhead"><input data-k="name" value="${esc(r.name)}" placeholder="Назва: кухня, ванна…" aria-label="Назва приміщення" list="rnList" enterkeyhint="done"><button class="ghost sm" data-del title="Видалити" aria-label="Видалити приміщення">✕</button></div>
+  <div class="rnames">${RN.map(n=>`<button type="button" data-nm="${n}" class="${r.name.replace(/\s+\d+$/,'')===n?'on':''}">${n}</button>`).join('')}</div>
   <div class="seg" data-mode><button data-m="rect" class="${r.mode==='rect'?'on':''}">Прямокутник</button><button data-m="draw" class="${r.mode==='draw'?'on':''}">Креслення</button>${r.mode==='man'?'<button data-m="man" class="on">Вручну</button>':''}</div>
   <label style="margin-top:10px">Полотно<select data-k="canv">${S.canv.map(c=>`<option value="${esc(c.id)}" ${c.id===r.canv?'selected':''}>${esc(c.n)}${S.noEst?'':` — ${fmt(c.p)} грн/м²`}</option>`).join('')}</select></label>
   ${r.mode==='draw'
@@ -591,6 +602,7 @@ $('#rooms').addEventListener('change',e=>{if(e.target.dataset.pk&&e.target.tagNa
 $('#rooms').addEventListener('click',async e=>{
  const r=room(e.target);if(!r)return;
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.nm){r.name=roomName(b.dataset.nm,r);rRooms();save('7s_draft',E);return}
  if(b.hasAttribute('data-draw')){openEd(r)}
  else if(b.hasAttribute('data-3d')){open3d(r.D,r,()=>save('7s_draft',E))}
  else if(b.dataset.m){const was=r.mode;r.mode=b.dataset.m;
@@ -602,6 +614,7 @@ $('#rooms').addEventListener('click',async e=>{
   else{const nv=r2(qOf(r,it,geo(r))+d);if(nv<=0&&it.f){delete r.q[id];r.on[id]=false}else r.q[id]=String(Math.max(0,nv))}
   rLive()}
 });
+$('#rooms').addEventListener('focusin',e=>{if(e.target.dataset.k==='name'&&/^Приміщення \d+$/.test(e.target.value))e.target.select()});
 $('#addRoom').onclick=()=>{E.rooms.push(newRoom(E.rooms.length+1));rRooms();$$('.room').at(-1).scrollIntoView({behavior:'smooth'})};
 [['cName','name'],['cPhone','phone'],['cAddr','addr'],['cDate','date']].forEach(([i,k])=>$('#'+i).oninput=e=>{E.client[k]=e.target.value;save('7s_draft',E)});
 $('#disc').oninput=e=>{E.disc=e.target.value;rLive()};$('#trip').oninput=e=>{E.trip=e.target.value;rLive()};
@@ -989,7 +1002,7 @@ function setLen(i,L){
 }
 function form(title,fields){return new Promise(res=>{const d=$('#dlgL');
  $('#dlgLt').textContent=title;
- $('#dlgLf').innerHTML=fields.map((f,i)=>f.t==='select'?`<label style="margin-top:${i?10:0}px">${esc(f.l)}<select data-k="${f.k}">${f.o.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(f.v)?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:f.t==='check'?`<label class="chk" style="margin-top:10px"><input type="checkbox" data-k="${f.k}" ${f.v?'checked':''}> ${esc(f.l)}</label>`
+ $('#dlgLf').innerHTML=fields.map((f,i)=>f.t==='note'?`<p style="margin:0;line-height:1.5">${esc(f.l)}</p>`:f.t==='select'?`<label style="margin-top:${i?10:0}px">${esc(f.l)}<select data-k="${f.k}">${f.o.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(f.v)?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:f.t==='check'?`<label class="chk" style="margin-top:10px"><input type="checkbox" data-k="${f.k}" ${f.v?'checked':''}> ${esc(f.l)}</label>`
   :`<label style="margin-top:${i?10:0}px">${esc(f.l)}<input data-k="${f.k}" inputmode="decimal" value="${esc(f.v)}"></label>`).join('');
  const ins=[...d.querySelectorAll('[data-k]')];
  const done=ok=>{d.close();$('#dlgLy').onclick=$('#dlgLn').onclick=null;res(ok?Object.fromEntries(ins.map(x=>[x.dataset.k,x.type==='checkbox'?x.checked:x.value])):null)};
@@ -997,6 +1010,7 @@ function form(title,fields){return new Promise(res=>{const d=$('#dlgL');
  ins.forEach(x=>x.onkeydown=e=>{if(e.key==='Enter')done(true)});
  d.showModal();if(ins[0]&&ins[0].select)ins[0].select()})}
 $('#ed3').onclick=()=>open3d(ED.D,ED.r);
+$('#edT').onclick=async()=>{if(!ED)return;const f=await form('Назва приміщення',[{k:'n',l:'Наприклад: кухня, ванна, коридор',v:ED.r.name}]);const n=f&&f.n.trim();if(n){ED.r.name=n;$('#edT').textContent=n;save('7s_draft',E)}};
 /* ---------- 3D view ---------- */
 let V=null;const v3c=$('#v3c');
 function open3d(D,r,onH){if(!D||!D.closed||D.pts.length<3)return toast('Спочатку замкніть контур стін');
@@ -1302,8 +1316,18 @@ function ask(m){return new Promise(res=>{const d=$('#dlg');$('#dlgT').textConten
  try{d.showModal()}catch(e){res(true)}})}
 
 /* install / offline */
-let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('#inst').style.display='block'});
-$('#inst').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('#inst').style.display='none'};
+let dp;const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(!isApp())$('#inst').style.display='block';
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('#inst').style.display='block'});
+addEventListener('appinstalled',()=>{dp=null;$('#inst').style.display='none';toast('Програму встановлено')});
+$('#inst').onclick=async()=>{
+ if(dp){dp.prompt();const c=await dp.userChoice;dp=null;if(c&&c.outcome==='accepted')$('#inst').style.display='none';return}
+ const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua);
+ const m=ios?'iPhone / iPad: відкрийте сторінку в Safari, натисніть «Поділитися» (квадрат зі стрілкою) → «На екран „Додому“» → «Додати». Іконка 7Seven з’явиться на екрані.'
+  :and?'Android: у Chrome натисніть меню ⋮ (вгорі справа) → «Встановити застосунок» або «Додати на головний екран».'
+  :'Комп’ютер: у Chrome або Edge натисніть значок встановлення в адресному рядку (монітор зі стрілкою) або меню ⋮ → «Зберегти та поділитися» → «Встановити сторінку як застосунок».';
+ await form('Встановити 7Seven',[{t:'note',l:m}]);
+};
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 rClient();rSet();rRooms();
