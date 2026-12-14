@@ -845,6 +845,8 @@ function shape(D,u,ink,edit){
  if(D.circ&&D.closed){let cx=0,cy=0;p.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=p.length;cy/=p.length;const r=D.circ/2,t=`Ø ${MMU?mmS(D.circ*1000):cm(D.circ)}`,w=u*(t.length*.62+1);
   s+=`<line x1="${cx-r}" y1="${cy}" x2="${cx+r}" y2="${cy}" stroke="${ink}" stroke-width="${u*.12}" stroke-dasharray="${u*.6} ${u*.4}"/><circle cx="${cx}" cy="${cy}" r="${u*.25}" fill="${ink}"/>`
    +`<g><rect x="${cx-w/2}" y="${cy-u*2.15}" width="${w}" height="${u*1.5}" rx="${u*.4}" fill="${edit?'#16181d':'#fff'}" ${edit?'':'stroke="#16181d" stroke-width="'+u*.06+'"'}/><text x="${cx}" y="${cy-u*1}" font-size="${u*1.05}" text-anchor="middle" font-weight="800" fill="${edit?'#fff':'#16181d'}">${t}</text></g>`;
+  s+=p.map(q=>`<line x1="${q[0]+(q[0]-cx)/r*u*.6}" y1="${q[1]+(q[1]-cy)/r*u*.6}" x2="${q[0]-(q[0]-cx)/r*u*.6}" y2="${q[1]-(q[1]-cy)/r*u*.6}" stroke="${ink}" stroke-width="${u*.18}"/>`).join('');
+  s+=sideLabels(D,u).map(l=>{const w=u*(l.t.length*.62+1);return`<g><rect x="${l.x-w/2}" y="${l.y-u*.75}" width="${w}" height="${u*1.5}" rx="${u*.4}" fill="${edit?'#5b6170':'#fff'}" ${edit?'':'stroke="#16181d" stroke-width="'+u*.06+'"'}/><text x="${l.x}" y="${l.y+u*.4}" font-size="${u*1.05}" text-anchor="middle" font-weight="800" fill="${edit?'#fff':'#16181d'}">${l.t}</text></g>`}).join('');
   return s}
  p.forEach((q,i)=>{let bx=0,by=-1;const a=angles(D).find(x=>x.i===i);if(a){bx=-a.bx;by=-a.by}
   s+=`<text x="${q[0]+bx*u*1.4}" y="${q[1]+by*u*1.4+u*.35}" font-size="${u*.9}" text-anchor="middle" font-weight="800" fill="#2563eb">${LET(i)}</text>`});
@@ -856,7 +858,7 @@ function shape(D,u,ink,edit){
 function bbox(D){const a=[...outline(D),...(D.marks||[]).map(m=>[m.x,m.y])];if(!a.length)return null;
  const xs=a.map(q=>q[0]),ys=a.map(q=>q[1]);return{x:Math.min(...xs),y:Math.min(...ys),X:Math.max(...xs),Y:Math.max(...ys)}}
 function planSVG(D,cls){
- const b=bbox(D)||{x:0,y:0,X:4,Y:3},w=Math.max(b.X-b.x,1),h=Math.max(b.Y-b.y,1),u=Math.max(w,h)/30,m=u*4;
+ const b=bbox(D)||{x:0,y:0,X:4,Y:3},w=Math.max(b.X-b.x,1),h=Math.max(b.Y-b.y,1),u=Math.max(w,h)/30,m=u*(D.circ?6.5:4);
  return`<svg class="${cls}" viewBox="${b.x-m} ${b.y-m} ${w+2*m} ${h+2*m}" xmlns="http://www.w3.org/2000/svg" font-family="Manrope,sans-serif">${shape(D,u,'#16181d',false)}</svg>`;
 }
 function legend(D){const c={};(D.marks||[]).forEach(m=>c[m.id]=(c[m.id]||0)+1);const X=polyGeo(D).X||{};
@@ -1416,7 +1418,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v30';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v31';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
