@@ -157,9 +157,6 @@ dialog::backdrop{background:#0007}
 }
 body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],body.noest #objPr{display:none!important}
 body:not(.noest) #zAct{display:none!important}
-.rnames{display:flex;gap:6px;overflow-x:auto;margin:-4px 0 12px;padding-bottom:2px;scrollbar-width:none}.rnames::-webkit-scrollbar{display:none}
-.rnames button{flex:0 0 auto;width:auto;min-height:34px;padding:0 12px;font-size:13px;white-space:nowrap;border-radius:99px}
-.rnames button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 #edT{cursor:pointer}
 </style>
 </head>
@@ -185,7 +182,6 @@ body:not(.noest) #zAct{display:none!important}
   </div>
  </div>
  <div id="rooms"></div>
- <datalist id="rnList"><option>Кухня</option><option>Вітальня</option><option>Спальня</option><option>Дитяча</option><option>Ванна</option><option>Санвузол</option><option>Коридор</option><option>Передпокій</option><option>Кабінет</option><option>Гардероб</option><option>Балкон</option><option>Зал</option><option>Кухня-вітальня</option><option>Тамбур</option><option>Комора</option></datalist>
  <button id="addRoom" class="pri" style="width:100%">+ Додати приміщення</button>
  <div class="card" id="zAct" style="margin-top:14px">
   <h2>Замір готовий</h2>
@@ -372,8 +368,6 @@ const PR0=()=>({v:2,rate:42.2,sh:8,disc:0,cat:CAT0.map(([a,n,s,w,p])=>({a,n,s,w,
 migrate();if(!S.pr)S.pr=PR0();if(!S.pr.v){S.pr.v=2;S.pr.cat=PR0().cat}save('7s_set',S);
 let H=load('7s_hist',[]);
 const blank=()=>({id:uid(),client:{name:'',phone:'',addr:'',date:today()},rooms:[newRoom(1)],disc:0,trip:0,note:'',status:'active'});
-const RN=['Кухня','Вітальня','Спальня','Дитяча','Ванна','Санвузол','Коридор','Передпокій','Кабінет','Гардероб','Балкон','Зал'];
-function roomName(base,self){const used=E.rooms.filter(x=>x!==self).map(x=>x.name);if(!used.includes(base))return base;let k=2;while(used.includes(base+' '+k))k++;return base+' '+k}
 function newRoom(i){return{id:uid(),name:'Приміщення '+i,mode:'rect',L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,q:{}}}
 let E=load('7s_draft',null)||blank();
 
@@ -553,8 +547,7 @@ function rRooms(){
  $('#rooms').innerHTML=E.rooms.map((r,i)=>{
   const g=geo(r);
   return `<div class="card room" data-r="${r.id}">
-  <div class="rhead"><input data-k="name" value="${esc(r.name)}" placeholder="Назва: кухня, ванна…" aria-label="Назва приміщення" list="rnList" enterkeyhint="done"><button class="ghost sm" data-del title="Видалити" aria-label="Видалити приміщення">✕</button></div>
-  <div class="rnames">${RN.map(n=>`<button type="button" data-nm="${n}" class="${r.name.replace(/\s+\d+$/,'')===n?'on':''}">${n}</button>`).join('')}</div>
+  <div class="rhead"><input data-k="name" value="${esc(r.name)}" placeholder="Назва: кухня, ванна…" aria-label="Назва приміщення" enterkeyhint="done"><button class="ghost sm" data-del title="Видалити" aria-label="Видалити приміщення">✕</button></div>
   <div class="seg" data-mode><button data-m="rect" class="${r.mode==='rect'?'on':''}">Прямокутник</button><button data-m="draw" class="${r.mode==='draw'?'on':''}">Креслення</button>${r.mode==='man'?'<button data-m="man" class="on">Вручну</button>':''}</div>
   <label style="margin-top:10px">Полотно<select data-k="canv">${S.canv.map(c=>`<option value="${esc(c.id)}" ${c.id===r.canv?'selected':''}>${esc(c.n)}${S.noEst?'':` — ${fmt(c.p)} грн/м²`}</option>`).join('')}</select></label>
   ${r.mode==='draw'
@@ -602,7 +595,6 @@ $('#rooms').addEventListener('change',e=>{if(e.target.dataset.pk&&e.target.tagNa
 $('#rooms').addEventListener('click',async e=>{
  const r=room(e.target);if(!r)return;
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.nm){r.name=roomName(b.dataset.nm,r);rRooms();save('7s_draft',E);return}
  if(b.hasAttribute('data-draw')){openEd(r)}
  else if(b.hasAttribute('data-3d')){open3d(r.D,r,()=>save('7s_draft',E))}
  else if(b.dataset.m){const was=r.mode;r.mode=b.dataset.m;
