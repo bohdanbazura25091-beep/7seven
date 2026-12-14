@@ -396,7 +396,7 @@ const SHP=[['sq','Квадрат','<rect x="7" y="9" width="26" height="22"/>'],
 function shapeTpl(k,d){const R=v=>Math.round(v*1e4)/1e4;
  if(k==='sq')return{pts:[[0,0],[4,0],[4,3],[0,3]],closed:true,marks:[]};
  if(k==='l')return{pts:[[0,0],[4,0],[4,2],[2,2],[2,3],[0,3]],closed:true,marks:[]};
- if(k==='c'){const r=d/2,o=r/Math.SQRT2,h=R(r-o),c=R(r*Math.SQRT2);return{pts:[[R(r-o),R(r-o)],[R(r+o),R(r-o)],[R(r+o),R(r+o)],[R(r-o),R(r+o)]],closed:true,marks:[],arc:{0:h,1:h,2:h,3:h},len:{0:c,1:c,2:c,3:c}}}
+ if(k==='c'){const r=d/2,o=r/Math.SQRT2,h=R(r-o),c=R(r*Math.SQRT2);return{pts:[[R(r-o),R(r-o)],[R(r+o),R(r-o)],[R(r+o),R(r+o)],[R(r-o),R(r+o)]],closed:true,marks:[],arc:{0:h,1:h,2:h,3:h},len:{0:c,1:c,2:c,3:c},circ:d}}
  return{pts:[],closed:false,marks:[]}}
 function newRoom(i){return{id:uid(),name:'Приміщення '+i,mode:'draw',D:{pts:[],closed:false,marks:[]},L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,q:{}}}
 let E=load('7s_draft',null)||blank();
@@ -842,6 +842,10 @@ function shape(D,u,ink,edit){
    s+=`<line x1="${lm.x}" y1="${lm.y}" x2="${ex}" y2="${ey}" stroke="#2563eb" stroke-width="${u*.08}" stroke-dasharray="${u*.3} ${u*.25}"/><text x="${mx}" y="${my}" font-size="${u*.85}" text-anchor="middle" font-weight="800" fill="#2563eb" stroke="#fff" stroke-width="${u*.25}" paint-order="stroke">${cm(t)}</text>`}}
  for(const a of angles(D)){const odd=Math.abs(a.ang-90)>=0.05&&Math.abs(a.ang-270)>=0.05;if(!edit&&!odd)continue;
   s+=`<text x="${a.x+a.bx*u*2}" y="${a.y+a.by*u*2+u*.35}" font-size="${u*.85}" text-anchor="middle" font-weight="${odd?800:600}" fill="${odd?'#e0253a':ink}" fill-opacity="${odd?1:.55}">${angT(a.ang)}</text>`}
+ if(D.circ&&D.closed){let cx=0,cy=0;p.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=p.length;cy/=p.length;const r=D.circ/2,t=`Ø ${MMU?mmS(D.circ*1000):cm(D.circ)}`,w=u*(t.length*.62+1);
+  s+=`<line x1="${cx-r}" y1="${cy}" x2="${cx+r}" y2="${cy}" stroke="${ink}" stroke-width="${u*.12}" stroke-dasharray="${u*.6} ${u*.4}"/><circle cx="${cx}" cy="${cy}" r="${u*.25}" fill="${ink}"/>`
+   +`<g><rect x="${cx-w/2}" y="${cy-u*2.15}" width="${w}" height="${u*1.5}" rx="${u*.4}" fill="${edit?'#16181d':'#fff'}" ${edit?'':'stroke="#16181d" stroke-width="'+u*.06+'"'}/><text x="${cx}" y="${cy-u*1}" font-size="${u*1.05}" text-anchor="middle" font-weight="800" fill="${edit?'#fff':'#16181d'}">${t}</text></g>`;
+  return s}
  p.forEach((q,i)=>{let bx=0,by=-1;const a=angles(D).find(x=>x.i===i);if(a){bx=-a.bx;by=-a.by}
   s+=`<text x="${q[0]+bx*u*1.4}" y="${q[1]+by*u*1.4+u*.35}" font-size="${u*.9}" text-anchor="middle" font-weight="800" fill="#2563eb">${LET(i)}</text>`});
  s+=DL.map(l=>`<g><rect x="${l.x-u*1.7}" y="${l.y-u*.7}" width="${u*3.4}" height="${u*1.4}" rx="${u*.4}" fill="#fff" stroke="${l.bad?'#e0253a':'#2563eb'}" stroke-width="${u*.08}"/><text x="${l.x}" y="${l.y+u*.38}" font-size="${u*.95}" text-anchor="middle" font-weight="800" fill="${l.bad?'#e0253a':'#2563eb'}">${l.t}</text></g>`).join('');
@@ -923,6 +927,7 @@ function edDraw(){
   :ED.mode==='diag'?(!D.closed?'Спочатку замкніть контур стін.':ED.dsel>=0?`Кут ${LET(ED.dsel)} вибрано. Торкніться другого кута діагоналі.`:`Торкніться двох кутів і введіть діагональ. Для точної форми ${need?`потрібно ще ${need} діаг.`:'діагоналей достатньо'}. Синя цифра — змінити, 0 — видалити.`)
   :!D.pts.length?'Торкніться першого кута кімнати. Двома пальцями — масштаб, одним по порожньому — посунути.'
   :!D.closed?'Торкайтеся кутів по черзі. Щоб замкнути — торкніться першої (жовтої) точки.'
+  :D.circ?'Кругла кімната: торкніться кола, щоб змінити діаметр.'
   :(D.pts.some((_,i)=>D.len[i]==null)?'Торкніться кожного червоного «?» і введіть довжину стіни з рулетки, см (без цього не збереже). ':'')+'Цифра на стіні — точна довжина або дуга. Торкніться кута — ввести кут у градусах. Утримайте кут, щоб пересунути.';
 }
 const snap=v=>Math.round(v*10)/10;
@@ -950,7 +955,7 @@ function pend(e){PT.delete(e.pointerId);if(pinch){if(PT.size<2)pinch=null;return
 sv.addEventListener('pointerup',pend);sv.addEventListener('pointercancel',pend);
 sv.addEventListener('wheel',e=>{if(!ED)return;e.preventDefault();zoom(e.deltaY>0?1.15:1/1.15,svgPt(e))},{passive:false});
 function zoom(f,c){const v=ED.vb;c=c||[v.x+v.w/2,v.y+v.h/2];const w=Math.min(60,Math.max(0.6,v.w*f)),k=w/v.w;v.x=c[0]-(c[0]-v.x)*k;v.y=c[1]-(c[1]-v.y)*k;v.w=w;v.h*=k;edDraw()}
-const hitV=(p,u)=>ED.D.pts.findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<u*1.2);
+const hitV=(p,u)=>ED.D.circ?-1:ED.D.pts.findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<u*1.2);
 const r3=v=>Math.round(v*200)/200;
 async function lightDist(){const D=ED.D,m=D.marks[ED.lsel];if(!m)return toast('Спочатку торкніться світильника');const o=outline(D,16);
  const L=ray(o,m.x,m.y,-1,0),Rr=ray(o,m.x,m.y,1,0),T=ray(o,m.x,m.y,0,-1),B=ray(o,m.x,m.y,0,1),c=v=>isFinite(v)?cm(v).replace(/\s/g,''):'';
@@ -1016,6 +1021,9 @@ async function tap(p){
    for(let k=0;k<n;k++)if(D.len[k]==null)D.len[k]=r1(Math.hypot(D.pts[(k+1)%n][0]-D.pts[k][0],D.pts[(k+1)%n][1]-D.pts[k][1])*1e4)/1e4;solve(D)}
   return edDraw();
  }
+ if(D.circ&&D.closed){const f=await form('Кругла кімната',[{k:'d',l:'Діаметр, см (рулеткою через центр)',v:cm(D.circ).replace(/\s/g,'')}]);const d=f&&num(f.d)/100;if(!(d>0))return;
+  push();let cx=0,cy=0;D.pts.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=D.pts.length;cy/=D.pts.length;const t=shapeTpl('c',d),R=v=>Math.round(v*1e4)/1e4;
+  D.pts=t.pts.map(q=>[R(q[0]-d/2+cx),R(q[1]-d/2+cy)]);D.arc=t.arc;D.len=t.len;D.circ=d;return edDraw()}
  const lb=sideLabels(D,u).find(l=>Math.abs(l.x-p[0])<u*(l.t.length*.31+.6)&&Math.abs(l.y-p[1])<u*1);
  if(lb){const i=lb.i,n=D.pts.length,A=D.pts[i],B=D.pts[(i+1)%n],c0=Math.hypot(B[0]-A[0],B[1]-A[1]),h0=D.arc[i]||0,a0=h0?cm(arcInfo([0,0],[c0,0],Math.abs(h0),1,4).len).replace(/\s/g,''):'';
   const fl=[{k:'c',l:D.closed?'Довжина (по прямій між кутами), см':'Довжина стіни, см',v:D.len[i]!=null?cm(c0).replace(/\s/g,''):''}];
@@ -1408,7 +1416,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v29';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v30';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
