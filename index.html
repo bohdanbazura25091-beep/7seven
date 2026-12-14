@@ -165,6 +165,9 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
 @media print{.doc .shr{break-inside:avoid}}
 #upd{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#16181d;color:#fff;border:1px solid #fff3;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 8px 24px #0006;font-weight:700}
 #upd.hide{display:none}
+.shp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.shp button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;min-height:84px;font-size:13px;font-weight:700}
+.shp svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -389,7 +392,13 @@ const PR0=()=>({v:2,rate:42.2,sh:8,disc:0,cat:CAT0.map(([a,n,s,w,p])=>({a,n,s,w,
 migrate();if(!S.pr)S.pr=PR0();if(!S.pr.v){S.pr.v=2;S.pr.cat=PR0().cat}save('7s_set',S);
 let H=load('7s_hist',[]);
 const blank=()=>({id:uid(),client:{name:'',phone:'',addr:'',date:today()},rooms:[newRoom(1)],disc:0,trip:0,note:'',status:'active'});
-function newRoom(i){return{id:uid(),name:'Приміщення '+i,mode:'rect',L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,q:{}}}
+const SHP=[['sq','Квадрат','<rect x="7" y="9" width="26" height="22"/>'],['l','Г-подібна','<path d="M7 7h26v14H19v12H7z"/>'],['c','Коло','<circle cx="20" cy="20" r="13"/>'],['d','Креслити','<path d="M8 32 30 10l3 3-22 22H8z"/>']];
+function shapeTpl(k,d){const R=v=>Math.round(v*1e4)/1e4;
+ if(k==='sq')return{pts:[[0,0],[4,0],[4,3],[0,3]],closed:true,marks:[]};
+ if(k==='l')return{pts:[[0,0],[4,0],[4,2],[2,2],[2,3],[0,3]],closed:true,marks:[]};
+ if(k==='c'){const r=d/2,o=r/Math.SQRT2,h=R(r-o),c=R(r*Math.SQRT2);return{pts:[[R(r-o),R(r-o)],[R(r+o),R(r-o)],[R(r+o),R(r+o)],[R(r-o),R(r+o)]],closed:true,marks:[],arc:{0:h,1:h,2:h,3:h},len:{0:c,1:c,2:c,3:c}}}
+ return{pts:[],closed:false,marks:[]}}
+function newRoom(i){return{id:uid(),name:'Приміщення '+i,mode:'draw',D:{pts:[],closed:false,marks:[]},L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,q:{}}}
 let E=load('7s_draft',null)||blank();
 
 /* ---------- calc ---------- */
@@ -418,7 +427,7 @@ function polyGeo(D){
  let E=0,F=0;
  for(let i=0;i<n;i++){const o=p[(i+n-1)%n],c=p[i],q=p[(i+1)%n],l1=Math.hypot(c[0]-o[0],c[1]-o[1]),l2=Math.hypot(q[0]-c[0],q[1]-c[1]);
   if(!l1||!l2)continue;const cr=((c[0]-o[0])*(q[1]-c[1])-(c[1]-o[1])*(q[0]-c[0]))/(l1*l2);
-  if(Math.abs(cr)<0.03)continue;if(Math.sign(cr)===sg)E++;else F++}
+  if(Math.abs(cr)<0.03||smoothV(D,i))continue;if(Math.sign(cr)===sg)E++;else F++}
  return{A:Math.abs(sgnArea(outline(D,64)))/2,P:per,Pd:per-Ps,X,C:E+F,E,F,J,K}
 }
 function geo(r){
@@ -569,10 +578,11 @@ function rRooms(){
   const g=geo(r);
   return `<div class="card room" data-r="${r.id}">
   <div class="rhead"><input data-k="name" value="${esc(r.name)}" placeholder="Назва: кухня, ванна…" aria-label="Назва приміщення" enterkeyhint="done"><button class="ghost sm" data-del title="Видалити" aria-label="Видалити приміщення">✕</button></div>
-  <div class="seg" data-mode><button data-m="rect" class="${r.mode==='rect'?'on':''}">Прямокутник</button><button data-m="draw" class="${r.mode==='draw'?'on':''}">Креслення</button>${r.mode==='man'?'<button data-m="man" class="on">Вручну</button>':''}</div>
+  ${r.mode!=='draw'?`<div class="seg" data-mode><button data-m="rect" class="${r.mode==='rect'?'on':''}">Прямокутник</button><button data-m="draw">Креслення</button>${r.mode==='man'?'<button data-m="man" class="on">Вручну</button>':''}</div>`:''}
   <label style="margin-top:10px">Полотно<select data-k="canv">${S.canv.map(c=>`<option value="${esc(c.id)}" ${c.id===r.canv?'selected':''}>${esc(c.n)}${S.noEst?'':` — ${fmt(c.p)} грн/м²`}</option>`).join('')}</select></label>
   ${r.mode==='draw'
-   ?`${r.D&&r.D.pts.length?planSVG(r.D,'mini'):''}<div class="row" style="margin-top:10px;flex-wrap:nowrap"><button class="pri" data-draw style="flex:1">${r.D&&r.D.pts.length?'Редагувати креслення':'Накреслити приміщення'}</button>${r.D&&r.D.closed?'<button data-3d>3D</button>':''}</div>`
+   ?(r.D&&r.D.pts.length?`${planSVG(r.D,'mini')}<div class="row" style="margin-top:10px;flex-wrap:nowrap"><button class="pri" data-draw style="flex:1">Редагувати креслення</button>${r.D.closed?'<button data-3d>3D</button>':''}</div>`
+     :`<div style="margin-top:12px;font-weight:700">Креслення — оберіть форму</div><div class="shp">${SHP.map(([k,n,ic])=>`<button data-shp="${k}"><svg viewBox="0 0 40 40">${ic}</svg>${n}</button>`).join('')}</div>`)
    :r.mode==='rect'
    ?`<div class="g2" style="margin-top:10px"><label>Довжина, м<input data-k="L" inputmode="decimal" value="${esc(r.L)}" placeholder="0,0"></label><label>Ширина, м<input data-k="W" inputmode="decimal" value="${esc(r.W)}" placeholder="0,0"></label></div>`
    :`<div class="g3" style="margin-top:10px"><label>Площа, м²<input data-k="A" inputmode="decimal" value="${esc(r.A)}"></label><label>Периметр, м<input data-k="P" inputmode="decimal" value="${esc(r.P)}"></label><label>Кутів<input data-k="C" inputmode="numeric" value="${esc(r.C)}"></label></div><label style="margin-top:10px">з них зовнішніх кутів<input data-k="F" inputmode="numeric" value="${esc(r.F||'')}" placeholder="0"></label>`}
@@ -616,6 +626,9 @@ $('#rooms').addEventListener('change',e=>{if(e.target.dataset.pk&&e.target.tagNa
 $('#rooms').addEventListener('click',async e=>{
  const r=room(e.target);if(!r)return;
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.shp){const k=b.dataset.shp;let d=0;
+   if(k==='c'){const f=await form('Кругла кімната',[{k:'d',l:'Діаметр, см (рулеткою через центр)',v:''}]);d=f&&num(f.d)/100;if(!(d>0))return}
+   openEd(r,shapeTpl(k,d));return}
  if(b.hasAttribute('data-draw')){openEd(r)}
  else if(b.hasAttribute('data-3d')){open3d(r.D,r,()=>save('7s_draft',E))}
  else if(b.dataset.m){const was=r.mode;r.mode=b.dataset.m;
@@ -781,13 +794,20 @@ function sideLabels(D,u){
   L.push({i,x:mx+nx*off,y:my+ny*off,t:(MMU?mmS(sl*1000):cm(sl))+(h&&D.closed?' ⌒':''),m:!!(D.len&&D.len[i]!=null)})}
  return L;
 }
+/* кут між двома дугами, що плавно переходять одна в одну (коло, овал) — не кут */
+function smoothV(D,i){const p=D.pts,n=p.length,a=D.arc||{},hp=a[(i+n-1)%n],hn=a[i];if(!hp||!hn)return false;
+ const o=p[(i+n-1)%n],c=p[i],q=p[(i+1)%n],l1=Math.hypot(c[0]-o[0],c[1]-o[1]),l2=Math.hypot(q[0]-c[0],q[1]-c[1]);if(!l1||!l2)return false;
+ const sg=Math.sign(sgnArea(p))||1,cr=((c[0]-o[0])*(q[1]-c[1])-(c[1]-o[1])*(q[0]-c[0]))/(l1*l2),dt=((o[0]-c[0])*(q[0]-c[0])+(o[1]-c[1])*(q[1]-c[1]))/(l1*l2);
+ let ang=Math.acos(Math.max(-1,Math.min(1,dt)))*180/Math.PI;if(Math.sign(cr)!==sg)ang=360-ang;
+ const dv=(h,l)=>Math.sign(h)*2*Math.atan(2*Math.abs(h)/l)*180/Math.PI;
+ return Math.abs(ang+dv(hp,l1)+dv(hn,l2)-180)<4}
 function angles(D){
  const p=D.pts,n=p.length;if(!D.closed||n<3)return[];const sg=Math.sign(sgnArea(p))||1,R=[];
  for(let i=0;i<n;i++){const o=p[(i+n-1)%n],c=p[i],q=p[(i+1)%n],v1=[o[0]-c[0],o[1]-c[1]],v2=[q[0]-c[0],q[1]-c[1]],l1=Math.hypot(...v1),l2=Math.hypot(...v2);if(!l1||!l2)continue;
   const u1=[v1[0]/l1,v1[1]/l1],u2=[v2[0]/l2,v2[1]/l2];let ang=Math.acos(Math.max(-1,Math.min(1,u1[0]*u2[0]+u1[1]*u2[1])))*180/Math.PI;
   const cr=(c[0]-o[0])*(q[1]-c[1])-(c[1]-o[1])*(q[0]-c[0]),convex=Math.sign(cr)===sg;if(!convex)ang=360-ang;
   let bx=u1[0]+u2[0],by=u1[1]+u2[1],bl=Math.hypot(bx,by);if(bl<1e-6){bx=-u1[1]*sg;by=u1[0]*sg;bl=1}bx/=bl;by/=bl;if(!convex){bx=-bx;by=-by}
-  R.push({i,ang,bx,by,x:c[0],y:c[1]})}
+  if(!smoothV(D,i))R.push({i,ang,bx,by,x:c[0],y:c[1]})}
  return R;
 }
 const angT=a=>Math.abs(a-90)<0.05?'90°':Math.abs(a-270)<0.05?'270°':(Math.round(a*10)/10).toLocaleString('uk-UA')+'°';
@@ -860,9 +880,9 @@ function solve(D){
 }
 
 let ED=null;const sv=$('#sv');
-function openEd(r){
+function openEd(r,tpl){
  const pl=pal();
- ED={r,D:JSON.parse(JSON.stringify(r.D||{pts:[],closed:false,marks:[]})),hist:[],mode:'wall',ortho:true,sel:(pl[0]||{}).id,psel:(wallIt()[0]||{}).id||'',lid:(lineIt()[0]||{}).id,lstart:null,lsel:-1,vb:null,dirty:false,dsel:-1};
+ ED={r,D:JSON.parse(JSON.stringify(tpl||r.D||{pts:[],closed:false,marks:[]})),hist:[],mode:'wall',ortho:true,sel:(pl[0]||{}).id,psel:(wallIt()[0]||{}).id||'',lid:(lineIt()[0]||{}).id,lstart:null,lsel:-1,vb:null,dirty:false,dsel:-1};
  const D=ED.D;D.marks=D.marks||[];D.diag=D.diag||[];D.arc=D.arc||{};D.len=D.len||{};D.prof=D.prof||{};D.lines=D.lines||[];
  $('#edT').textContent=r.name;$('#ed').classList.remove('hide');document.body.style.overflow='hidden';
  $$('#edM button').forEach(b=>b.classList.toggle('on',b.dataset.m==='wall'));edBars();
@@ -1388,7 +1408,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v28';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v29';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
