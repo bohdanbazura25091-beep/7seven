@@ -337,6 +337,7 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
   <div class="row">
    <button id="edO" class="sm on2" title="Тільки прямі кути">∟ 90°</button>
    <button id="edZo" class="sm" aria-label="Зменшити">−</button><button id="edZi" class="sm" aria-label="Збільшити">+</button>
+   <button id="edL" class="sm" title="Зафіксувати довжини стін і тягати кути">🔒 Довжини</button>
    <button id="edR" class="sm" title="Повернути креслення на 90°">⟳ Повернути</button>
    <button id="edC" class="sm ghost">Очистити</button>
   </div>
@@ -899,7 +900,7 @@ function openEd(r,tpl){
  ED={r,D:JSON.parse(JSON.stringify(tpl||r.D||{pts:[],closed:false,marks:[]})),hist:[],mode:'wall',ortho:true,sel:(pl[0]||{}).id,psel:(wallIt()[0]||{}).id||'',lid:(lineIt()[0]||{}).id,lstart:null,lsel:-1,vb:null,dirty:false,dsel:-1};
  const D=ED.D;D.marks=D.marks||[];D.diag=D.diag||[];D.arc=D.arc||{};D.len=D.len||{};D.prof=D.prof||{};D.lines=D.lines||[];
  $('#edT').textContent=r.name;$('#ed').classList.remove('hide');document.body.style.overflow='hidden';
- $$('#edM button').forEach(b=>b.classList.toggle('on',b.dataset.m==='wall'));edBars();
+ $$('#edM button').forEach(b=>b.classList.toggle('on',b.dataset.m==='wall'));$('#edL').classList.remove('on2');edBars();
  fit();edDraw();
 }
 function edBars(){const m=ED.mode,P=$('#edP'),A=$('#edA');
@@ -938,7 +939,7 @@ function edDraw(){
   :!D.pts.length?'Торкніться першого кута кімнати. Двома пальцями — масштаб, одним по порожньому — посунути.'
   :!D.closed?'Торкайтеся кутів по черзі. Щоб замкнути — торкніться першої (жовтої) точки.'
   :D.circ?'Кругла кімната: торкніться кола, щоб змінити діаметр.'
-  :(D.pts.some((_,i)=>D.len[i]==null)?'Торкніться кожного червоного «?» і введіть довжину стіни з рулетки, см (без цього не збереже). ':'')+'Цифра на стіні — точна довжина або дуга. Торкніться кута — ввести кут у градусах. Утримайте кут і тягніть — змінюються кути, довжини стін лишаються.';
+  :(D.pts.some((_,i)=>D.len[i]==null)?'Торкніться кожного червоного «?» і введіть довжину стіни з рулетки, см (без цього не збереже). ':'')+'Цифра на стіні — точна довжина або дуга. Торкніться кута — ввести кут у градусах. '+(ED.lock?'🔒 Довжини зафіксовано: тягніть будь-який кут — змінюються лише кути.':'Утримайте кут, щоб пересунути. Кнопка «🔒 Довжини» — тягати кути без зміни довжин.');
 }
 const snap=v=>Math.round(v*10)/10;
 function svgPt(e){const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(sv.getScreenCTM().inverse());return[q.x,q.y]}
@@ -950,8 +951,8 @@ sv.addEventListener('pointerdown',e=>{if(!ED)return;sv.setPointerCapture(e.point
  const p=svgPt(e),u=U();let hv=-1;
  if(ED.mode==='wall'&&!ED.D.circ)ED.D.pts.forEach((q,i)=>{if(Math.hypot(q[0]-p[0],q[1]-p[1])<u*1.2)hv=i});
  pd={sx:e.clientX,sy:e.clientY,p,hv,moved:false,hold:false,vb0:{...ED.vb},pushed:false};
- if(hv>=0&&ED.D.closed&&ED.D.pts.length>=4){const P=ED.D.pts,n=P.length;pd.P0=P.map(q=>q.slice());pd.L=P.map((q,k)=>ED.D.len&&ED.D.len[k]!=null?ED.D.len[k]:Math.hypot(P[(k+1)%n][0]-q[0],P[(k+1)%n][1]-q[1]));const a=(hv+Math.floor(n/2))%n;pd.fix=[a,(a+1)%n]}
- if(hv>=0)pd.t=setTimeout(()=>{if(pd&&!pd.moved){pd.hold=true;try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}}},320);
+ if(hv>=0&&ED.lock&&ED.D.closed&&ED.D.pts.length>=4){pd.lk=true;const P=ED.D.pts,n=P.length;pd.P0=P.map(q=>q.slice());pd.L=P.map((q,k)=>ED.D.len&&ED.D.len[k]!=null?ED.D.len[k]:Math.hypot(P[(k+1)%n][0]-q[0],P[(k+1)%n][1]-q[1]));const a=(hv+Math.floor(n/2))%n;pd.fix=[a,(a+1)%n]}
+ if(hv>=0&&!pd.lk)pd.t=setTimeout(()=>{if(pd&&!pd.moved){pd.hold=true;try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}}},320);
 });
 sv.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.pointerId,[e.clientX,e.clientY]);
  if(pinch&&PT.size>=2){const[a,b]=[...PT.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],r=sv.getBoundingClientRect(),v0=pinch.vb0;
@@ -960,7 +961,7 @@ sv.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.po
  if(!pd)return;
  if(Math.hypot(e.clientX-pd.sx,e.clientY-pd.sy)>8&&!pd.moved){pd.moved=true;if(pd.t)clearTimeout(pd.t)}
  if(!pd.moved&&!pd.hold)return;
- if(pd.hold){if(!pd.pushed){push();pd.pushed=true}const p=svgPt(e);if(pd.P0)flexTo(ED.D,pd,p);else ED.D.pts[pd.hv]=[Math.round(p[0]*100)/100,Math.round(p[1]*100)/100];edDraw()}
+ if(pd.hold||(pd.lk&&pd.moved)){if(!pd.pushed){push();pd.pushed=true;if(!pd.lk&&ED.D.closed&&ED.D.len){const n=ED.D.pts.length;delete ED.D.len[pd.hv];delete ED.D.len[(pd.hv+n-1)%n]}}const p=svgPt(e);if(pd.P0)flexTo(ED.D,pd,p);else ED.D.pts[pd.hv]=[Math.round(p[0]*100)/100,Math.round(p[1]*100)/100];edDraw()}
  else{const k=pd.vb0.w/sv.clientWidth;ED.vb.x=pd.vb0.x-(e.clientX-pd.sx)*k;ED.vb.y=pd.vb0.y-(e.clientY-pd.sy)*k;edDraw()}});
 /* Тягнемо кут: довжини стін не змінюються, змінюються лише кути. Стіна навпроти лишається на місці. */
 function flexTo(D,pd,tg){const P=D.pts,n=P.length,x=P.flat(),N=2*n,i0=pd.hv,F=pd.fix,P0=pd.P0;
@@ -1200,6 +1201,7 @@ function draw3d(){
  v3c.addEventListener('wheel',e=>{if(!V)return;e.preventDefault();V.zoom=Math.min(3,Math.max(0.4,V.zoom*(e.deltaY>0?1/1.1:1.1)));draw3d()},{passive:false})}
 $('#edU').onclick=()=>{const h=ED.hist.pop();if(h){ED.D=JSON.parse(h);ED.dsel=-1;ED.lsel=-1;ED.lstart=null;edDraw()}};
 $('#edZi').onclick=()=>zoom(1/1.25);$('#edZo').onclick=()=>zoom(1.25);
+$('#edL').onclick=()=>{ED.lock=!ED.lock;$('#edL').classList.toggle('on2',ED.lock);edDraw();toast(ED.lock?'Довжини зафіксовано: тягніть будь-який кут':'Довжини не зафіксовані')};
 $('#edR').onclick=()=>{const D=ED.D;if(!D.pts.length)return;push();
  let cx=0,cy=0;D.pts.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=D.pts.length;cy/=D.pts.length;const R=v=>Math.round(v*1e4)/1e4,rt=(x,y)=>[R(cx-(y-cy)),R(cy+(x-cx))];
  D.pts=D.pts.map(q=>rt(q[0],q[1]));(D.marks||[]).forEach(m=>{[m.x,m.y]=rt(m.x,m.y)});(D.lines||[]).forEach(l=>{l.a=rt(...l.a);l.b=rt(...l.b)});edDraw()};
