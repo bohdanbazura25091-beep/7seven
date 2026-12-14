@@ -469,7 +469,8 @@ function nisPts(D,c){const p=D.pts,n=p.length,A=p[c.i],B=p[(c.i+1)%n];if(!A||!B|
  const l=Math.hypot(B[0]-A[0],B[1]-A[1])||1e-9,ux=(B[0]-A[0])/l,uy=(B[1]-A[1])/l,sg=Math.sign(sgnArea(p))||1,nx=-uy*sg,ny=ux*sg,o=Math.min(c.o||0,l),L=Math.min(c.L||l-o,l-o);
  const a=[A[0]+ux*o,A[1]+uy*o],b=[A[0]+ux*(o+L),A[1]+uy*(o+L)];return[a,b,[b[0]+nx*c.d,b[1]+ny*c.d],[a[0]+nx*c.d,a[1]+ny*c.d]]}
 const nisL=q=>Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]);
-function needDiag(D){if(!D||!D.closed||D.circ)return 0;const k=D.pts.length-3-(D.diag||[]).length;if(k<=0)return 0;
+function oddAng(D){return angles(D).some(a=>!smoothV(D,a.i)&&[90,180,270].every(v=>Math.abs(a.ang-v)>0.5))}
+function needDiag(D){if(!D||!D.closed||D.circ||D.pts.length<=4)return 0;const k=D.pts.length-3-(D.diag||[]).length;if(k<=0)return 0;
  return angles(D).some(a=>!smoothV(D,a.i)&&[90,180,270].every(v=>Math.abs(a.ang-v)>0.5))?k:0}
 function polyGeo(D){
  const p=D&&D.pts||[],n=p.length;if(!D||!D.closed||n<3)return{A:0,P:0,C:0,E:0,F:0,J:0,K:0};
@@ -1030,7 +1031,7 @@ function edDraw(){
  $('#edI').innerHTML=`<span class="chip">клітинка ${st<0.5?'10':'50'} см</span>${(()=>{const n=D.pts.length,sg=D.closed?n:Math.max(0,n-1);let m=0;for(let i=0;i<sg;i++)if(D.len[i]==null)m++;
    const er=lenErr(D);
    return (er?`<span class="chip" style="background:#e0253a;color:#fff">Розміри не сходяться на ${cm(er.e)} см</span>`:'')+(!D.closed||m?`<span class="chip">S і P — коли будуть усі розміри${m?` (ще ${m} ст.)`:''}</span>`:`<span class="chip">S ${fmt(gg.A)} м²</span><span class="chip">P ${fmt(gg.P)} м</span>`)})()}<span class="chip">кутів ${gg.C}${gg.F?` (${gg.E} внутр. · ${gg.F} зовн.)`:''}</span>`+
-  (D.diag.length?`<span class="chip" style="color:#2563eb">діагоналей ${D.diag.length}</span>`:'')+(needDiag(D)?`<span class="chip warn">Складна форма — бажано зміряти ще ${needDiag(D)} діаг.</span>`:'')+
+  (D.diag.length?`<span class="chip" style="color:#2563eb">діагоналей ${D.diag.length}</span>`:'')+(needDiag(D)?`<span class="chip warn">Складна форма — бажано зміряти ще ${needDiag(D)} діаг.</span>`:D.closed&&!D.circ&&D.pts.length===4&&!D.diag.length&&oddAng(D)?`<span class="chip">Кути не 90° — діагональ уточнить форму</span>`:'')+
   pal().map((it,i)=>c[it.id]?`<span class="chip" style="color:${COL[i%COL.length]}">${esc(it.n)}: ${c[it.id]}</span>`:'').join('')+
   Object.entries(gg.X||{}).map(([id,v])=>{const it=S.items.find(x=>x.id===id);return it?`<span class="chip" style="color:${wCol(id)||lCol(id)}">${esc(it.n)}: ${fmt(v)} м</span>`:''}).join('');
  $('#edH').textContent=(ED.mode!=='wall'&&!D.closed)?'Спочатку замкніть контур стін.'
