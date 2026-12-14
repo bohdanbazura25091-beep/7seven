@@ -163,6 +163,10 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
 .sw{position:relative;width:52px;height:32px;flex:0 0 auto;cursor:pointer}.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.sw span{position:absolute;inset:0;border-radius:99px;background:#9aa0aa;transition:.2s;pointer-events:none}.sw span::after{content:'';position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px #0004}.sw input:checked+span{background:var(--acc)}.sw input:checked+span::after{transform:translateX(20px)}
 .doc .shr{border-top:2px solid #16181d;margin-top:18px;padding-top:10px}.doc .shr:first-of-type{margin-top:6px}
 .doc .pon{display:none}
+.capw{position:fixed;left:-10000px;top:0;width:794px;margin:0;padding:0!important;border:0!important;border-radius:0!important;max-width:none}
+.capw .shpg{width:794px;height:1123px;padding:45px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;background:#fff}
+.capw .shpg>*{flex:none}.capw .shr{flex:1 1 auto!important;min-height:0;display:flex;flex-direction:column}.capw .shr>*{flex:none}.capw .shr svg.plan{flex:1 1 0;min-height:110px;max-height:none;height:auto}
+.capw .shpg+.shpg .pon{display:block;margin-bottom:6px}.capw .shpg+.shpg .shr{border-top:0;margin-top:0}
 .doc .shr h4{font-size:18px;margin:0 0 6px}.doc .shg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 14px;font-size:14px;margin:6px 0}.doc .shg span{color:#666}
 .doc svg.plan{width:100%;max-height:420px;display:block}
 @media print{.doc .shpg{height:240mm;overflow:hidden;display:flex;flex-direction:column;break-inside:avoid;page-break-inside:avoid}.doc .shpg>*{flex:none}.doc .shpg+.shpg{break-before:page;page-break-before:always}.doc .shr{flex:1 1 auto!important;min-height:0;display:flex;flex-direction:column}.doc .shr>*{flex:none}.doc .shr svg.plan{flex:1 1 0;min-height:30mm;max-height:none;height:auto}.doc .pon{display:none}.doc .shpg+.shpg .pon{display:block;margin-bottom:6px}.doc .shpg+.shpg .shr{border-top:0;margin-top:0}.doc .shr table{font-size:12px;margin:4px 0 8px}.doc .shr td{padding:3px 4px}#sheet .sign,#sheet .shg:last-of-type{break-inside:avoid}}
@@ -207,8 +211,8 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
   <div class="row" style="margin-top:12px"><button id="newEst" class="ghost sm">Новий об'єкт</button></div>
  </div>
  <div class="card" style="margin-top:14px">
-  <button id="zSave" class="pri" style="width:100%">💾 Зберегти об'єкт і PDF</button>
-  <p class="mut" style="margin:8px 0 0;font-size:13px">Збереже об'єкт в «Історію» і відкриє лист заміру як PDF — щоб надіслати клієнту чи в цех.</p>
+  <button id="zShare" class="pri" style="width:100%">📤 Поділитися (PDF)</button>
+  <p class="mut" style="margin:8px 0 0;font-size:13px">Збереже об'єкт в «Історію», зробить PDF листа заміру й відкриє «Поділитися» — Viber, Telegram, пошта.</p>
   <button data-go="bSend" style="width:100%;margin-top:10px">Передати у виробництво</button>
  </div>
 </section>
@@ -216,7 +220,8 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
 <!-- ЛИСТ ЗАМІРУ -->
 <section id="v-sheet" class="hide">
  <div class="acts">
-  <button id="shPrint" class="pri">PDF / Друк</button>
+  <button data-go="zShare" class="pri">📤 Поділитися (PDF)</button>
+  <button id="shPrint">PDF / Друк</button>
   <button data-go="bSend" class="pri">Передати у виробництво</button>
   <button data-go="bSave">Зберегти в історію</button>
   <button data-go="bGlcOut">Файл для Аркулятора (.glc)</button>
@@ -803,7 +808,36 @@ function rPr(){$('#sPRate').value=S.pr.rate??'';$('#sPSh').value=S.pr.sh??'';$('
 const saveS=()=>{save('7s_set',S);$('#hName').textContent=S.name||'7Seven'};
 function estUI(){$('#sEst').checked=!S.noEst;document.body.classList.toggle('noest',!!S.noEst)}
 $('#sEst').onchange=e=>{S.noEst=!e.target.checked;estUI();saveS();rRooms();toast(S.noEst?'Кошторис вимкнено — режим замірника':'Кошторис увімкнено')};
-$('#zSave').onclick=()=>{if(!E.rooms.some(r=>roomPts(r)))return toast('Немає приміщень з розмірами або кресленням');$('#bSave').click();show('sheet');setTimeout(()=>$('#shPrint').click(),400)};
+/* ---------- PDF і «Поділитися» ---------- */
+let H2C=null;
+function h2c(){return H2C||(H2C=new Promise((res,rej)=>{const s=document.createElement('script');s.src='html2canvas.min.js';s.onload=()=>res(window.html2canvas);s.onerror=()=>{H2C=null;rej(new Error('lib'))};document.head.append(s)}))}
+function pdfJpegs(pgs){const enc=new TextEncoder(),parts=[],offs=[];let len=0;const add=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+ const W=595.28,Hh=841.89,n=pgs.length,obj=(i,f)=>{offs[i]=len;add(i+' 0 obj\n');f();add('\nendobj\n')};add('%PDF-1.4\n');
+ obj(1,()=>add('<< /Type /Catalog /Pages 2 0 R >>'));
+ obj(2,()=>add(`<< /Type /Pages /Count ${n} /Kids [${pgs.map((_,k)=>(3+3*k)+' 0 R').join(' ')}] >>`));
+ pgs.forEach((g,k)=>{const P=3+3*k,c=`q ${W} 0 0 ${Hh} 0 0 cm /Im0 Do Q`;
+  obj(P,()=>add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${Hh}] /Resources << /XObject << /Im0 ${P+2} 0 R >> >> /Contents ${P+1} 0 R >>`));
+  obj(P+1,()=>add(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`));
+  obj(P+2,()=>{add(`<< /Type /XObject /Subtype /Image /Width ${g.w} /Height ${g.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${g.data.length} >>\nstream\n`);add(g.data);add('\nendstream')})});
+ const N=2+3*n,x=len;add(`xref\n0 ${N+1}\n0000000000 65535 f \n`+Array.from({length:N},(_,i)=>String(offs[i+1]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${N+1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+ return new Blob(parts,{type:'application/pdf'})}
+async function makePDF(){rSheet();const w=document.createElement('div');w.className='doc capw';w.innerHTML=$('#sheet').innerHTML;document.body.append(w);
+ try{await Promise.all([...w.querySelectorAll('img[data-ph]')].map(async im=>{const v=await phGet(im.dataset.ph);if(v)im.src=v;else im.remove()}));
+  await Promise.all([...w.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
+  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  const H=await h2c(),pgs=[];
+  for(const el of w.querySelectorAll('.shpg')){const cv=await H(el,{scale:2,backgroundColor:'#ffffff',logging:false});
+   const b=atob(cv.toDataURL('image/jpeg',.86).split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);pgs.push({data:a,w:cv.width,h:cv.height})}
+  return pdfJpegs(pgs)}finally{w.remove()}}
+let shBusy=false;
+$('#zShare').onclick=async()=>{if(shBusy)return;if(!E.rooms.some(r=>roomPts(r)))return toast('Немає приміщень з розмірами або кресленням');
+ shBusy=true;$('#bSave').click();toast('Готую PDF…');let blob;
+ try{blob=await makePDF()}catch(e){shBusy=false;return toast('Не вдалося зробити PDF. Спробуйте «PDF / Друк» на листі заміру')}
+ shBusy=false;const c=E.client,nm=`Замір ${c.name||''} ${dUA(c.date)}`.replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim()+'.pdf',f=new File([blob],nm,{type:'application/pdf'});
+ const can=!!(navigator.canShare&&navigator.canShare({files:[f]}));
+ const go=()=>navigator.share({files:[f],title:nm}).then(()=>1,e=>e.name==='AbortError'?1:e.name==='NotAllowedError'?-1:0);
+ if(can){let r=await go();if(r===-1&&await ask(`PDF готовий: «${nm}». Надіслати?`))r=await go();if(r)return}
+ const a=document.createElement('a');const dn=`7seven-zamir-${c.date||new Date().toISOString().slice(0,10)}.pdf`;a.href=URL.createObjectURL(blob);a.download=dn;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);toast('PDF збережено: '+dn)};
 $$('[data-go]').forEach(b=>b.onclick=()=>$('#'+b.dataset.go).click());
 [['sPRate','rate'],['sPSh','sh'],['sPDisc','disc']].forEach(([i,k])=>$('#'+i).oninput=e=>{S.pr[k]=num(e.target.value);saveS()});
 for(const[sel,arr]of[['#pWk','wk'],['#pCat','cat']]){
