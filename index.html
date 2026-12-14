@@ -152,6 +152,8 @@ dialog::backdrop{background:#0007}
  .doc{border:0;padding:0;border-radius:0}
  .doc tr{break-inside:avoid}
 }
+body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],body.noest #objPr{display:none!important}
+body:not(.noest) #zAct{display:none!important}
 </style>
 </head>
 <body>
@@ -177,9 +179,13 @@ dialog::backdrop{background:#0007}
  </div>
  <div id="rooms"></div>
  <button id="addRoom" class="pri" style="width:100%">+ Додати приміщення</button>
+ <div class="card" id="zAct" style="margin-top:14px">
+  <h2>Замір готовий</h2>
+  <div class="row" style="flex-wrap:wrap;gap:8px"><button class="pri" data-go="bSend">Передати у виробництво</button><button data-go="bSave">Зберегти в історію</button><button data-go="bGlcOut">Файл для Аркулятора (.glc)</button></div>
+ </div>
  <div class="card" style="margin-top:14px">
   <h2>На весь об'єкт</h2>
-  <div class="g2">
+  <div class="g2" id="objPr">
    <label>Знижка, %<input id="disc" type="number" inputmode="decimal" min="0" max="100" step="1" value="0"></label>
    <label>Виїзд / доставка, грн<input id="trip" type="number" inputmode="decimal" min="0" step="50" value="0"></label>
   </div>
@@ -233,6 +239,11 @@ dialog::backdrop{background:#0007}
 
 <!-- НАЛАШТУВАННЯ -->
 <section id="v-set" class="hide">
+ <div class="card">
+  <h2>Режим роботи</h2>
+  <label class="chk" style="min-height:44px"><input type="checkbox" id="sEst"> Кошторис (ціни й розрахунок для клієнта)</label>
+  <p class="mut" style="margin:6px 0 0">Вимкніть, якщо ви лише замірник: тоді ховаються вкладка «Кошторис» і всі ціни, а кнопки «Зберегти» й «Передати у виробництво» з'являються внизу вкладки «Замір».</p>
+ </div>
  <div class="card">
   <h2>Фірма</h2>
   <div class="g2">
@@ -534,7 +545,7 @@ function rRooms(){
   return `<div class="card room" data-r="${r.id}">
   <div class="rhead"><input data-k="name" value="${esc(r.name)}" aria-label="Назва приміщення"><button class="ghost sm" data-del title="Видалити" aria-label="Видалити приміщення">✕</button></div>
   <div class="seg" data-mode><button data-m="rect" class="${r.mode==='rect'?'on':''}">Прямокутник</button><button data-m="draw" class="${r.mode==='draw'?'on':''}">Креслення</button>${r.mode==='man'?'<button data-m="man" class="on">Вручну</button>':''}</div>
-  <label style="margin-top:10px">Полотно<select data-k="canv">${S.canv.map(c=>`<option value="${esc(c.id)}" ${c.id===r.canv?'selected':''}>${esc(c.n)} — ${fmt(c.p)} грн/м²</option>`).join('')}</select></label>
+  <label style="margin-top:10px">Полотно<select data-k="canv">${S.canv.map(c=>`<option value="${esc(c.id)}" ${c.id===r.canv?'selected':''}>${esc(c.n)}${S.noEst?'':` — ${fmt(c.p)} грн/м²`}</option>`).join('')}</select></label>
   ${r.mode==='draw'
    ?`${r.D&&r.D.pts.length?planSVG(r.D,'mini'):''}<div class="row" style="margin-top:10px;flex-wrap:nowrap"><button class="pri" data-draw style="flex:1">${r.D&&r.D.pts.length?'Редагувати креслення':'Накреслити приміщення'}</button>${r.D&&r.D.closed?'<button data-3d>3D</button>':''}</div>`
    :r.mode==='rect'
@@ -542,7 +553,7 @@ function rRooms(){
    :`<div class="g3" style="margin-top:10px"><label>Площа, м²<input data-k="A" inputmode="decimal" value="${esc(r.A)}"></label><label>Периметр, м<input data-k="P" inputmode="decimal" value="${esc(r.P)}"></label><label>Кутів<input data-k="C" inputmode="numeric" value="${esc(r.C)}"></label></div><label style="margin-top:10px">з них зовнішніх кутів<input data-k="F" inputmode="numeric" value="${esc(r.F||'')}" placeholder="0"></label>`}
   <div class="chips" data-chips></div>
   <details class="items" ${i===E.rooms.length-1?'open':''}><summary>Освітлення, профілі, роботи</summary>
-   ${S.items.map(it=>`<div class="it" data-it="${esc(it.id)}"><div class="nm">${esc(it.n)}<small>${fmt(it.p)} грн / ${esc(it.u)}${it.f?' · авто':''}</small></div>
+   ${S.items.map(it=>`<div class="it" data-it="${esc(it.id)}"><div class="nm">${esc(it.n)}<small><span class="pr">${fmt(it.p)} грн / </span>${esc(it.u)}${it.f?' · авто':''}</small></div>
    <div class="qty"><button data-d="-1" aria-label="Менше">−</button><input inputmode="decimal" aria-label="Кількість"><button data-d="1" aria-label="Більше">+</button></div></div>`).join('')}
   </details></div>`}).join('');
  rLive();
@@ -552,7 +563,7 @@ function rLive(){
   const el=$(`[data-r="${r.id}"]`);if(!el)continue;
   const c=calcRoom(r);
   const pres=el.querySelector('[data-prodres]');if(pres){pres.innerHTML=prodText(r);const P=prodOf(r),sm=el.querySelector('.prod summary');if(sm)sm.textContent='Виробництво'+(P&&P.it?` · рулон ${P.it.w}, витрата ${fmt(P.cons)} м²`:'')}
-  el.querySelector('[data-chips]').innerHTML=`<span class="chip">S ${fmt(c.g.A)} м²</span><span class="chip">P ${fmt(c.g.P)} м</span><span class="chip">кутів ${c.g.C}${c.g.F?` (${c.g.E} внутр. · ${c.g.F} зовн.)`:''}</span><span class="chip">${money(c.sum)}</span>`;
+  el.querySelector('[data-chips]').innerHTML=`<span class="chip">S ${fmt(c.g.A)} м²</span><span class="chip">P ${fmt(c.g.P)} м</span><span class="chip">кутів ${c.g.C}${c.g.F?` (${c.g.E} внутр. · ${c.g.F} зовн.)`:''}</span><span class="chip pr">${money(c.sum)}</span>`;
   for(const it of S.items){
    const inp=el.querySelector(`[data-it="${CSS.escape(it.id)}"] input`);if(!inp||document.activeElement===inp)continue;
    const man=isMan(r,it),x=xQ(it,c.g),on=isOn(r,it)||x>0;
@@ -642,7 +653,7 @@ function rHist(){
  const q=$('#hq').value.trim().toLowerCase();
  const L=H.filter(h=>(hf==='all'||h.status===hf)&&(!q||[h.client.name,h.client.phone,h.client.addr].join(' ').toLowerCase().includes(q)));
  $('#hlist').innerHTML=L.length?L.map(h=>`<div class="hist" data-h="${esc(h.id)}"><div class="i"><b>${esc(h.client.name)||'Без імені'}</b><span class="mut">${dUA(h.client.date)} · ${fmt(h.area||0)} м² · ${esc(h.client.addr)}</span></div>
- <div style="text-align:end"><div class="s">${money(h.total||0)}</div>
+ <div style="text-align:end"><div class="s pr">${money(h.total||0)}</div>
  <select data-st aria-label="Статус" style="min-height:36px;padding:4px 8px;font-size:14px;margin-top:4px">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${h.status===k?'selected':''}>${v}</option>`).join('')}</select></div>
  <div class="row" style="flex-direction:column;gap:4px"><button class="sm" data-open>Відкрити</button><button class="sm ghost" data-hdel>Видалити</button></div></div>`).join('')
  :`<div class="empty">Тут з'являться кошториси, які ви збережете.</div>`;
@@ -664,6 +675,7 @@ $('#fImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d
 
 /* ---------- settings ---------- */
 function rSet(){
+ $('#sEst').checked=!S.noEst;document.body.classList.toggle('noest',!!S.noEst);
  $('#sName').value=S.name;$('#sPhone').value=S.phone;$('#sReq').value=S.req;$('#sFoot').value=S.foot;$('#sMinA').value=S.minA||'';
  $('#logoPrev').src=S.logo||'';$('#logoPrev').classList.toggle('hide',!S.logo);$('#hName').textContent=S.name||'7Seven';
  rPr();
@@ -676,6 +688,8 @@ function rPr(){$('#sPRate').value=S.pr.rate??'';$('#sPSh').value=S.pr.sh??'';$('
  $('#pWk').innerHTML=S.pr.wk.map((w,i)=>`<div class="pl" data-i="${i}" style="grid-template-columns:80px minmax(0,1fr) 110px 70px 40px"><input data-f="a" value="${esc(w.a)}" aria-label="Артикул"><input data-f="n" value="${esc(w.n)}" aria-label="Назва"><input data-f="f" value="${esc(w.f)}" placeholder="формула" style="font-family:ui-monospace,monospace"><input data-f="p" inputmode="decimal" value="${esc(w.p)}" aria-label="Ціна, $"><button class="ghost" data-x aria-label="Видалити">✕</button></div>`).join('');
  $('#pCat').innerHTML=S.pr.cat.map((c,i)=>`<div class="pl" data-i="${i}" style="grid-template-columns:76px minmax(0,1fr) 92px 64px 64px 40px"><input data-f="a" value="${esc(c.a)}" aria-label="Артикул"><input data-f="n" value="${esc(c.n)}" aria-label="Назва"><input data-f="s" value="${esc(c.s)}" aria-label="Серія"><input data-f="w" inputmode="numeric" value="${esc(c.w)}" aria-label="Ширина, мм"><input data-f="p" inputmode="decimal" value="${esc(c.p)}" aria-label="Ціна, $"><button class="ghost" data-x aria-label="Видалити">✕</button></div>`).join('')}
 const saveS=()=>{save('7s_set',S);$('#hName').textContent=S.name||'7Seven'};
+$('#sEst').onchange=e=>{S.noEst=!e.target.checked;document.body.classList.toggle('noest',S.noEst);saveS();rRooms();toast(S.noEst?'Кошторис вимкнено — режим замірника':'Кошторис увімкнено')};
+$$('#zAct [data-go]').forEach(b=>b.onclick=()=>$('#'+b.dataset.go).click());
 [['sPRate','rate'],['sPSh','sh'],['sPDisc','disc']].forEach(([i,k])=>$('#'+i).oninput=e=>{S.pr[k]=num(e.target.value);saveS()});
 for(const[sel,arr]of[['#pWk','wk'],['#pCat','cat']]){
  $(sel).addEventListener('input',e=>{const row=e.target.closest('[data-i]'),f=e.target.dataset.f;if(!row||!f)return;S.pr[arr][row.dataset.i][f]=f==='p'||f==='w'?num(e.target.value):e.target.value;saveS()});
