@@ -399,6 +399,12 @@ function shapeTpl(k,d){const R=v=>Math.round(v*1e4)/1e4;
  if(k==='l')return{pts:[[0,0],[4,0],[4,2],[2,2],[2,3],[0,3]],closed:true,marks:[]};
  if(k==='c'){const r=d/2,o=r/Math.SQRT2,h=R(r-o),c=R(r*Math.SQRT2);return{pts:[[R(r-o),R(r-o)],[R(r+o),R(r-o)],[R(r+o),R(r+o)],[R(r-o),R(r+o)]],closed:true,marks:[],arc:{0:h,1:h,2:h,3:h},len:{0:c,1:c,2:c,3:c},circ:d}}
  return{pts:[],closed:false,marks:[]}}
+function pickShape(){return new Promise(res=>{const d=$('#dlgL');$('#dlgLt').textContent='Чим креслити?';
+ $('#dlgLf').innerHTML=`<div class="shp">${SHP.map(([k,n,ic])=>`<button type="button" data-k2="${k}"><svg viewBox="0 0 40 40">${ic}</svg>${n}</button>`).join('')}</div>`;
+ $('#dlgLy').classList.add('hide');
+ const done=v=>{d.close();$('#dlgLy').classList.remove('hide');$('#dlgLn').onclick=null;$('#dlgLf').onclick=null;res(v)};
+ $('#dlgLf').onclick=e=>{const b=e.target.closest('[data-k2]');if(b)done(b.dataset.k2)};$('#dlgLn').onclick=()=>done(null);
+ d.showModal()})}
 function newRoom(i){return{id:uid(),name:'Приміщення '+i,mode:'draw',D:{pts:[],closed:false,marks:[]},L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,q:{}}}
 let E=load('7s_draft',null)||blank();
 
@@ -583,7 +589,7 @@ function rRooms(){
   <label style="margin-top:10px">Полотно<select data-k="canv">${S.canv.map(c=>`<option value="${esc(c.id)}" ${c.id===r.canv?'selected':''}>${esc(c.n)}${S.noEst?'':` — ${fmt(c.p)} грн/м²`}</option>`).join('')}</select></label>
   ${r.mode==='draw'
    ?(r.D&&r.D.pts.length?`${planSVG(r.D,'mini')}<div class="row" style="margin-top:10px;flex-wrap:nowrap"><button class="pri" data-draw style="flex:1">Редагувати креслення</button>${r.D.closed?'<button data-3d>3D</button>':''}</div>`
-     :`<div style="margin-top:12px;font-weight:700">Креслення — оберіть форму</div><div class="shp">${SHP.map(([k,n,ic])=>`<button data-shp="${k}"><svg viewBox="0 0 40 40">${ic}</svg>${n}</button>`).join('')}</div>`)
+     :`<div class="row" style="margin-top:10px"><button class="pri" data-pick style="flex:1">Креслення</button></div>`)
    :r.mode==='rect'
    ?`<div class="g2" style="margin-top:10px"><label>Довжина, м<input data-k="L" inputmode="decimal" value="${esc(r.L)}" placeholder="0,0"></label><label>Ширина, м<input data-k="W" inputmode="decimal" value="${esc(r.W)}" placeholder="0,0"></label></div>`
    :`<div class="g3" style="margin-top:10px"><label>Площа, м²<input data-k="A" inputmode="decimal" value="${esc(r.A)}"></label><label>Периметр, м<input data-k="P" inputmode="decimal" value="${esc(r.P)}"></label><label>Кутів<input data-k="C" inputmode="numeric" value="${esc(r.C)}"></label></div><label style="margin-top:10px">з них зовнішніх кутів<input data-k="F" inputmode="numeric" value="${esc(r.F||'')}" placeholder="0"></label>`}
@@ -627,7 +633,7 @@ $('#rooms').addEventListener('change',e=>{if(e.target.dataset.pk&&e.target.tagNa
 $('#rooms').addEventListener('click',async e=>{
  const r=room(e.target);if(!r)return;
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.shp){const k=b.dataset.shp;let d=0;
+ if(b.hasAttribute('data-pick')){const k=await pickShape();if(!k)return;let d=0;
    if(k==='c'){const f=await form('Кругла кімната',[{k:'d',l:'Діаметр, см (рулеткою через центр)',v:''}]);d=f&&num(f.d)/100;if(!(d>0))return}
    openEd(r,shapeTpl(k,d));return}
  if(b.hasAttribute('data-draw')){openEd(r)}
