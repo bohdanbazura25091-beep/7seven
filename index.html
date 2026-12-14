@@ -807,7 +807,7 @@ function shape(D,u,ink,edit){
  s+=DL.map(l=>`<line x1="${l.A[0]}" y1="${l.A[1]}" x2="${l.B[0]}" y2="${l.B[1]}" stroke="${l.bad?'#e0253a':'#2563eb'}" stroke-width="${u*.1}" stroke-dasharray="${u*.5} ${u*.35}"/>`).join('');
  if(D.closed){const g=polyGeo(D);let cx=0,cy=0;p.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=p.length;cy/=p.length;
   if(!inPoly(cx,cy,o)){cx=p[0][0]+u*3;cy=p[0][1]+u*3}
-  s+=`<text x="${cx}" y="${cy+u*2.2}" font-size="${u*1.3}" text-anchor="middle" font-weight="800" fill="${ink}">${fmt(g.A)} м²</text>`}
+  }
  s+=(D.marks||[]).map(m=>markSVG(m,u)).join('');
  const lm=edit&&ED&&ED.mode==='light'&&D.closed&&D.marks[ED.lsel];
  if(lm){const o=outline(D,16);s+=`<circle cx="${lm.x}" cy="${lm.y}" r="${u*1.5}" fill="none" stroke="#2563eb" stroke-width="${u*.15}"/>`;
@@ -883,7 +883,8 @@ function edDraw(){
  sv.innerHTML=g+`<g font-family="Manrope,sans-serif">${shape(D,u,ink,true)}</g>`;
  const gg=polyGeo(D),c={};D.marks.forEach(m=>c[m.id]=(c[m.id]||0)+1);
  const need=D.closed?Math.max(0,D.pts.length-3-D.diag.length):0;
- $('#edI').innerHTML=`<span class="chip">клітинка ${st<0.5?'10':'50'} см</span><span class="chip">S ${fmt(gg.A)} м²</span><span class="chip">P ${fmt(gg.P)} м</span><span class="chip">кутів ${gg.C}${gg.F?` (${gg.E} внутр. · ${gg.F} зовн.)`:''}</span>`+
+ $('#edI').innerHTML=`<span class="chip">клітинка ${st<0.5?'10':'50'} см</span>${(()=>{const n=D.pts.length,sg=D.closed?n:Math.max(0,n-1);let m=0;for(let i=0;i<sg;i++)if(D.len[i]==null)m++;
+   return !D.closed||m?`<span class="chip">S і P — коли будуть усі розміри${m?` (ще ${m} ст.)`:''}</span>`:`<span class="chip">S ${fmt(gg.A)} м²</span><span class="chip">P ${fmt(gg.P)} м</span>`})()}<span class="chip">кутів ${gg.C}${gg.F?` (${gg.E} внутр. · ${gg.F} зовн.)`:''}</span>`+
   (D.diag.length?`<span class="chip" style="color:#2563eb">діагоналей ${D.diag.length}</span>`:'')+
   pal().map((it,i)=>c[it.id]?`<span class="chip" style="color:${COL[i%COL.length]}">${esc(it.n)}: ${c[it.id]}</span>`:'').join('')+
   Object.entries(gg.X||{}).map(([id,v])=>{const it=S.items.find(x=>x.id===id);return it?`<span class="chip" style="color:${wCol(id)||lCol(id)}">${esc(it.n)}: ${fmt(v)} м</span>`:''}).join('');
@@ -894,7 +895,7 @@ function edDraw(){
   :ED.mode==='diag'?(!D.closed?'Спочатку замкніть контур стін.':ED.dsel>=0?`Кут ${LET(ED.dsel)} вибрано. Торкніться другого кута діагоналі.`:`Торкніться двох кутів і введіть діагональ. Для точної форми ${need?`потрібно ще ${need} діаг.`:'діагоналей достатньо'}. Синя цифра — змінити, 0 — видалити.`)
   :!D.pts.length?'Торкніться першого кута кімнати. Двома пальцями — масштаб, одним по порожньому — посунути.'
   :!D.closed?'Торкайтеся кутів по черзі. Щоб замкнути — торкніться першої (жовтої) точки.'
-  :'Торкніться кожного червоного «?» і введіть довжину стіни з рулетки, см (без цього не збереже). Цифра на стіні — точна довжина або дуга. Торкніться кута — ввести кут у градусах. Утримайте кут, щоб пересунути.';
+  :(D.pts.some((_,i)=>D.len[i]==null)?'Торкніться кожного червоного «?» і введіть довжину стіни з рулетки, см (без цього не збереже). ':'')+'Цифра на стіні — точна довжина або дуга. Торкніться кута — ввести кут у градусах. Утримайте кут, щоб пересунути.';
 }
 const snap=v=>Math.round(v*10)/10;
 function svgPt(e){const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(sv.getScreenCTM().inverse());return[q.x,q.y]}
