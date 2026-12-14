@@ -163,6 +163,8 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
 .doc .shr h4{font-size:18px;margin:0 0 6px}.doc .shg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 14px;font-size:14px;margin:6px 0}.doc .shg span{color:#666}
 .doc svg.plan{width:100%;max-height:420px;display:block}
 @media print{.doc .shr{break-inside:avoid}}
+#upd{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#16181d;color:#fff;border:1px solid #fff3;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 8px 24px #0006;font-weight:700}
+#upd.hide{display:none}
 </style>
 </head>
 <body>
@@ -257,6 +259,10 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
 <!-- НАЛАШТУВАННЯ -->
 <section id="v-set" class="hide">
  <div class="card">
+  <h2>Програма</h2>
+  <div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px"><span>Версія <b id="verT"></b></span><button id="updChk">Перевірити оновлення</button></div>
+ </div>
+ <div class="card">
   <h2>Режим роботи</h2>
   <label class="chk" style="min-height:44px"><input type="checkbox" id="sEst"> Кошторис (ціни й розрахунок для клієнта)</label>
   <p class="mut" style="margin:6px 0 0">Вимкніть, якщо ви лише замірник: тоді ховаються вкладка «Кошторис» і всі ціни, а креслення, розміри й кнопка «Передати у виробництво» — на вкладці «Лист заміру».</p>
@@ -341,6 +347,7 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
  <div id="dlgFl" style="display:grid;gap:8px"></div><div class="row" style="justify-content:flex-end;margin-top:12px;flex-wrap:wrap"><button id="dlgFz">Усі одним ZIP</button><button id="dlgFx" class="pri">Готово</button></div></dialog>
 <dialog id="dlg"><p id="dlgT" style="margin-top:0;font-weight:700"></p><div class="row" style="justify-content:flex-end"><button id="dlgN" class="ghost">Скасувати</button><button id="dlgY" class="pri">Так</button></div></dialog>
 <div class="toast" id="toast"></div>
+<div id="upd" class="hide"><span>Є нова версія програми</span><button id="updGo" class="pri sm">Оновити</button></div>
 
 <script>
 {
@@ -1356,6 +1363,15 @@ $('#inst').onclick=async()=>{
  await form('Встановити 7Seven',[{t:'note',l:m}]);
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ---------- оновлення програми (також у встановленій на екран) ---------- */
+const VER='7seven-v27';$('#verT').textContent=VER.replace('7seven-v','');
+async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
+async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
+ save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
+async function chkUpd(){const v=await newVer();$('#upd').classList.toggle('hide',!v);return v}
+$('#updGo').onclick=doUpdate;
+$('#updChk').onclick=async()=>{if(!location.protocol.startsWith('http'))return toast('Перевірка працює лише на сайті');const v=await chkUpd();if(v)doUpdate();else toast('У вас найновіша версія')};
+chkUpd();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chkUpd()});
 
 rClient();rSet();rRooms();
 window.__7s={get ED(){return ED},angles,sideLabels,U,polyGeo,get E(){return E},calcRoom};
