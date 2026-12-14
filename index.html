@@ -533,7 +533,7 @@ function rRooms(){
   const g=geo(r);
   return `<div class="card room" data-r="${r.id}">
   <div class="rhead"><input data-k="name" value="${esc(r.name)}" aria-label="Назва приміщення"><button class="ghost sm" data-del title="Видалити" aria-label="Видалити приміщення">✕</button></div>
-  <div class="seg" data-mode><button data-m="rect" class="${r.mode==='rect'?'on':''}">Прямокутник</button><button data-m="draw" class="${r.mode==='draw'?'on':''}">Креслення</button><button data-m="man" class="${r.mode==='man'?'on':''}">Вручну</button></div>
+  <div class="seg" data-mode><button data-m="rect" class="${r.mode==='rect'?'on':''}">Прямокутник</button><button data-m="draw" class="${r.mode==='draw'?'on':''}">Креслення</button>${r.mode==='man'?'<button data-m="man" class="on">Вручну</button>':''}</div>
   <label style="margin-top:10px">Полотно<select data-k="canv">${S.canv.map(c=>`<option value="${esc(c.id)}" ${c.id===r.canv?'selected':''}>${esc(c.n)} — ${fmt(c.p)} грн/м²</option>`).join('')}</select></label>
   ${r.mode==='draw'
    ?`${r.D&&r.D.pts.length?planSVG(r.D,'mini'):''}<div class="row" style="margin-top:10px;flex-wrap:nowrap"><button class="pri" data-draw style="flex:1">${r.D&&r.D.pts.length?'Редагувати креслення':'Накреслити приміщення'}</button>${r.D&&r.D.closed?'<button data-3d>3D</button>':''}</div>`
@@ -719,8 +719,8 @@ function sideLabels(D,u){
  for(let i=0;i<segs;i++){const A=p[i],B=p[(i+1)%n],len=Math.hypot(B[0]-A[0],B[1]-A[1]);if(len<0.005)continue;
   let nx=(B[1]-A[1])/len,ny=-(B[0]-A[0])/len,mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2;
   if(D.closed){nx*=sg;ny*=sg}
-  const h=D.arc&&D.arc[i];let off=u*1.6;if(h&&D.closed){const ai=arcInfo(A,B,h,sg,4);mx=ai.mid[0];my=ai.mid[1];if(h<0)off=-off}
-  L.push({i,x:mx+nx*off,y:my+ny*off,t:(MMU?mmS(len*1000):cm(len))+(h?' ⌒':''),m:!!(D.len&&D.len[i]!=null)})}
+  const h=D.arc&&D.arc[i];let off=u*1.6,sl=len;if(h&&D.closed){const ai=arcInfo(A,B,h,sg,4);mx=ai.mid[0];my=ai.mid[1];sl=ai.len;if(h<0)off=-off}
+  L.push({i,x:mx+nx*off,y:my+ny*off,t:(MMU?mmS(sl*1000):cm(sl))+(h&&D.closed?' ⌒':''),m:!!(D.len&&D.len[i]!=null)})}
  return L;
 }
 function angles(D){
@@ -937,14 +937,14 @@ async function tap(p){
   return edDraw();
  }
  const lb=sideLabels(D,u).find(l=>Math.abs(l.x-p[0])<u*(l.t.length*.31+.6)&&Math.abs(l.y-p[1])<u*1);
- if(lb){const i=lb.i,n=D.pts.length,A=D.pts[i],B=D.pts[(i+1)%n],c0=Math.hypot(B[0]-A[0],B[1]-A[1]),h0=D.arc[i]||0;
+ if(lb){const i=lb.i,n=D.pts.length,A=D.pts[i],B=D.pts[(i+1)%n],c0=Math.hypot(B[0]-A[0],B[1]-A[1]),h0=D.arc[i]||0,a0=h0?cm(arcInfo([0,0],[c0,0],Math.abs(h0),1,4).len).replace(/\s/g,''):'';
   const fl=[{k:'c',l:D.closed?'Довжина (по прямій між кутами), см':'Довжина стіни, см',v:cm(c0).replace(/\s/g,'')}];
-  if(D.closed)fl.push({k:'h',l:'Дуга: прогин, см (0 — пряма стіна)',v:h0?cm(Math.abs(h0)).replace(/\s/g,''):''},{k:'a',l:'або довжина по дузі (рулеткою по стіні), см',v:''},{k:'in',l:'дуга всередину кімнати',t:'check',v:h0<0});
+  if(D.closed)fl.push({k:'h',l:'Дуга: прогин, см (0 — пряма стіна)',v:h0?cm(Math.abs(h0)).replace(/\s/g,''):''},{k:'a',l:'або довжина по дузі (рулеткою по стіні), см',v:a0},{k:'in',l:'дуга всередину кімнати',t:'check',v:h0<0});
   const f=await form(`Стіна ${LET(i)}${LET((i+1)%n)}`,fl);if(!f)return;
   const c=num(f.c)/100;if(!(c>0))return;push();
   if(Math.abs(c-c0)>1e-4){if(D.diag.length){D.len[i]=c;solve(D)}else{setLen(i,c);D.len[i]=c}}
   else D.len[i]=c;
-  if(D.closed){let h=num(f.h)/100;const a=num(f.a)/100;if(a>c){let lo=0,hi=c*3;for(let k=0;k<60;k++){const m=(lo+hi)/2;(arcInfo([0,0],[c,0],m,1,4).len<a?lo=m:hi=m)}h=lo}
+  if(D.closed){let h=num(f.h)/100;const a=num(f.a)/100;if(String(f.a).trim()!==a0&&a>c){let lo=0,hi=c*3;for(let k=0;k<60;k++){const m=(lo+hi)/2;(arcInfo([0,0],[c,0],m,1,4).len<a?lo=m:hi=m)}h=lo}
    if(h>0)D.arc[i]=f.in?-h:h;else delete D.arc[i]}
   return edDraw()}
  if(D.closed){const i=hitV(p,u);if(i<0)return;const a=angles(D).find(x=>x.i===i);if(!a)return;
