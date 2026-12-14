@@ -853,7 +853,7 @@ function shape(D,u,ink,edit){
  if(lm){const o=outline(D,16);s+=`<circle cx="${lm.x}" cy="${lm.y}" r="${u*1.5}" fill="none" stroke="#2563eb" stroke-width="${u*.15}"/>`;
   for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1]]){const t=ray(o,lm.x,lm.y,dx,dy);if(!isFinite(t))continue;const ex=lm.x+dx*t,ey=lm.y+dy*t,mx=(lm.x+ex)/2+(dy?u*1.4:0),my=(lm.y+ey)/2+(dx?-u*.7:0)+u*.35;
    s+=`<line x1="${lm.x}" y1="${lm.y}" x2="${ex}" y2="${ey}" stroke="#2563eb" stroke-width="${u*.08}" stroke-dasharray="${u*.3} ${u*.25}"/><text x="${mx}" y="${my}" font-size="${u*.85}" text-anchor="middle" font-weight="800" fill="#2563eb" stroke="#fff" stroke-width="${u*.25}" paint-order="stroke">${cm(t)}</text>`}}
- for(const a of angles(D)){const odd=Math.abs(a.ang-90)>=0.05&&Math.abs(a.ang-270)>=0.05;if(!edit&&!odd)continue;
+ for(const a of angles(D)){if(Math.abs(a.ang-180)<0.5)continue;const odd=Math.abs(a.ang-90)>=0.05&&Math.abs(a.ang-270)>=0.05;if(!edit&&!odd)continue;
   s+=`<text x="${a.x+a.bx*u*2}" y="${a.y+a.by*u*2+u*.35}" font-size="${u*.85}" text-anchor="middle" font-weight="${odd?800:600}" fill="${odd?'#e0253a':ink}" fill-opacity="${odd?1:.55}">${angT(a.ang)}</text>`}
  if(D.circ&&D.closed){let cx=0,cy=0;p.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=p.length;cy/=p.length;const r=D.circ/2,t=`Ø ${MMU?mmS(D.circ*1000):cm(D.circ)}`,w=u*(t.length*.62+1);
   s+=`<line x1="${cx-r}" y1="${cy}" x2="${cx+r}" y2="${cy}" stroke="${ink}" stroke-width="${u*.12}" stroke-dasharray="${u*.6} ${u*.4}"/><circle cx="${cx}" cy="${cy}" r="${u*.25}" fill="${ink}"/>`
