@@ -420,9 +420,11 @@ function shapeTpl(k,d){const R=v=>Math.round(v*1e4)/1e4;
  if(k==='l')return{pts:[[0,0],[4,0],[4,2],[2,2],[2,3],[0,3]],closed:true,marks:[]};
  if(k==='c'){const r=d/2,o=r/Math.SQRT2,h=R(r-o),c=R(r*Math.SQRT2);return{pts:[[R(r-o),R(r-o)],[R(r+o),R(r-o)],[R(r+o),R(r+o)],[R(r-o),R(r+o)]],closed:true,marks:[],arc:{0:h,1:h,2:h,3:h},len:{0:c,1:c,2:c,3:c},circ:d}}
  return{pts:[],closed:false,marks:[]}}
-async function allLens(){const D=ED.D,n=D.pts.length;
- const f=await form('Розміри стін, см',D.pts.map((_,i)=>({k:'w'+i,l:`Стіна ${LET(i)}${LET((i+1)%n)}`,v:''})));if(!f)return;
- push();D.len={};for(let i=0;i<n;i++){const v=num(f['w'+i])/100;if(v>0)D.len[i]=v}rebuild(D);fit();edDraw()}
+async function allLens(sq){const D=ED.D,n=D.pts.length,W=i=>LET(i)+LET((i+1)%n);
+ const f=await form(sq?'Розміри стін, см (досить двох)':'Розміри стін, см',D.pts.map((_,i)=>({k:'w'+i,l:sq&&i>1?`Стіна ${W(i)} (порожньо — як ${W(i-2)})`:`Стіна ${W(i)}`,v:''})));if(!f)return;
+ const L={};for(let i=0;i<n;i++){const v=num(f['w'+i])/100;if(v>0)L[i]=v}
+ if(sq)for(let i=0;i<4;i++)if(L[i]==null&&L[(i+2)%4]!=null)L[i]=L[(i+2)%4];
+ push();D.len=L;rebuild(D);fit();edDraw()}
 function pickShape(base){return new Promise(res=>{const d=$('#dlgL');$('#dlgLt').textContent=base?'Форма дворівневої стелі':'Чим креслити?';
  $('#dlgLf').innerHTML=`<div class="shp">${(base?SHP:[...SHP,SHP2]).map(([k,n,ic])=>`<button type="button" data-k2="${k}"><svg viewBox="0 0 40 40">${ic}</svg>${n}</button>`).join('')}</div>`;
  $('#dlgLy').classList.add('hide');
@@ -688,7 +690,7 @@ $('#rooms').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.hasAttribute('data-pick')){let k=await pickShape();if(!k)return;let two=0;if(k==='two'){two=1;k=await pickShape(1);if(!k)return}let d=0;
    if(k==='c'){const f=await form('Кругла кімната',[{k:'d',l:'Діаметр, см (рулеткою через центр)',v:''}]);d=f&&num(f.d)/100;if(!(d>0))return}
-   const tp=shapeTpl(k,d);if(two)tp.two=1;openEd(r,tp);if(k==='sq'||k==='l')await allLens();
+   const tp=shapeTpl(k,d);if(two)tp.two=1;openEd(r,tp);if(k==='sq'||k==='l')await allLens(k==='sq');
    if(two&&k!=='d'){ED.mode='lev';ED.ct=ED.ct||'r';$$('#edM button').forEach(x=>x.classList.toggle('on',x.dataset.m==='lev'));edBars();edDraw()}return}
  if(b.hasAttribute('data-draw')){openEd(r)}
  else if(b.hasAttribute('data-phadd')){PH.r=r;$('#fPh').click()}
@@ -1226,7 +1228,9 @@ async function tap(p){
   for(let k=0;k<n;k++)if(D.len[k]==null)D.len[k]=Math.round(Math.hypot(P[(k+1)%n][0]-P[k][0],P[(k+1)%n][1]-P[k][1])*1e4)/1e4;
   solve(D);return edDraw()}
  const f=D.pts[0];
- if(D.pts.length>=3&&Math.hypot(f[0]-p[0],f[1]-p[1])<u*1.3){push();D.closed=true;edDraw();const k=D.pts.length-1;if(D.len[k]==null)await wallDlg(k);return}
+ if(D.pts.length>=3&&Math.hypot(f[0]-p[0],f[1]-p[1])<u*1.3){push();D.closed=true;const n=D.pts.length,k=n-1;let ok=true;for(let i=0;i<k;i++)if(D.len[i]==null)ok=false;
+  if(ok&&D.len[k]==null){rebuild(D);const a=D.pts[k],b=D.pts[0];D.len[k]=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*1e4)/1e4;toast(`Замикаюча стіна ${LET(k)}A — ${cm(D.len[k])} см (пораховано)`)}
+  return edDraw()}
  let q=[snap(p[0]),snap(p[1])];const l=D.pts.at(-1);
  if(l&&ED.ortho){if(Math.abs(q[0]-l[0])>Math.abs(q[1]-l[1]))q[1]=l[1];else q[0]=l[0]}
  if(l&&q[0]===l[0]&&q[1]===l[1])return;
@@ -1657,7 +1661,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v36';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v37';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
