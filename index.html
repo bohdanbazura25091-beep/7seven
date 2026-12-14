@@ -891,7 +891,8 @@ function edDraw(){
  const gg=polyGeo(D),c={};D.marks.forEach(m=>c[m.id]=(c[m.id]||0)+1);
  const need=D.closed?Math.max(0,D.pts.length-3-D.diag.length):0;
  $('#edI').innerHTML=`<span class="chip">клітинка ${st<0.5?'10':'50'} см</span>${(()=>{const n=D.pts.length,sg=D.closed?n:Math.max(0,n-1);let m=0;for(let i=0;i<sg;i++)if(D.len[i]==null)m++;
-   return !D.closed||m?`<span class="chip">S і P — коли будуть усі розміри${m?` (ще ${m} ст.)`:''}</span>`:`<span class="chip">S ${fmt(gg.A)} м²</span><span class="chip">P ${fmt(gg.P)} м</span>`})()}<span class="chip">кутів ${gg.C}${gg.F?` (${gg.E} внутр. · ${gg.F} зовн.)`:''}</span>`+
+   const er=lenErr(D);
+   return (er?`<span class="chip" style="background:#e0253a;color:#fff">Розміри не сходяться на ${cm(er.e)} см</span>`:'')+(!D.closed||m?`<span class="chip">S і P — коли будуть усі розміри${m?` (ще ${m} ст.)`:''}</span>`:`<span class="chip">S ${fmt(gg.A)} м²</span><span class="chip">P ${fmt(gg.P)} м</span>`)})()}<span class="chip">кутів ${gg.C}${gg.F?` (${gg.E} внутр. · ${gg.F} зовн.)`:''}</span>`+
   (D.diag.length?`<span class="chip" style="color:#2563eb">діагоналей ${D.diag.length}</span>`:'')+
   pal().map((it,i)=>c[it.id]?`<span class="chip" style="color:${COL[i%COL.length]}">${esc(it.n)}: ${c[it.id]}</span>`:'').join('')+
   Object.entries(gg.X||{}).map(([id,v])=>{const it=S.items.find(x=>x.id===id);return it?`<span class="chip" style="color:${wCol(id)||lCol(id)}">${esc(it.n)}: ${fmt(v)} м</span>`:''}).join('');
@@ -1001,7 +1002,8 @@ async function tap(p){
   if(D.closed)fl.push({k:'h',l:'Дуга: прогин, см (0 — пряма стіна)',v:h0?cm(Math.abs(h0)).replace(/\s/g,''):''},{k:'a',l:'або довжина по дузі (рулеткою по стіні), см',v:a0},{k:'in',l:'дуга всередину кімнати',t:'check',v:h0<0});
   const f=await form(`Стіна ${LET(i)}${LET((i+1)%n)}`,fl);if(!f)return;
   const c=num(f.c)/100;if(!(c>0))return;push();
-  if(Math.abs(c-c0)>1e-4){if(D.diag.length){D.len[i]=c;solve(D)}else{setLen(i,c);D.len[i]=c}}
+  if(D.closed&&!D.diag.length){D.len[i]=c;rebuild(D)}
+  else if(Math.abs(c-c0)>1e-4){if(D.diag.length){D.len[i]=c;solve(D)}else{setLen(i,c);D.len[i]=c}}
   else D.len[i]=c;
   if(D.closed){let h=num(f.h)/100;const a=num(f.a)/100;if(String(f.a).trim()!==a0&&a>c){let lo=0,hi=c*3;for(let k=0;k<60;k++){const m=(lo+hi)/2;(arcInfo([0,0],[c,0],m,1,4).len<a?lo=m:hi=m)}h=lo}
    if(h>0)D.arc[i]=f.in?-h:h;else delete D.arc[i]}
@@ -1022,6 +1024,27 @@ async function tap(p){
  if(l&&q[0]===l[0]&&q[1]===l[1])return;
  push();D.pts.push(q);edDraw();
 }
+/* Перебудова контуру за введеними довжинами: напрямки стін як накреслено (майже прямі кути стають прямими),
+   стіни без розміру підганяються так, щоб контур замкнувся. Кут A лишається на місці. */
+function snapDir(dx,dy){const a=Math.atan2(dy,dx),R=Math.PI/180;for(const[st,tol]of[[90,12],[45,6]]){const r=Math.round(a/(st*R))*st*R;if(Math.abs(a-r)<tol*R)return[Math.cos(r),Math.sin(r)]}const l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]}
+function rebuild(D){const p=D.pts,n=p.length;if(n<3)return;
+ const d=[],L=[],U=[];
+ for(let i=0;i<n;i++){const a=p[i],b=p[(i+1)%n];d.push(snapDir(b[0]-a[0],b[1]-a[1]));const k=D.len[i]!=null;L.push(k?D.len[i]:Math.hypot(b[0]-a[0],b[1]-a[1]));if(!k)U.push(i)}
+ let f=U.length?U[U.length-1]:n-1;
+ if(U.length>=2){const j=f;let k=-1;for(let t=U.length-2;t>=0;t--){const q=U[t];if(Math.abs(d[q][0]*d[j][1]-d[q][1]*d[j][0])>0.1){k=q;break}}
+  if(k>=0){let Sx=0,Sy=0;for(let i=0;i<n;i++)if(i!==j&&i!==k){Sx+=L[i]*d[i][0];Sy+=L[i]*d[i][1]}
+   const det=d[k][0]*d[j][1]-d[k][1]*d[j][0],a=(-Sx*d[j][1]+Sy*d[j][0])/det,b=(d[k][0]*(-Sy)+d[k][1]*Sx)/det;
+   if(a>0.05&&b>0.05){L[k]=a;L[j]=b}}}
+ const s0=(f+1)%n,P=[];P[s0]=p[s0].slice();
+ for(let t=0,i=s0;t<n-1;t++,i=(i+1)%n){const nx=(i+1)%n;P[nx]=[P[i][0]+L[i]*d[i][0],P[i][1]+L[i]*d[i][1]]}
+ const dx=p[0][0]-P[0][0],dy=p[0][1]-P[0][1],R=v=>Math.round(v*1e4)/1e4;
+ for(let i=0;i<n;i++)p[i]=[R(P[i][0]+dx),R(P[i][1]+dy)];
+}
+/* Невідповідність: введена довжина стіни ≠ фактична на кресленні (розміри не сходяться) */
+function lenErr(D){if(!D.closed)return null;const p=D.pts,n=p.length;let w=null;
+ if(!(D.diag&&D.diag.length)){let Sx=0,Sy=0;for(let i=0;i<n;i++){if(D.len[i]==null)return null;const b=p[(i+1)%n],d=snapDir(b[0]-p[i][0],b[1]-p[i][1]);Sx+=D.len[i]*d[0];Sy+=D.len[i]*d[1]}
+  const e=Math.hypot(Sx,Sy);return e>0.005?{i:n-1,e}:null}
+ for(let i=0;i<n;i++){if(D.len[i]==null)continue;const b=p[(i+1)%n],e=Math.abs(Math.hypot(b[0]-p[i][0],b[1]-p[i][1])-D.len[i]);if(e>0.005&&(!w||e>w.e))w={i,e}}return w}
 function setLen(i,L){
  const p=ED.D.pts,n=p.length,A=p[i],B=p[(i+1)%n],len=Math.hypot(B[0]-A[0],B[1]-A[1]);if(!len)return;
  const dx=(B[0]-A[0])/len*L+A[0]-B[0],dy=(B[1]-A[1])/len*L+A[1]-B[1];
@@ -1142,7 +1165,8 @@ $('#edOk').onclick=async()=>{
  const D=ED.D,r=ED.r;
  if(D.pts.length>=3&&!D.closed){if(!await ask('Контур не замкнено. Замкнути його автоматично?'))return;D.closed=true}
  if(D.pts.length>=2){const n=D.pts.length,sg=D.closed?n:n-1,miss=[];for(let i=0;i<sg;i++)if(D.len[i]==null)miss.push(LET(i)+LET((i+1)%n));
-  if(miss.length){edDraw();return toast('Вкажіть довжину стін: '+miss.join(', ')+' (червоні «?»)')}}
+  if(miss.length){edDraw();return toast('Вкажіть довжину стін: '+miss.join(', ')+' (червоні «?»)')}
+  const er=lenErr(D);if(er&&!await ask(`Розміри не сходяться на ${cm(er.e)} см. Перевірте заміри або додайте діагональ. Зберегти все одно?`))return}
  r.D=D;const c={};D.marks.forEach(m=>c[m.id]=(c[m.id]||0)+1);
  for(const it of pal()){if(c[it.id])r.q[it.id]=String(c[it.id]);else if(r.dm&&r.dm[it.id])r.q[it.id]=''}
  r.dm=c;closeEd();toast('Креслення збережено');
@@ -1364,7 +1388,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v27';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v28';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
