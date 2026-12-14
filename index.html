@@ -150,7 +150,7 @@ dialog::backdrop{background:#0007}
 @media print{.pg{border-top:0!important;padding-top:0!important;margin-bottom:0;position:relative;height:262mm;overflow:hidden;break-inside:avoid}.pg .pbc{position:absolute;left:0;right:0;bottom:0;margin:0}.pg .cut{max-height:85mm}.pg .pgrid .plan{max-height:90mm}.pg .pbig svg{max-height:125mm}.pg~.pg{break-before:page}#doc:has(.pg){border:0;padding:0}.pg.pdup{display:block}
  @page{margin:12mm}
  body{background:#fff;padding:0}
- header.top,nav.tabs,.bar,.acts,.noprint,section:not(#v-est):not(#v-sheet){display:none!important}
+ header.top,nav.tabs,.bar,.acts,.noprint,.toast,#upd,section:not(#v-est):not(#v-sheet){display:none!important}
  main{padding:0;max-width:none}
  .doc{border:0;padding:0;border-radius:0}
  .doc tr{break-inside:avoid}
@@ -160,9 +160,10 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
 .estsw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}.estsw b{display:block;font-size:16px}.estsw small{color:var(--mut);font-size:13px}
 .sw{position:relative;width:52px;height:32px;flex:0 0 auto;cursor:pointer}.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.sw span{position:absolute;inset:0;border-radius:99px;background:#9aa0aa;transition:.2s;pointer-events:none}.sw span::after{content:'';position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px #0004}.sw input:checked+span{background:var(--acc)}.sw input:checked+span::after{transform:translateX(20px)}
 .doc .shr{border-top:2px solid #16181d;margin-top:18px;padding-top:10px}.doc .shr:first-of-type{margin-top:6px}
+.doc .pon{display:none}
 .doc .shr h4{font-size:18px;margin:0 0 6px}.doc .shg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 14px;font-size:14px;margin:6px 0}.doc .shg span{color:#666}
 .doc svg.plan{width:100%;max-height:420px;display:block}
-@media print{.doc .shr{break-inside:avoid}}
+@media print{.doc .shr{break-inside:avoid;page-break-inside:avoid}.doc .pon{display:none}.doc .shr+.shr .pon{display:block;margin-bottom:6px}.doc .shr+.shr{break-before:page;page-break-before:always;border-top:0;margin-top:0}.doc svg.plan{max-height:125mm}.doc .shr table{font-size:12px;margin:4px 0 8px}.doc .shr td{padding:3px 4px}#sheet .sign,#sheet .shg:last-of-type{break-inside:avoid}}
 #upd{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#16181d;color:#fff;border:1px solid #fff3;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 8px 24px #0006;font-weight:700}
 #upd.hide{display:none}
 .shp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
@@ -671,7 +672,7 @@ function rSheet(){
  const rooms=E.rooms.map(r=>{const x=calcRoom(r),g=x.g;TA+=g.A;TP+=g.P;
   let D=null;if(r.mode==='draw'&&r.D&&r.D.closed)D=r.D;else if(r.mode==='rect'&&num(r.L)&&num(r.W)){const L=num(r.L),W=num(r.W);D={pts:[[0,0],[L,0],[L,W],[0,W]],closed:true,marks:[],len:{0:L,1:W,2:L,3:W}}}
   const cv=S.canv.find(q=>q.id===r.canv)||{n:'—'},its=x.lines.slice(g.A>0?1:0);
-  return`<div class="shr"><h4>${esc(r.name)}</h4>${D?planSVG(D,'plan')+(r.mode==='draw'?legend(D):''):''}
+  return`<div class="shr"><div class="req pon">Лист заміру № ${esc(E.id.toUpperCase())} · ${dUA(c.date)}${c.name?' · '+esc(c.name):''}${c.addr?' · '+esc(c.addr):''}</div><h4>${esc(r.name)}</h4>${D?planSVG(D,'plan')+(r.mode==='draw'?legend(D):''):''}
    <div class="shg"><div><span>Площа:</span> <b>${fmt(g.A)} м²</b></div><div><span>Периметр:</span> <b>${fmt(g.P)} м</b></div><div><span>Кутів:</span> <b>${g.C||0}</b>${g.F?` (${g.E} внутр. · ${g.F} зовн.)`:''}</div>${r.mode==='draw'&&r.D&&r.D.h?`<div><span>Висота:</span> <b>${fmt(r.D.h*100)} см</b></div>`:''}<div style="grid-column:1/-1"><span>Полотно:</span> <b>${esc(cv.n)}</b></div></div>
    ${its.length?`<table><tbody>${its.map(l=>`<tr><td>${esc(l.n)}</td><td class="n">${fmt(l.q)} ${esc(l.u)}</td></tr>`).join('')}</tbody></table>`:''}</div>`}).join('');
  $('#sheet').innerHTML=`<div class="dh"><div>${S.logo?`<img src="${S.logo}" alt="">`:`<div class="co">${esc(S.name)}</div>`}${S.phone?`<div class="req">Тел.: ${esc(S.phone)}</div>`:''}</div>
@@ -1418,7 +1419,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v31';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v32';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
