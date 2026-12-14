@@ -63,7 +63,7 @@ main{max-width:760px;margin:0 auto;padding:16px}
 .qty input{width:64px;text-align:center;min-height:40px;padding:6px}
 .qty input.auto{color:var(--acc);font-weight:800}
 details summary{cursor:pointer;font-weight:800;padding:6px 0;min-height:36px}
-nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:10;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:10;background:var(--card);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{border:0;border-radius:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mut);min-height:60px}
 nav.tabs button.on{color:var(--acc)}
 nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
@@ -150,7 +150,7 @@ dialog::backdrop{background:#0007}
 @media print{.pg{border-top:0!important;padding-top:0!important;margin-bottom:0;position:relative;height:262mm;overflow:hidden;break-inside:avoid}.pg .pbc{position:absolute;left:0;right:0;bottom:0;margin:0}.pg .cut{max-height:85mm}.pg .pgrid .plan{max-height:90mm}.pg .pbig svg{max-height:125mm}.pg~.pg{break-before:page}#doc:has(.pg){border:0;padding:0}.pg.pdup{display:block}
  @page{margin:12mm}
  body{background:#fff;padding:0}
- header.top,nav.tabs,.bar,.acts,.noprint,section:not(#v-est){display:none!important}
+ header.top,nav.tabs,.bar,.acts,.noprint,section:not(#v-est):not(#v-sheet){display:none!important}
  main{padding:0;max-width:none}
  .doc{border:0;padding:0;border-radius:0}
  .doc tr{break-inside:avoid}
@@ -160,6 +160,10 @@ body:not(.noest) #zAct{display:none!important}
 #edT{cursor:pointer}
 .estsw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}.estsw b{display:block;font-size:16px}.estsw small{color:var(--mut);font-size:13px}
 .sw{position:relative;width:52px;height:32px;flex:0 0 auto;cursor:pointer}.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.sw span{position:absolute;inset:0;border-radius:99px;background:#9aa0aa;transition:.2s;pointer-events:none}.sw span::after{content:'';position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px #0004}.sw input:checked+span{background:var(--acc)}.sw input:checked+span::after{transform:translateX(20px)}
+.doc .shr{border-top:2px solid #16181d;margin-top:18px;padding-top:10px}.doc .shr:first-of-type{margin-top:6px}
+.doc .shr h4{font-size:18px;margin:0 0 6px}.doc .shg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 14px;font-size:14px;margin:6px 0}.doc .shg span{color:#666}
+.doc svg.plan{width:100%;max-height:420px;display:block}
+@media print{.doc .shr{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -199,6 +203,17 @@ body:not(.noest) #zAct{display:none!important}
   <label style="margin-top:10px">Примітка для клієнта<textarea id="cNote" placeholder="Строки, умови оплати, гарантія..."></textarea></label>
   <div class="row" style="margin-top:12px"><button id="newEst" class="ghost sm">Новий кошторис</button></div>
  </div>
+</section>
+
+<!-- ЛИСТ ЗАМІРУ -->
+<section id="v-sheet" class="hide">
+ <div class="acts">
+  <button id="shPrint" class="pri">PDF / Друк</button>
+  <button data-go="bSend" class="pri">Передати у виробництво</button>
+  <button data-go="bSave">Зберегти в історію</button>
+  <button data-go="bGlcOut">Файл для Аркулятора (.glc)</button>
+ </div>
+ <div class="doc" id="sheet"></div>
 </section>
 
 <!-- КОШТОРИС -->
@@ -300,6 +315,7 @@ body:not(.noest) #zAct{display:none!important}
 
 <nav class="tabs">
  <button data-v="zamir" class="on"><svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21H3z"/><path d="m13 7 4 4"/></svg>Замір</button>
+ <button data-v="sheet"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/></svg>Лист заміру</button>
  <button data-v="est"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h8"/></svg>Кошторис</button>
  <button data-v="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Історія</button>
  <button data-v="set"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Налаштування</button>
@@ -635,6 +651,23 @@ function rDoc(){
   ${S.foot?`<div class="note">${esc(S.foot)}</div>`:''}
   <div class="sign"><div>Виконавець</div><div>Замовник</div></div>`;
 }
+function rSheet(){
+ const c=E.client;let TA=0,TP=0;
+ const rooms=E.rooms.map(r=>{const x=calcRoom(r),g=x.g;TA+=g.A;TP+=g.P;
+  let D=null;if(r.mode==='draw'&&r.D&&r.D.closed)D=r.D;else if(r.mode==='rect'&&num(r.L)&&num(r.W)){const L=num(r.L),W=num(r.W);D={pts:[[0,0],[L,0],[L,W],[0,W]],closed:true,marks:[],len:{0:L,1:W,2:L,3:W}}}
+  const cv=S.canv.find(q=>q.id===r.canv)||{n:'—'},its=x.lines.slice(g.A>0?1:0);
+  return`<div class="shr"><h4>${esc(r.name)}</h4>${D?planSVG(D,'plan')+(r.mode==='draw'?legend(D):''):''}
+   <div class="shg"><div><span>Площа:</span> <b>${fmt(g.A)} м²</b></div><div><span>Периметр:</span> <b>${fmt(g.P)} м</b></div><div><span>Кутів:</span> <b>${g.C||0}</b>${g.F?` (${g.E} внутр. · ${g.F} зовн.)`:''}</div>${r.mode==='draw'&&r.D&&r.D.h?`<div><span>Висота:</span> <b>${fmt(r.D.h*100)} см</b></div>`:''}<div style="grid-column:1/-1"><span>Полотно:</span> <b>${esc(cv.n)}</b></div></div>
+   ${its.length?`<table><tbody>${its.map(l=>`<tr><td>${esc(l.n)}</td><td class="n">${fmt(l.q)} ${esc(l.u)}</td></tr>`).join('')}</tbody></table>`:''}</div>`}).join('');
+ $('#sheet').innerHTML=`<div class="dh"><div>${S.logo?`<img src="${S.logo}" alt="">`:`<div class="co">${esc(S.name)}</div>`}${S.phone?`<div class="req">Тел.: ${esc(S.phone)}</div>`:''}</div>
+  <div style="text-align:end"><h3>Лист заміру</h3><div class="req">№ ${esc(E.id.toUpperCase())}<br>${dUA(c.date)}</div></div></div>
+  <div class="meta"><div><span>Замовник:</span> ${esc(c.name)||'—'}</div><div><span>Телефон:</span> ${esc(c.phone)||'—'}</div><div style="grid-column:1/-1"><span>Адреса:</span> ${esc(c.addr)||'—'}</div></div>
+  ${rooms}
+  <div class="shg" style="border-top:2px solid #16181d;padding-top:10px;margin-top:14px;font-size:16px"><div><span>Приміщень:</span> <b>${E.rooms.length}</b></div><div><span>Площа разом:</span> <b>${fmt(TA)} м²</b></div><div><span>Периметр разом:</span> <b>${fmt(TP)} м</b></div></div>
+  ${E.note?`<div class="note">${esc(E.note)}</div>`:''}
+  <div class="sign"><div>Замірник</div><div>Замовник</div></div>`;
+}
+$('#shPrint').onclick=()=>{const old=document.title;document.title=`Лист заміру ${E.client.name||''} ${dUA(E.client.date)}`.trim();try{window.print()}catch(e){toast('Друк недоступний у цьому вікні')}setTimeout(()=>document.title=old,1000)};
 function text(){
  const t=calcAll(),c=E.client;
  let s=`${S.name} — кошторис натяжних стель\n${dUA(c.date)}${c.name?' · '+c.name:''}${c.addr?'\n'+c.addr:''}\n\n`;
@@ -698,7 +731,7 @@ function rPr(){$('#sPRate').value=S.pr.rate??'';$('#sPSh').value=S.pr.sh??'';$('
 const saveS=()=>{save('7s_set',S);$('#hName').textContent=S.name||'7Seven'};
 function estUI(){$('#sEst').checked=$('#zEst').checked=!S.noEst;document.body.classList.toggle('noest',!!S.noEst);$('#zEstT').textContent=S.noEst?'Вимкнено — лише замір, без цін':'Увімкнено — ціни й розрахунок для клієнта'}
 $('#sEst').onchange=$('#zEst').onchange=e=>{S.noEst=!e.target.checked;estUI();saveS();rRooms();toast(S.noEst?'Кошторис вимкнено — режим замірника':'Кошторис увімкнено')};
-$$('#zAct [data-go]').forEach(b=>b.onclick=()=>$('#'+b.dataset.go).click());
+$$('[data-go]').forEach(b=>b.onclick=()=>$('#'+b.dataset.go).click());
 [['sPRate','rate'],['sPSh','sh'],['sPDisc','disc']].forEach(([i,k])=>$('#'+i).oninput=e=>{S.pr[k]=num(e.target.value);saveS()});
 for(const[sel,arr]of[['#pWk','wk'],['#pCat','cat']]){
  $(sel).addEventListener('input',e=>{const row=e.target.closest('[data-i]'),f=e.target.dataset.f;if(!row||!f)return;S.pr[arr][row.dataset.i][f]=f==='p'||f==='w'?num(e.target.value):e.target.value;saveS()});
@@ -1300,10 +1333,10 @@ $('#bSend').onclick=async()=>{
  try{await navigator.clipboard.writeText(url);toast('Посилання скопійовано — надішліть його у Viber чи Telegram')}catch(e){prompt('Скопіюйте посилання для виробництва:',url)}};
 /* ---------- nav & ui ---------- */
 function show(v){
- for(const s of ['zamir','est','hist','set'])$('#v-'+s).classList.toggle('hide',s!==v);
+ for(const s of ['zamir','sheet','est','hist','set'])$('#v-'+s).classList.toggle('hide',s!==v);
  $$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  $('#bar').classList.toggle('hide',v!=='zamir');
- if(v==='est')rDoc();if(v==='hist')rHist();if(v==='zamir')rRooms();
+ if(v==='est')rDoc();if(v==='sheet')rSheet();if(v==='hist')rHist();if(v==='zamir')rRooms();
  scrollTo(0,0);
 }
 $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
