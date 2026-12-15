@@ -367,7 +367,7 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
 
 <div class="ed hide" id="ed">
  <div class="eb"><button id="edX" class="sm" aria-label="Скасувати">✕</button><span class="t" id="edT">Креслення</span>
-  <button id="ed3" class="sm">3D</button><button id="edU" class="sm" aria-label="Скасувати дію">↶</button><button id="edOk" class="pri sm">✓ Готово</button></div>
+  <button id="ed3" class="sm">3D</button><button id="edU" class="sm" aria-label="Скасувати дію">↶</button><button id="edRe" class="sm" aria-label="Повернути дію">↷</button><button id="edOk" class="pri sm">✓ Готово</button></div>
  <div class="ei" id="edI"></div>
  <div class="hint" id="edH"></div>
  <svg id="sv" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -1107,7 +1107,7 @@ function edDraw(){
 }
 const snap=v=>Math.round(v*10)/10;
 function svgPt(e){const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(sv.getScreenCTM().inverse());return[q.x,q.y]}
-function push(){ED.hist.push(JSON.stringify(ED.D));if(ED.hist.length>100)ED.hist.shift();ED.dirty=true}
+function push(){ED.hist.push(JSON.stringify(ED.D));if(ED.hist.length>100)ED.hist.shift();ED.redo=[];ED.dirty=true}
 const PT=new Map();let pd=null,pinch=null;
 sv.addEventListener('pointerdown',e=>{if(!ED)return;sv.setPointerCapture(e.pointerId);PT.set(e.pointerId,[e.clientX,e.clientY]);
  if(PT.size===2){if(pd&&pd.t)clearTimeout(pd.t);pd=null;const[a,b]=[...PT.values()];pinch={d0:Math.hypot(a[0]-b[0],a[1]-b[1]),m0:[(a[0]+b[0])/2,(a[1]+b[1])/2],vb0:{...ED.vb}};return}
@@ -1278,7 +1278,7 @@ async function wallDlg(i){const D=ED.D,n=D.pts.length,A=D.pts[i],B=D.pts[(i+1)%n
   push();
   D.au=D.au||{};delete D.au[i];
   if(D.closed&&!D.diag.length){const au=Object.keys(D.au).filter(k=>+k<n);au.forEach(k=>delete D.len[k]);D.len[i]=c;
-   let un=0;for(let k=0;k<n;k++)if(D.len[k]==null)un++;
+   let un=0;for(let k=0;k<n;k++)if(D.len[k]==null&&!D.au[k])un++;
    if(un<=1)rebuild(D);/* поки є кілька стін без розмірів — креслення не чіпаємо, тільки запам'ятовуємо розмір */
    au.forEach(k=>{const a=D.pts[k],b=D.pts[(+k+1)%n];D.len[k]=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*1e4)/1e4})}
   else if(Math.abs(c-c0)>1e-4){if(D.diag.length){D.len[i]=c;solve(D)}else{setLen(i,c);D.len[i]=c}}
@@ -1498,7 +1498,8 @@ function draw3d(){
   if(!V.raf)V.raf=requestAnimationFrame(()=>{if(V){V.raf=0;draw3d()}})});
  const up=e=>{T.delete(e.pointerId);st=null};v3c.addEventListener('pointerup',up);v3c.addEventListener('pointercancel',up);
  v3c.addEventListener('wheel',e=>{if(!V)return;e.preventDefault();V.zoom=Math.min(3,Math.max(0.4,V.zoom*(e.deltaY>0?1/1.1:1.1)));draw3d()},{passive:false})}
-$('#edU').onclick=()=>{const h=ED.hist.pop();if(h){ED.D=JSON.parse(h);ED.dsel=-1;ED.lsel=-1;ED.lstart=null;edDraw()}};
+$('#edU').onclick=()=>{const h=ED.hist.pop();if(h){(ED.redo=ED.redo||[]).push(JSON.stringify(ED.D));ED.D=JSON.parse(h);ED.dsel=-1;ED.lsel=-1;ED.lstart=null;ED.cdraw=null;edBars();edDraw()}};
+$('#edRe').onclick=()=>{const h=(ED.redo||[]).pop();if(h){ED.hist.push(JSON.stringify(ED.D));ED.D=JSON.parse(h);ED.dsel=-1;ED.lsel=-1;ED.lstart=null;ED.cdraw=null;ED.dirty=true;edBars();edDraw()}else toast('Нема що повертати')};
 $('#edZi').onclick=()=>zoom(1/1.25);$('#edZo').onclick=()=>zoom(1.25);
 $('#edL').onclick=()=>{ED.lock=!ED.lock;$('#edL').classList.toggle('on2',ED.lock);edDraw();toast(ED.lock?'Довжини зафіксовано: тягніть будь-який кут':'Довжини не зафіксовані')};
 $('#edR').onclick=()=>{const D=ED.D;if(!D.pts.length)return;push();
@@ -1897,7 +1898,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v41';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v42';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
