@@ -1633,8 +1633,8 @@ function parseGlc(txt,fname){
  const tel=[get('OBJ_ZakTelef'),get('ORG_TELEF'),get('OBJ_ZAKNO')].find(v=>/\d{6,}/.test(v.replace(/\D/g,'')))||'';
  const est={id:uid(),client:{name:get('OBJ_ZakName')||fname.replace(/\.glc$/i,''),phone:tel,addr:get('OBJ_ADDR')||(get('ORG_NAME')!==fname.replace(/\.glc$/i,'')?get('ORG_NAME'):''),date:today()},rooms:[],disc:0,trip:0,note:'',status:'done'};
  rooms.filter(x=>x.pts.length>=3).forEach((x,i)=>{
-  const mx=Math.min(...x.pts.map(p=>p[0])),my=Math.max(...x.pts.map(p=>p[1]));
-  const pts=x.pts.map(([a,b])=>[r1((a-mx)/1000),r1((my-b)/1000)]);
+  const mx=Math.min(...x.pts.map(p=>p[0])),my=Math.min(...x.pts.map(p=>p[1]));
+  const pts=x.pts.map(([a,b])=>[r1((a-mx)/1000),r1((b-my)/1000)]);
   est.rooms.push({id:uid(),name:x.name||'Приміщення '+(i+1),mode:'draw',L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,q:{},D:{pts,closed:true,marks:[],len:Object.fromEntries(pts.map((a,k)=>{const b=pts[(k+1)%pts.length];return[k,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*1e4)/1e4]}))}})});
  return est;
 }
@@ -1668,7 +1668,8 @@ function toGlc(est){
  let ox=1000;
  for(const{r,p:pts}of rooms){
   const PD=prodOf(r),rot=PD?pts.map(([x,y])=>[x*PD.cs+y*PD.sn,-x*PD.sn+y*PD.cs]):pts,mnX=Math.min(...rot.map(q=>q[0]));
-  const maxY=Math.max(...rot.map(q=>q[1])),P=rot.map(([x,y])=>[(x-mnX)*1000+ox,(maxY-y)*1000+1000]),n=P.length,g=geo(r);
+  /* .glc має вісь Y вниз, як і креслення — не перевертаємо, інакше стеля дзеркалиться */
+  const mnY=Math.min(...rot.map(q=>q[1])),P=rot.map(([x,y])=>[(x-mnX)*1000+ox,(y-mnY)*1000+1000]),n=P.length,g=geo(r);
   ox+=(Math.max(...rot.map(q=>q[0]))-mnX+1.5)*1000;
   const ch=i=>{let s='',k=i;do{s=String.fromCharCode(65+k%26)+s;k=Math.floor(k/26)-1}while(k>=0);return s};
   const pt=q=>mm(q[0])+', '+mm(q[1]);
@@ -1954,7 +1955,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v49';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v50';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
