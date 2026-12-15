@@ -447,12 +447,15 @@ function shapeTpl(k,d){const R=v=>Math.round(v*1e4)/1e4;
  if(k==='l')return{pts:[[0,0],[4,0],[4,2],[2,2],[2,3],[0,3]],closed:true,marks:[]};
  if(k==='c'){const r=d/2,o=r/Math.SQRT2,h=R(r-o),c=R(r*Math.SQRT2);return{pts:[[R(r-o),R(r-o)],[R(r+o),R(r-o)],[R(r+o),R(r+o)],[R(r-o),R(r+o)]],closed:true,marks:[],arc:{0:h,1:h,2:h,3:h},len:{0:c,1:c,2:c,3:c},circ:d}}
  return{pts:[],closed:false,marks:[]}}
+/* коли без розміру лишилась одна стіна — вона рахується сама й позначається «≈» */
+function autoLast(D){const n=D.pts.length,U=[];for(let i=0;i<n;i++)if(D.len[i]==null)U.push(i);if(U.length!==1)return;const i=U[0],a=D.pts[i],b=D.pts[(i+1)%n];
+ D.len[i]=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*1e4)/1e4;D.au=D.au||{};D.au[i]=1;toast(`Остання стіна ${LET(i)}${LET((i+1)%n)} — ${cm(D.len[i])} см (пораховано)`)}
 async function allLens(sq){const D=ED.D,n=D.pts.length,W=i=>LET(i)+LET((i+1)%n);
  const f=await form(sq?'Розміри стін, см (досить двох)':'Розміри стін, см',D.pts.map((_,i)=>({k:'w'+i,l:sq&&i>1?`Стіна ${W(i)} (порожньо — як ${W(i-2)})`:`Стіна ${W(i)}`,v:''})));if(!f)return;
  const L={};for(let i=0;i<n;i++){const v=num(f['w'+i])/100;if(v>0)L[i]=v}
  const au={};if(sq)for(let i=0;i<4;i++)if(L[i]==null&&L[(i+2)%4]!=null){L[i]=L[(i+2)%4];au[i]=1}
  push();D.len=L;D.au=au;let un=0;for(let k=0;k<n;k++)if(L[k]==null)un++;
- if(un<=1)rebuild(D);
+ if(un<=1){rebuild(D);autoLast(D)}
  fit();edDraw()}
 function pickShape(base){return new Promise(res=>{const d=$('#dlgL');$('#dlgLt').textContent=base?'Форма дворівневої стелі':'Чим креслити?';
  $('#dlgLf').innerHTML=`<div class="shp">${(base?SHP:[...SHP,SHP2]).map(([k,n,ic])=>`<button type="button" data-k2="${k}"><svg viewBox="0 0 40 40">${ic}</svg>${n}</button>`).join('')}</div>`;
@@ -1279,7 +1282,7 @@ async function wallDlg(i){const D=ED.D,n=D.pts.length,A=D.pts[i],B=D.pts[(i+1)%n
   D.au=D.au||{};delete D.au[i];
   if(D.closed&&!D.diag.length){const au=Object.keys(D.au).filter(k=>+k<n);au.forEach(k=>delete D.len[k]);D.len[i]=c;
    let un=0;for(let k=0;k<n;k++)if(D.len[k]==null&&!D.au[k])un++;
-   if(un<=1)rebuild(D);/* поки є кілька стін без розмірів — креслення не чіпаємо, тільки запам'ятовуємо розмір */
+   if(un<=1){rebuild(D);autoLast(D)}/* поки є кілька стін без розмірів — креслення не чіпаємо, тільки запам'ятовуємо розмір */
    au.forEach(k=>{const a=D.pts[k],b=D.pts[(+k+1)%n];D.len[k]=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*1e4)/1e4})}
   else if(Math.abs(c-c0)>1e-4){if(D.diag.length){D.len[i]=c;solve(D)}else{setLen(i,c);D.len[i]=c}}
   else D.len[i]=c;
@@ -1368,7 +1371,12 @@ function rebuild(D){const p=D.pts,n=p.length;if(n<3)return;
 }
 /* Невідповідність: введена довжина стіни ≠ фактична на кресленні (розміри не сходяться) */
 function lenErr(D){if(!D.closed)return null;const p=D.pts,n=p.length;let w=null;
- if(!(D.diag&&D.diag.length)){let Sx=0,Sy=0;for(let i=0;i<n;i++){if(D.len[i]==null)return null;const b=p[(i+1)%n],d=snapDir(b[0]-p[i][0],b[1]-p[i][1]);Sx+=D.len[i]*d[0];Sy+=D.len[i]*d[1]}
+ if(!(D.diag&&D.diag.length)){const U=[];for(let i=0;i<n;i++)if(D.len[i]==null)U.push(i);
+  if(U.length===1){/* остання стіна рахується сама; якщо решта розмірів між собою суперечить — показуємо, на скільки */
+   const f=U[0],bf=p[(f+1)%n],df=snapDir(bf[0]-p[f][0],bf[1]-p[f][1]);if(Math.abs(df[0])>1e-9&&Math.abs(df[1])>1e-9)return null;
+   let Sx=0,Sy=0;for(let i=0;i<n;i++){if(i===f)continue;const b=p[(i+1)%n],d=snapDir(b[0]-p[i][0],b[1]-p[i][1]);Sx+=D.len[i]*d[0];Sy+=D.len[i]*d[1]}
+   const e=Math.abs(Sx*df[1]-Sy*df[0]);return e>0.005?{i:f,e}:null}
+  if(U.length)return null;let Sx=0,Sy=0;for(let i=0;i<n;i++){if(D.len[i]==null)return null;const b=p[(i+1)%n],d=snapDir(b[0]-p[i][0],b[1]-p[i][1]);Sx+=D.len[i]*d[0];Sy+=D.len[i]*d[1]}
   const e=Math.hypot(Sx,Sy);return e>0.005?{i:n-1,e}:null}
  for(let i=0;i<n;i++){if(D.len[i]==null)continue;const b=p[(i+1)%n],e=Math.abs(Math.hypot(b[0]-p[i][0],b[1]-p[i][1])-D.len[i]);if(e>0.005&&(!w||e>w.e))w={i,e}}return w}
 function setLen(i,L){
