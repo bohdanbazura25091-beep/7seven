@@ -397,6 +397,10 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
 <div id="upd" class="hide"><span>Є нова версія програми</span><button id="updGo" class="pri sm">Оновити</button></div>
 
 <script>
+/* помилки JavaScript показуються червоною смугою зверху, щоб їх можна було сфотографувати */
+(function(){function show(m){try{let b=document.getElementById('jsErr');if(!b){b=document.createElement('div');b.id='jsErr';b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#b00020;color:#fff;font:12px/1.35 system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;white-space:pre-wrap;word-break:break-all';b.onclick=()=>b.remove();document.body.appendChild(b)}b.textContent=(b.textContent+'\n'+m).slice(-700)}catch(e){}}
+window.addEventListener('error',e=>show('Помилка: '+(e.message||'')+' ('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')'));
+window.addEventListener('unhandledrejection',e=>show('Помилка (promise): '+((e.reason&&e.reason.message)||e.reason)))})();
 if(!Array.prototype.at)Object.defineProperty(Array.prototype,'at',{value:function(i){i=Math.trunc(i)||0;if(i<0)i+=this.length;return this[i]},configurable:true,writable:true});
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
