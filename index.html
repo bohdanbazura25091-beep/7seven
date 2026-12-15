@@ -1231,6 +1231,11 @@ function polyTap(p,arr){const D=ED.D,u=U(),dr=ED.cdraw=ED.cdraw||{pts:[]},P=dr.p
  if(!P.length&&!inPoly(q[0],q[1],outline(D,24)))return toast('Почніть усередині кімнати');
  if(l&&ED.ortho){if(Math.abs(q[0]-l[0])>Math.abs(q[1]-l[1]))q[1]=l[1];else q[0]=l[0]}
  if(l&&q[0]===l[0]&&q[1]===l[1])return;P.push(q);edBars();edDraw()}
+/* перенумерувати кути: кут k стає A, далі по колу. Переносить усе, що прив'язане до номера стіни/кута */
+function setStart(D,k){const n=D.pts.length;if(!D.closed||!k||k>=n)return;const m=i=>(i-k+n)%n,re=o=>{if(!o)return o;const r={};for(const j in o)r[m(+j)]=o[j];return r};
+ D.pts=[...D.pts.slice(k),...D.pts.slice(0,k)];D.len=re(D.len);D.au=re(D.au);D.prof=re(D.prof);
+ if(Array.isArray(D.arc)){const a=[];D.arc.forEach((h,i)=>{if(h!=null)a[m(i)]=h});D.arc=a}else D.arc=re(D.arc);
+ for(const d of D.diag||[]){d.a=m(d.a);d.b=m(d.b);if(d.v!=null)d.v=m(d.v)}for(const c of D.nis||[])c.i=m(c.i)}
 async function levBand(){const D=ED.D;if(!D.closed)return toast('Спочатку замкніть контур стін');D.lv=D.lv||[];const k=D.lv.findIndex(c=>c.t==='o'),c=D.lv[k];
  const f=await form('Другий рівень по периметру (короб)',[{k:'w',l:'Ширина від стін, см',v:c?cm(c.w).replace(/\s/g,''):''}]);if(!f)return;const w=inU(f.w);push();
  if(w>0){const n={t:'o',w};if(k>=0)D.lv[k]=n;else D.lv.push(n)}else if(k>=0)D.lv.splice(k,1);edBars();edDraw()}
@@ -1353,7 +1358,9 @@ async function tap(p){
  const lb=sideLabels(D,u).find(l=>Math.abs(l.x-p[0])<u*(l.t.length*.31+.6)&&Math.abs(l.y-p[1])<u*1);
  if(lb)return wallDlg(lb.i);
  if(D.closed){const i=hitV(p,u);if(i<0)return;const a=angles(D).find(x=>x.i===i);if(!a)return;
-  const f=await form(`Кут ${LET(i)}, градусів`,[{k:'g',l:'Кут у кімнаті (90 — прямий, 270 — зовнішній)',v:(Math.round(a.ang*10)/10).toLocaleString('uk-UA')}]);
+  const g0=(Math.round(a.ang*10)/10).toLocaleString('uk-UA'),f=await form(`Кут ${LET(i)}, градусів`,[{k:'g',l:'Кут у кімнаті (90 — прямий, 270 — зовнішній)',v:g0},...(i?[{k:'a0',t:'check',l:`Зробити цей кут точкою A (зараз ${LET(i)})`}]:[])]);
+  if(f&&f.a0&&String(f.g).trim()===g0){push();setStart(D,i);toast(`Кут ${LET(i)} тепер A`);return edDraw()}
+  if(f&&f.a0){setTimeout(()=>{push();setStart(D,i);edDraw()},0)}
   const g=f&&num(f.g);if(!g||g<=0||g>=360||Math.abs(g-180)<0.01)return;push();
   const n=D.pts.length,pa=(i+n-1)%n,pb=(i+1)%n,P=D.pts,la=Math.hypot(P[pa][0]-P[i][0],P[pa][1]-P[i][1]),lb2=Math.hypot(P[pb][0]-P[i][0],P[pb][1]-P[i][1]);
   const th=(g>180?360-g:g)*Math.PI/180,L=Math.sqrt(la*la+lb2*lb2-2*la*lb2*Math.cos(th));
@@ -1924,7 +1931,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v47';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v48';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
