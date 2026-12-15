@@ -120,6 +120,40 @@ drop policy if exists files_d on storage.objects;
 create policy files_d on storage.objects for delete
   using (bucket_id in ('backups','photos') and public.is_owner(((storage.foldername(name))[1])::uuid));
 
+-- ---------- Заявки: людина реєструється сама, власник підтверджує ----------
+-- Після реєстрації в програмі створюється заявка. Поки власник її не підтвердив,
+-- людина нічого не бачить у хмарі і нічого туди не відправляє (дані лише на її телефоні).
+create table if not exists public.join_requests (
+  user_id    uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  org_id     uuid not null references public.orgs(id) on delete cascade,
+  email      text,
+  name       text,                -- ім'я, яке людина вказала при реєстрації
+  phone      text,
+  created_at timestamptz not null default now()
+);
+alter table public.join_requests enable row level security;
+drop policy if exists jr_i on public.join_requests;
+create policy jr_i on public.join_requests for insert with check (user_id = auth.uid());
+drop policy if exists jr_r on public.join_requests;
+create policy jr_r on public.join_requests for select using (user_id = auth.uid() or public.is_owner(org_id));
+drop policy if exists jr_d on public.join_requests;
+create policy jr_d on public.join_requests for delete using (user_id = auth.uid() or public.is_owner(org_id));
+
+-- власник підтверджує: людина стає членом фірми з потрібною роллю, заявка зникає
+create or replace function public.approve_request(uid uuid, r text default 'measurer') returns void
+language plpgsql security definer set search_path = public as $$
+declare o uuid;
+begin
+  select org_id into o from public.join_requests where user_id = uid;
+  if o is null then raise exception 'Заявку не знайдено'; end if;
+  if not public.is_owner(o) then raise exception 'Підтверджувати може лише власник'; end if;
+  if r not in ('owner','measurer','production') then raise exception 'Невідома роль'; end if;
+  insert into public.members(org_id, user_id, role) values (o, uid, r)
+    on conflict (org_id, user_id) do update set role = excluded.role;
+  delete from public.join_requests where user_id = uid;
+end $$;
+-- відхилити = просто видалити заявку (delete from join_requests), це дозволено власнику
+
 -- ---------- Перший запуск: створити фірму і зробити себе власником ----------
 -- 1) Зареєструйтесь у програмі (або Supabase → Authentication → Add user) своєю поштою.
 -- 2) Розкоментуйте і запустіть, підставивши свою пошту:
@@ -127,6 +161,6 @@ create policy files_d on storage.objects for delete
 -- insert into public.members(org_id, user_id, role)
 -- select o.id, u.id, 'owner' from o, auth.users u where u.email = 'ВАША_ПОШТА';
 --
--- Додати замірника (після того як він зареєструвався):
--- insert into public.members(org_id, user_id, role)
--- select (select id from public.orgs where name = '7Seven'), id, 'measurer' from auth.users where email = 'ПОШТА_ЗАМІРНИКА';
+-- 3) Скопіюйте id фірми (select id from public.orgs;) і надішліть його розробнику —
+--    він вшивається в програму, щоб заявки нових людей потрапляли саме у вашу фірму.
+-- Далі нових людей підтверджуєте прямо в програмі: Налаштування → Хмара → Заявки.
