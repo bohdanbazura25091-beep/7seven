@@ -130,7 +130,7 @@ dialog:not([open]){display:none}.nodlg dialog[open]{display:block;position:fixed
 .ed #edS{gap:6px;scrollbar-width:none}.ed #edS button{min-height:32px;padding:4px 10px;font-size:13px;border-radius:99px;white-space:nowrap}.ed #edS .q{color:#e0253a;border-color:#e0253a}.ed #edS .au{color:var(--mut)}.ed #edS .dg{color:#2563eb}.ed #edS .ap{color:var(--mut);border-style:dashed;background:transparent}
 .mic{flex:none;min-height:44px;width:48px;padding:0;font-size:20px;margin-top:4px}.mic.on{background:#e0253a;color:#fff;border-color:#e0253a}.fmic{display:flex;gap:6px;align-items:flex-start}.fmic input{flex:1}
 .doc .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-.mini{display:block;width:100%;max-height:220px;margin-top:10px;background:var(--fld);border-radius:12px;border:1px solid var(--line)}
+.mini{display:block;width:100%;max-height:220px;margin-top:10px;background:#f6f6f4;color-scheme:light;border-radius:12px;border:1px solid var(--line)}
 .doc .plan{width:100%;max-height:340px;margin:6px 0 4px;display:block}
 .doc .lg{font-size:13px;color:#555;margin-bottom:8px}
 @media(max-width:600px){.pl:not(.i5){grid-template-columns:minmax(0,1fr) 90px 40px}.pl:not(.i5)>input[data-f=n]{grid-column:1/-1;font-weight:700}.pl.i5{grid-template-columns:80px minmax(0,1fr) 84px;padding:8px 0;border-bottom:1px solid var(--line)}.pl.i5>input[data-f=n]{grid-column:1/-1;font-weight:700}.pl.i5 .chk{grid-column:1/3}.doc{padding:18px}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1138,6 +1138,7 @@ sv.addEventListener('pointerdown',e=>{if(!ED)return;sv.setPointerCapture(e.point
  if(ED.mode==='wall'&&!ED.D.circ)ED.D.pts.forEach((q,i)=>{if(Math.hypot(q[0]-p[0],q[1]-p[1])<u*1.2)hv=i});
  pd={sx:e.clientX,sy:e.clientY,p,hv,moved:false,hold:false,vb0:{...ED.vb},pushed:false};
  if(hv>=0&&ED.lock&&ED.D.closed&&ED.D.pts.length>=4){pd.lk=true;const P=ED.D.pts,n=P.length;pd.P0=P.map(q=>q.slice());pd.L=P.map((q,k)=>ED.D.len&&ED.D.len[k]!=null?ED.D.len[k]:Math.hypot(P[(k+1)%n][0]-q[0],P[(k+1)%n][1]-q[1]));const a=(hv+Math.floor(n/2))%n;pd.fix=[a,(a+1)%n]}
+ if(hv<0&&!ED.cdraw&&ED.D.closed)pd.obj=objHit(p,u);
  if(S.drag&&hv<0&&ED.mode==='wall'&&!ED.D.closed&&!ED.D.circ&&ED.D.pts.length>=1){pd.dr=true;ED.ghost=dragPt(p);edDraw()}
  if(hv>=0&&!pd.lk)pd.t=setTimeout(()=>{if(pd&&!pd.moved){pd.hold=true;try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}}},320);
 });
@@ -1146,6 +1147,7 @@ sv.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.po
   const w=Math.min(60,Math.max(0.6,v0.w*pinch.d0/Math.max(d,1))),k0=v0.w/r.width,k=w/r.width;
   const wx=v0.x+(pinch.m0[0]-r.left)*k0,wy=v0.y+(pinch.m0[1]-r.top)*k0;ED.vb={x:wx-(m[0]-r.left)*k,y:wy-(m[1]-r.top)*k,w,h:w*r.height/r.width};edDraw();return}
  if(!pd)return;
+ if(pd.obj){if(!pd.moved&&Math.hypot(e.clientX-pd.sx,e.clientY-pd.sy)>8){pd.moved=true;push()}if(pd.moved){objDrag(pd.obj,svgPt(e),pd.p);edDraw()}return}
  if(pd.dr){if(Math.hypot(e.clientX-pd.sx,e.clientY-pd.sy)>8)pd.moved=true;ED.ghost=dragPt(svgPt(e));edDraw();return}
  if(Math.hypot(e.clientX-pd.sx,e.clientY-pd.sy)>8&&!pd.moved){pd.moved=true;if(pd.t)clearTimeout(pd.t)}
  if(!pd.moved&&!pd.hold)return;
@@ -1181,7 +1183,20 @@ function ghostSVG(u){const G=ED.ghost;if(!G)return'';const D=ED.D,P=D.pts,l=P.at
   if(ang!=null)s+=haloT(x+u*.6,y+u*1.4,'∟ '+ang+'°',ink2(),u*1.3,true,'start')}
  s+=`<circle cx="${q[0]}" cy="${q[1]}" r="${u*(G.cl?.55:.4)}" fill="${G.cl?'#16a34a':c}" stroke="#fff" stroke-width="${u*.1}"/>`;return s}
 const ink2=()=>getComputedStyle(document.body).color;
+/* Перетягування пальцем: світильники, лінії світла, вирізи, другі рівні. Крок 1 см */
+function objHit(p,u){const D=ED.D;
+ if(ED.mode==='light'){const i=D.marks.findIndex(m=>Math.hypot(m.x-p[0],m.y-p[1])<u*1.2);if(i>=0)return{t:'m',o:D.marks[i],i,x0:D.marks[i].x,y0:D.marks[i].y};
+}
+ if(ED.mode==='line'&&!ED.lstart){const j=(D.lines||[]).findIndex(l=>dPoly(p,[l.a,l.b])<u*.8);if(j>=0){const l=D.lines[j];return{t:'l',o:l,a0:l.a.slice(),b0:l.b.slice()}}}
+ if(ED.mode==='cut'||ED.mode==='lev'){const arr=(ED.mode==='cut'?D.cuts:D.lv)||[],k=arr.findIndex(c=>c.t!=='o'&&inPoly(p[0],p[1],figPts(c)));
+  if(k>=0)return{t:'f',o:arr[k],k,x0:arr[k].x,y0:arr[k].y,cut:ED.mode==='cut'}}
+ return null}
+function objDrag(ob,p,p0){const c=v=>Math.round(v*100)/100,dx=c(p[0]-p0[0]),dy=c(p[1]-p0[1]),R=v=>Math.round(v*1e4)/1e4;
+ if(ob.t==='m'){ob.o.x=R(ob.x0+dx);ob.o.y=R(ob.y0+dy);ED.lsel=ob.i}
+ else if(ob.t==='l'){ob.o.a=[R(ob.a0[0]+dx),R(ob.a0[1]+dy)];ob.o.b=[R(ob.b0[0]+dx),R(ob.b0[1]+dy)]}
+ else{figMove(ob.o,R(ob.x0+dx)-ob.o.x,R(ob.y0+dy)-ob.o.y);if(ob.cut){ED.csel=ob.k;ED.nsel=-1}else ED.vsel=ob.k}}
 function pend(e){PT.delete(e.pointerId);if(pinch){if(PT.size<2)pinch=null;return}if(!pd)return;const d=pd;pd=null;if(d.t)clearTimeout(d.t);
+ if(d.obj&&d.moved){edDraw();return}
  if(d.dr){const G=ED.ghost;ED.ghost=null;if(e.type!=='pointerup'||!G){edDraw();return}if(!d.moved)return tap(d.p);
   if(G.cl)return tap(ED.D.pts[0]);const l=ED.D.pts.at(-1);if(l&&Math.hypot(G.q[0]-l[0],G.q[1]-l[1])<0.05){edDraw();return}push();ED.D.pts.push(G.q);edDraw();return}
  if(!d.moved&&!d.hold&&e.type==='pointerup')tap(d.p)}
@@ -1955,7 +1970,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v50';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v51';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
