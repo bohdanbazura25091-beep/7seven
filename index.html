@@ -160,7 +160,7 @@ dialog::backdrop{background:#0007}
  .doc{border:0;padding:0;border-radius:0}
  .doc tr{break-inside:avoid}
 }
-body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],body.noest #objPr,body.noest .room details.items,body.noest #edM [data-m=prof],body.noest #ed3,body.noest [data-3d]{display:none!important}
+body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],body.noest #objPr,body.noest .room details.items,body.noest #edM [data-m=prof],body.noest #edM [data-m=light],body.noest #ed3,body.noest [data-3d]{display:none!important}
 #edT{cursor:pointer}
 .sw{position:relative;width:52px;height:32px;flex:0 0 auto;cursor:pointer}.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.sw span{position:absolute;inset:0;border-radius:99px;background:#9aa0aa;transition:.2s;pointer-events:none}.sw span::after{content:'';position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px #0004}.sw input:checked+span{background:var(--acc)}.sw input:checked+span::after{transform:translateX(20px)}
 .doc .shr{border-top:2px solid #16181d;margin-top:18px;padding-top:10px}.doc .shr:first-of-type{margin-top:6px}
@@ -373,7 +373,7 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
  <svg id="sv" xmlns="http://www.w3.org/2000/svg"></svg>
  <div class="tb">
   <div class="row hide" id="edS"></div>
-  <div class="seg" id="edM"><button data-m="wall" class="on">Стіни</button><button data-m="diag">Діаг.</button><button data-m="prof">Профіль</button><button data-m="line" class="hide">Лінії</button><button data-m="light" class="hide">Світло</button><button data-m="cut">Виріз</button><button data-m="lev" class="hide">Рівні</button></div>
+  <div class="seg" id="edM"><button data-m="wall" class="on">Стіни</button><button data-m="diag">Діаг.</button><button data-m="prof">Профіль</button><button data-m="line" class="hide">Лінії</button><button data-m="light">Світло</button><button data-m="cut">Виріз</button><button data-m="lev" class="hide">Рівні</button></div>
   <div class="row edbar" style="flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px">
    <button id="edO" class="sm on2" title="Тільки прямі кути">∟ 90°</button>
    <button id="edZo" class="sm" aria-label="Зменшити">−</button><button id="edZi" class="sm" aria-label="Збільшити">+</button>
@@ -991,9 +991,8 @@ function shape(D,u,ink,edit){
    s+=`<polygon points="${q.map(z=>z.join(',')).join(' ')}" fill="#7c3aed" fill-opacity="${zq?.06:.16}" stroke="#7c3aed" stroke-width="${u*(on?.22:.12)}" stroke-dasharray="${u*.4} ${u*.25}"/>`+haloT(mx,my+u*.3,t,'#7c3aed',u,edit)}}
  s+=(D.marks||[]).map(m=>markSVG(m,u)).join('');
  const lm=edit&&ED&&ED.mode==='light'&&D.closed&&D.marks[ED.lsel];
- if(lm){const o=outline(D,16);s+=`<circle cx="${lm.x}" cy="${lm.y}" r="${u*1.5}" fill="none" stroke="#2563eb" stroke-width="${u*.15}"/>`;
-  for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1]]){const t=ray(o,lm.x,lm.y,dx,dy);if(!isFinite(t))continue;const ex=lm.x+dx*t,ey=lm.y+dy*t,mx=(lm.x+ex)/2+(dy?u*1.4:0),my=(lm.y+ey)/2+(dx?-u*.7:0)+u*.35;
-   s+=`<line x1="${lm.x}" y1="${lm.y}" x2="${ex}" y2="${ey}" stroke="#2563eb" stroke-width="${u*.08}" stroke-dasharray="${u*.3} ${u*.25}"/><text x="${mx}" y="${my}" font-size="${u*.85}" text-anchor="middle" font-weight="800" fill="#2563eb" stroke="#fff" stroke-width="${u*.25}" paint-order="stroke">${cm(t)}</text>`}}
+ if(lm){s+=`<circle cx="${lm.x}" cy="${lm.y}" r="${u*1.5}" fill="none" stroke="#2563eb" stroke-width="${u*.15}"/>`;
+  for(const l of lightLabels(D,lm,u))s+=`<line x1="${lm.x}" y1="${lm.y}" x2="${l.ex}" y2="${l.ey}" stroke="${l.nb?'#f59e0b':'#2563eb'}" stroke-width="${u*.08}" stroke-dasharray="${u*.3} ${u*.25}"/>`+haloT(l.x,l.y,cm(l.t),l.nb?'#b45309':'#2563eb',u,true)}
  for(const a of angles(D)){if(Math.abs(a.ang-180)<0.5)continue;const odd=Math.abs(a.ang-90)>=0.05&&Math.abs(a.ang-270)>=0.05;if(!edit&&!odd)continue;
   s+=`<text x="${a.x+a.bx*u*2}" y="${a.y+a.by*u*2+u*.35}" font-size="${u*.85}" text-anchor="middle" font-weight="${odd?800:600}" fill="${odd?'#e0253a':ink}" fill-opacity="${odd?1:.55}">${angT(a.ang)}</text>`}
  if(D.circ&&D.closed){let cx=0,cy=0;p.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=p.length;cy/=p.length;const r=D.circ/2,t=`Ø ${MMU?mmS(D.circ*1000):cm(D.circ)}`,w=u*(t.length*.62+1);
@@ -1015,6 +1014,18 @@ function planSVG(D,cls){
  const b=bbox(D)||{x:0,y:0,X:4,Y:3},w=Math.max(b.X-b.x,1),h=Math.max(b.Y-b.y,1),u=Math.max(w,h)/30,m=u*(D.circ?6.5:4);
  return`<svg class="${cls}" viewBox="${b.x-m} ${b.y-m} ${w+2*m} ${h+2*m}" xmlns="http://www.w3.org/2000/svg" font-family="Manrope,sans-serif">${shape(D,u,'#16181d',false)}</svg>`;
 }
+/* відстані від вибраного світильника: до чотирьох стін і до найближчого іншого світильника */
+function lightLabels(D,m,u){const o=outline(D,16),r=[];
+ for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1]]){const t=ray(o,m.x,m.y,dx,dy);if(!isFinite(t)||t<1e-3)continue;const ex=m.x+dx*t,ey=m.y+dy*t;
+  r.push({dx,dy,t,ex,ey,x:(m.x+ex)/2+(dy?u*1.4:0),y:(m.y+ey)/2+(dx?-u*.7:0)+u*.35})}
+ let nb=null,bd=Infinity;for(const q of D.marks||[]){if(q===m)continue;const d=Math.hypot(q.x-m.x,q.y-m.y);if(d<bd&&d>1e-3){bd=d;nb=q}}
+ if(nb)r.push({nb,t:bd,ex:nb.x,ey:nb.y,x:(m.x+nb.x)/2,y:(m.y+nb.y)/2-u*.5});
+ return r}
+async function lightLabelEdit(m,l){const D=ED.D,f=await form(l.nb?'Відстань до сусіднього світильника, см':'Відстань до стіни, см',[{k:'d',l:'Відстань, см',v:cm(l.t).replace(/\s/g,'')}]);if(!f)return;
+ const v=num(f.d)/100;if(!(v>0))return toast('Вкажіть відстань');push();const R=z=>Math.round(z*1e4)/1e4;
+ if(l.nb){const dx=(m.x-l.nb.x)/l.t,dy=(m.y-l.nb.y)/l.t;m.x=R(l.nb.x+dx*v);m.y=R(l.nb.y+dy*v)}
+ else{m.x=R(m.x-l.dx*(l.t-v));m.y=R(m.y-l.dy*(l.t-v))}
+ edDraw()}
 function legend(D){const c={};(D.marks||[]).forEach(m=>c[m.id]=(c[m.id]||0)+1);const X=polyGeo(D).X||{};
  const a=Object.entries(c).map(([id,n])=>{const it=S.items.find(x=>x.id===id);return it?esc(it.n)+': '+n:''});
  for(const[id,v]of Object.entries(X)){const it=S.items.find(x=>x.id===id),col=wCol(id)||lCol(id);if(it)a.push(`<i style="background:${col||'#999'}"></i>${esc(it.n)}: ${fmt(v)} м`)}
@@ -1051,14 +1062,14 @@ function openEd(r,tpl){
 function edBars(){const m=ED.mode,P=$('#edP'),A=$('#edA');
  const bt=(id,n,c,on)=>`<button class="sm ${on?'on2':''}" data-p="${esc(id)}"><span style="color:${c}">${id===''?'○':'●'}</span> ${esc(n)}</button>`;
  if(m==='light')P.innerHTML=pal().map((it,i)=>bt(it.id,it.n,COL[i%COL.length],it.id===ED.sel)).join('')||'<span class="mut">Немає позицій «шт» без формули у прайсі</span>';
- else if(m==='prof')P.innerHTML=bt('','Стандартний','#16181d',ED.psel==='')+wallIt().map((it,i)=>bt(it.id,it.n,WCOL[i%WCOL.length],it.id===ED.psel)).join('');
+ else if(m==='prof')P.innerHTML='';
  else if(m==='cut'||m==='lev')P.innerHTML=[['r','▭ Прямок.'],['c','○ Коло'],['p','✎ Креслити'],...(m==='lev'?[['o','⬚ Короб']]:[['n','▤ Ніша']])].map(([k,n])=>`<button class="sm ${ED.ct===k?'on2':''}" data-p="${k}">${n}</button>`).join('');
  else if(m==='line')P.innerHTML=lineIt().map((it,i)=>bt(it.id,it.n,LCOL[i%LCOL.length],it.id===ED.lid)).join('')||'<span class="mut">Позначте в налаштуваннях позиції з типом «лінія»</span>';
  A.innerHTML=m==='light'?'<button class="sm" data-a="calc">💡 Розрахувати й розставити</button><button class="sm" data-a="center">По центру</button><button class="sm" data-a="dist">Відстані</button><button class="sm ghost" data-a="del">Видалити</button>'
   :m==='cut'?(ED.cdraw?'<button class="sm" data-a="cstop">✕ Скасувати малювання</button>':'')+'<button class="sm ghost" data-a="cdel">Видалити вибране</button>'
   :m==='lev'?`<button class="sm" data-a="lvh">Перепад: ${ED.D.lvh?ED.D.lvh+' см':'—'}</button>${ED.cdraw?'<button class="sm" data-a="cstop">✕ Скасувати малювання</button>':''}<button class="sm ghost" data-a="vdel">Видалити рівень</button>`
   :m==='prof'?'<button class="sm" data-a="all">На всі стіни</button>':m==='line'?'<button class="sm ghost" data-a="lclr">Видалити всі лінії</button>':'';
- P.classList.toggle('hide',!['light','prof','line','cut','lev'].includes(m));A.classList.toggle('hide',!A.innerHTML)}
+ P.classList.toggle('hide',!['light','line','cut','lev'].includes(m));A.classList.toggle('hide',!A.innerHTML)}
 function fit(){const W=sv.clientWidth||360,H=sv.clientHeight||500,b=bbox(ED.D);
  let x=-1,y=-1,w=8;if(b){const bw=b.X-b.x+2,bh=b.Y-b.y+2;w=Math.max(bw,bh*W/H,4);x=(b.x+b.X)/2-w/2;y=(b.y+b.Y)/2-w*H/W/2}
  ED.vb={x,y,w,h:w*H/W}}
@@ -1080,11 +1091,11 @@ function edDraw(){
   pal().map((it,i)=>c[it.id]?`<span class="chip" style="color:${COL[i%COL.length]}">${esc(it.n)}: ${c[it.id]}</span>`:'').join('')+
   Object.entries(gg.X||{}).map(([id,v])=>{const it=S.items.find(x=>x.id===id);return it?`<span class="chip" style="color:${wCol(id)||lCol(id)}">${esc(it.n)}: ${fmt(v)} м</span>`:''}).join('');
  $('#edH').textContent=(ED.mode!=='wall'&&!D.closed)?'Спочатку замкніть контур стін.'
-  :ED.mode==='light'?(ED.lsel>=0?'Синім — відстані до стін, см. Торкніться світильника ще раз, щоб ввести точні відстані.':'Оберіть світильник унизу й торкніться місця на плані. Торкніться світильника, щоб побачити відстані до стін.')
+  :ED.mode==='light'?(ED.lsel>=0?'Синім — відстані до стін, жовтим — до сусіднього світильника, см. Торкніться цифри, щоб змінити. Світильник — ще раз: усі відстані разом.':'Оберіть світильник унизу й торкніться місця на плані: відстані до стін виставляться самі. Торкніться світильника, щоб побачити їх і змінити.')
   :(ED.mode==='cut'||ED.mode==='lev')&&ED.ct==='p'?(ED.cdraw?'Торкайтеся кутів контуру. Замкнути — торкніться першої (жовтої) точки.':'Креслення вирізу: торкніться першого кута всередині кімнати, далі інші кути. Потім торкніться цифри сторони, щоб змінити довжину.')
   :ED.mode==='cut'?(ED.ct==='n'?'Гардинна ніша: торкніться стіни, вздовж якої йде ніша, і введіть глибину. Далі програма спитає про загардинне полотно (окреме, бірюзове). Їхня площа віднімається від основного.':'Колона, люк, труба: оберіть форму (прямокутник, коло, «Креслити»), торкніться місця й введіть розміри. Відстані до стін виставляться самі, торкніться цифри відстані, щоб змінити. «Ніша» — гардинна ніша вздовж стіни. Площа віднімається. Торкніться двічі, щоб змінити.')
   :ED.mode==='lev'?'Другий рівень: «По периметру» — короб від стін, або прямокутник чи коло всередині. Рахується площа рівня 2 і довжина переходу.'
-  :ED.mode==='prof'?'Оберіть профіль унизу й торкніться стіни. «Стандартний» повертає звичайний профіль.'
+  :ED.mode==='prof'?'Торкніться стіни (або плашки з розміром під кресленням) і оберіть профіль зі списку. «На всі стіни» ставить один профіль скрізь.'
   :ED.mode==='line'?(ED.lstart?'Торкніться кінця лінії.':'Торкніться початку й кінця лінії або треку. Торкніться лінії, щоб змінити довжину або видалити.')
   :ED.mode==='diag'?(!D.closed?'Спочатку замкніть контур стін.':ED.dsel>=0?`Кут ${LET(ED.dsel)} вибрано. Торкніться другого кута діагоналі.`:`Торкніться двох кутів і введіть діагональ. Для точної форми ${need?`потрібно ще ${need} діаг.`:'діагоналей достатньо'}. Синя цифра — змінити, 0 — видалити.`)
   :!D.pts.length?'Торкніться першого кута кімнати. Двома пальцями — масштаб, одним по порожньому — посунути.'
@@ -1222,16 +1233,22 @@ async function diagDlg(a,b){const D=ED.D,n=D.pts.length,k=D.diag.findIndex(d=>(d
  solve(D);return edDraw()}
 /* плашки розмірів під кресленням: AB 325, CD ≈325 (підлаштовується), AC ≈363 (орієнтовна діагональ) */
 function sizeChips(){const D=ED.D,el=$('#edS'),p=D.pts,n=p.length,sg=D.closed?n:n-1;
- if(!['wall','diag'].includes(ED.mode)||D.circ||sg<1){el.classList.add('hide');el.innerHTML='';return}
+ if(!['wall','diag','prof'].includes(ED.mode)||D.circ||sg<1){el.classList.add('hide');el.innerHTML='';return}
  const sA=Math.sign(sgnArea(p))||1,au=D.au||{},b=[];
  for(let i=0;i<sg;i++){const A=p[i],B=p[(i+1)%n],c=Math.hypot(B[0]-A[0],B[1]-A[1]),h=D.arc&&D.arc[i],w=LET(i)+LET((i+1)%n),m=D.len[i]!=null;
   const v=m?cm(c)+(h?` ⌒${cm(arcInfo(A,B,h,sA,4).len)}`:''):'?';
-  b.push(`<button type="button" class="${!m?'q':au[i]?'au':''}" data-sw="${i}" title="${au[i]?'Підлаштовується під протилежну стіну, доки не введете вручну':''}">${w} ${au[i]?'≈':''}${v}</button>`)}
- if(D.closed&&n>=4){for(const d of D.diag)b.push(`<button type="button" class="dg" data-sd="${d.a},${d.b}">${LET(d.a)}${LET(d.b)} ${cm(d.L)}</button>`);
+  const pit=D.prof&&D.prof[i]&&S.items.find(x=>x.id===D.prof[i]),pc=pit?wCol(pit.id):null;
+  if(ED.mode==='prof'){b.push(`<button type="button" data-sp="${i}" style="${pc?`border-color:${pc};color:${pc}`:''}">${w} ${m?cm(c):'?'} · ${pit?esc(pit.n):'стандартний'}</button>`);continue}
+  b.push(`<button type="button" class="${!m?'q':au[i]?'au':''}" data-sw="${i}" title="${au[i]?'Підлаштовується під протилежну стіну, доки не введете вручну':''}">${w} ${au[i]?'≈':''}${v}${pit?` · <span style="color:${pc}">${esc(pit.n)}</span>`:''}</button>`)}
+ if(D.closed&&n>=4&&ED.mode!=='prof'){for(const d of D.diag)b.push(`<button type="button" class="dg" data-sd="${d.a},${d.b}">${LET(d.a)}${LET(d.b)} ${cm(d.L)}</button>`);
   for(let j=2;j<n-1;j++)if(!D.diag.some(d=>(d.a===0&&d.b===j)||(d.a===j&&d.b===0)))b.push(`<button type="button" class="ap" data-sd="0,${j}" title="Орієнтовно за кресленням. Торкніться, щоб ввести виміряну">${LET(0)}${LET(j)} ≈${cm(Math.hypot(p[j][0]-p[0][0],p[j][1]-p[0][1]))}</button>`)}
  el.innerHTML=b.join('');el.classList.remove('hide')}
-$('#edS').onclick=e=>{const w=e.target.closest('[data-sw]'),d=e.target.closest('[data-sd]');
+$('#edS').onclick=e=>{const w=e.target.closest('[data-sw]'),d=e.target.closest('[data-sd]'),pp=e.target.closest('[data-sp]');if(pp)return profPick([+pp.dataset.sp]);
  if(w)return wallDlg(+w.dataset.sw);if(d){const[a,b]=d.dataset.sd.split(',').map(Number);return diagDlg(a,b)}};
+/* вибір профілю для стін списком: «Стандартний» або позиція типу «стіна» з прайсу */
+async function profPick(ws){const D=ED.D,its=wallIt(),cur=ws.length===1?(D.prof[ws[0]]||''):'';
+ const f=await form(ws.length===1?`Профіль стіни ${LET(ws[0])}${LET((ws[0]+1)%D.pts.length)}`:'Профіль на всі стіни',[{k:'p',l:'Профіль',t:'select',v:cur,o:[['','Стандартний'],...its.map(it=>[it.id,it.n])]}]);if(!f)return;
+ push();for(const i of ws){if(f.p)D.prof[i]=f.p;else delete D.prof[i]}edDraw()}
 async function wallDlg(i){const D=ED.D,n=D.pts.length,A=D.pts[i],B=D.pts[(i+1)%n],c0=Math.hypot(B[0]-A[0],B[1]-A[1]),h0=D.arc[i]||0,a0=h0?cm(arcInfo([0,0],[c0,0],Math.abs(h0),1,4).len).replace(/\s/g,''):'';
   const fl=[{k:'c',l:'Довжина по прямій між кутами, см',v:D.len[i]!=null?cm(c0).replace(/\s/g,''):''},
    {k:'out',l:'дуга назовні',t:'check',v:h0>0},
@@ -1258,16 +1275,19 @@ async function tap(p){
  if(ED.mode==='cut'||ED.mode==='lev')return cutTap(p);
  if(ED.mode==='light'){
   if(!D.closed)return;
+  const sm=D.marks[ED.lsel];
+  if(sm)for(const l of lightLabels(D,sm,u))if(Math.abs(p[0]-l.x)<u*2.2&&Math.abs(p[1]-l.y)<u*1.1&&!D.marks.some(m=>Math.hypot(m.x-p[0],m.y-p[1])<u*1.2))return lightLabelEdit(sm,l);
   const i=D.marks.findIndex(m=>Math.hypot(m.x-p[0],m.y-p[1])<u*1.2);
   if(i>=0){if(ED.lsel===i)return lightDist();ED.lsel=i}
-  else if(ED.sel){push();D.marks.push({x:r3(p[0]),y:r3(p[1]),id:ED.sel});ED.lsel=D.marks.length-1}
+  else if(ED.sel){push();const o=outline(D,16),r5=v=>Math.round(v*20)/20;let x=p[0],y=p[1];const L=ray(o,x,y,-1,0),T=ray(o,x,y,0,-1);
+   if(isFinite(L))x=x-L+r5(L);if(isFinite(T))y=y-T+r5(T);D.marks.push({x:r3(x),y:r3(y),id:ED.sel});ED.lsel=D.marks.length-1}
   return edDraw();
  }
  if(ED.mode==='prof'){
   if(!D.closed)return;const n=D.pts.length;let bi=-1,bd=u*1.3;
   for(let i=0;i<n;i++){const d=dPoly(p,sidePts(D,i));if(d<bd){bd=d;bi=i}}
   const lb=sideLabels(D,u).find(l=>Math.abs(l.x-p[0])<u*(l.t.length*.31+.6)&&Math.abs(l.y-p[1])<u*1);if(bi<0&&lb)bi=lb.i;
-  if(bi<0)return;push();if(!ED.psel||D.prof[bi]===ED.psel)delete D.prof[bi];else D.prof[bi]=ED.psel;return edDraw();
+  if(bi<0)return;return profPick([bi]);
  }
  if(ED.mode==='line'){
   if(!D.closed)return;
@@ -1479,7 +1499,7 @@ $('#edA').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b||!ED)retu
  if(a==='dist')return lightDist();
  if(a==='del'){if(ED.lsel<0)return toast('Спочатку торкніться світильника');push();D.marks.splice(ED.lsel,1);ED.lsel=-1;return edDraw()}
  if(a==='center'){const m=D.marks[ED.lsel];if(!m)return toast('Спочатку торкніться світильника');const c=centroid(outline(D,16));push();m.x=r3(c[0]);m.y=r3(c[1]);return edDraw()}
- if(a==='all'){push();for(let i=0;i<D.pts.length;i++){if(ED.psel)D.prof[i]=ED.psel;else delete D.prof[i]}return edDraw()}
+ if(a==='all')return profPick(D.pts.map((_,i)=>i));
  if(a==='cstop'){ED.cdraw=null;edBars();return edDraw()}
  if(a==='cdel'){if(ED.nsel>=0&&D.nis&&D.nis[ED.nsel]){push();D.nis.splice(ED.nsel,1);ED.nsel=-1;return edDraw()}if(!(ED.csel>=0)||!D.cuts||!D.cuts[ED.csel])return toast('Спочатку торкніться вирізу або ніші');push();D.cuts.splice(ED.csel,1);ED.csel=-1;return edDraw()}
  if(a==='vdel'){if(ED.vsel<0||!D.lv[ED.vsel])return toast('Спочатку торкніться рівня');push();D.lv.splice(ED.vsel,1);ED.vsel=-1;return edDraw()}
