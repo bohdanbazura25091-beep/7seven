@@ -214,12 +214,13 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
    <label>Виїзд / доставка, грн<input id="trip" type="number" inputmode="decimal" min="0" step="50" value="0"></label>
   </div>
   <label style="margin-top:10px">Примітка для клієнта<textarea id="cNote" placeholder="Строки, умови оплати, гарантія..."></textarea></label>
-  <div class="row" style="margin-top:12px"><button id="newEst" class="ghost sm">Новий об'єкт</button></div>
  </div>
  <div class="card" style="margin-top:14px">
   <button id="zShare" class="pri" style="width:100%">📤 Поділитися (PDF)</button>
   <p class="mut" style="margin:8px 0 0;font-size:13px">Збереже об'єкт в «Історію», зробить PDF листа заміру й відкриє «Поділитися» — Viber, Telegram, пошта.</p>
   <button data-go="bSend" style="width:100%;margin-top:10px">Передати у виробництво</button>
+  <button data-go="bSave" style="width:100%;margin-top:10px">💾 Зберегти в історію</button>
+  <button id="newEst" class="pri" style="width:100%;margin-top:10px">＋ Новий об'єкт</button>
  </div>
 </section>
 
@@ -373,7 +374,7 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
 
 <div class="ed hide" id="ed">
  <div class="eb"><button id="edX" class="sm" aria-label="Скасувати">✕</button><span class="t" id="edT">Креслення</span>
-  <button id="edUn" class="sm" aria-label="Одиниці: см або мм">см</button><button id="ed3" class="sm">3D</button><button id="edU" class="sm" aria-label="Скасувати дію">↶</button><button id="edRe" class="sm" aria-label="Повернути дію">↷</button><button id="edOk" class="pri sm">✓ Готово</button></div>
+  <button id="edUn" class="sm" aria-label="Одиниці: см або мм">см</button><button id="ed3" class="sm">3D</button><button id="edU" class="sm" aria-label="Скасувати дію">↶</button><button id="edRe" class="sm" aria-label="Повернути дію">↷</button><button id="edOk" class="pri sm">💾 Зберегти</button></div>
  <div class="ei" id="edI"></div>
  <div class="hint" id="edH"></div>
  <svg id="sv" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -1604,7 +1605,7 @@ $('#edOk').onclick=async()=>{
   const er=lenErr(D);if(er&&!await ask(`Розміри не сходяться на ${cm(er.e)} ${UN()}. Перевірте заміри або додайте діагональ. Зберегти все одно?`))return}
  r.D=D;const c={};D.marks.forEach(m=>c[m.id]=(c[m.id]||0)+1);
  for(const it of pal()){if(c[it.id])r.q[it.id]=String(c[it.id]);else if(r.dm&&r.dm[it.id])r.q[it.id]=''}
- r.dm=c;const nd=needDiag(D);closeEd();toast(nd?`Збережено. Складна форма — бажано зміряти ще ${nd} діаг.`:'Креслення збережено');
+ r.dm=c;const nd=needDiag(D);closeEd();$('#bSave').click();toast(nd?`Збережено в історію. Складна форма — бажано зміряти ще ${nd} діаг.`:'Креслення збережено в історію');
 };
 
 /* ---------- import from Arkulator ---------- */
@@ -1970,7 +1971,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v51';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v52';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
