@@ -451,7 +451,9 @@ async function allLens(sq){const D=ED.D,n=D.pts.length,W=i=>LET(i)+LET((i+1)%n);
  const f=await form(sq?'Розміри стін, см (досить двох)':'Розміри стін, см',D.pts.map((_,i)=>({k:'w'+i,l:sq&&i>1?`Стіна ${W(i)} (порожньо — як ${W(i-2)})`:`Стіна ${W(i)}`,v:''})));if(!f)return;
  const L={};for(let i=0;i<n;i++){const v=num(f['w'+i])/100;if(v>0)L[i]=v}
  const au={};if(sq)for(let i=0;i<4;i++)if(L[i]==null&&L[(i+2)%4]!=null){L[i]=L[(i+2)%4];au[i]=1}
- push();D.len=L;D.au=au;rebuild(D);fit();edDraw()}
+ push();D.len=L;D.au=au;let un=0;for(let k=0;k<n;k++)if(L[k]==null)un++;
+ if(un<=1)rebuild(D);
+ fit();edDraw()}
 function pickShape(base){return new Promise(res=>{const d=$('#dlgL');$('#dlgLt').textContent=base?'Форма дворівневої стелі':'Чим креслити?';
  $('#dlgLf').innerHTML=`<div class="shp">${(base?SHP:[...SHP,SHP2]).map(([k,n,ic])=>`<button type="button" data-k2="${k}"><svg viewBox="0 0 40 40">${ic}</svg>${n}</button>`).join('')}</div>`;
  $('#dlgLy').classList.add('hide');
@@ -932,7 +934,7 @@ function sideLabels(D,u){
   if(D.closed){nx*=sg;ny*=sg}
   const h=D.arc&&D.arc[i];let off=u*1.6,sl=len;if(h){const ai=arcInfo(A,B,h,sg,4);mx=ai.mid[0];my=ai.mid[1];sl=ai.len;if(h<0)off=-off}
   const f=v=>MMU?mmS(v*1000):cm(v);
-  L.push({i,x:mx+nx*off,y:my+ny*off,t:h?(D.circ?f(sl)+' ⌒':`⌒${f(sl)} / ${f(len)}`):f(len),m:!!(D.len&&D.len[i]!=null)})}
+  L.push({i,x:mx+nx*off,y:my+ny*off,t:h?(D.circ?f(sl)+' ⌒':`⌒${f(sl)} / ${f(D.len&&D.len[i]!=null?D.len[i]:len)}`):f(D.len&&D.len[i]!=null?D.len[i]:len),m:!!(D.len&&D.len[i]!=null)})}
  return L;
 }
 /* кут між двома дугами, що плавно переходять одна в одну (коло, овал) — не кут */
@@ -983,9 +985,9 @@ function shape(D,u,ink,edit){
   for(const[k,c]of(D.lv||[]).entries()){const on=sel&&ED.mode==='lev'&&ED.vsel===k;
    if(c.t==='o'){const q=offPoly(outline(D,24),c.w);s+=`<path d="M${outline(D,24).map(z=>z.join(',')).join('L')}Z M${q.map(z=>z.join(',')).join('L')}Z" fill="#2563eb" fill-opacity=".14" fill-rule="evenodd" stroke="none"/><polygon points="${q.map(z=>z.join(',')).join(' ')}" fill="none" stroke="#2563eb" stroke-width="${u*(on?.22:.14)}"/>`;
     const o=outline(D,24),mx=(o[0][0]+o[1][0]+q[0][0]+q[1][0])/4,my=(o[0][1]+o[1][1]+q[0][1]+q[1][1])/4;s+=haloT(mx,my+u*.3,`рівень 2 · короб ${cm(c.w)}`,'#2563eb',u,edit)}
-   else{const q=figPts(c);s+=`<polygon points="${q.map(z=>z.join(',')).join(' ')}" fill="#2563eb" fill-opacity=".14" stroke="#2563eb" stroke-width="${u*(on?.22:.14)}"/>`+haloT(c.x,c.y+c.h/2+u*1.1,`рівень 2 · ${figT(c)}`,'#2563eb',u,edit)+figDims(D,c,'#2563eb',u,edit)+(on&&c.t==='p'?pSideLabels(c,u).map(l=>haloT(l.x,l.y+u*.3,l.t,'#2563eb',u,edit)).join(''):'')}}
+   else{const q=figPts(c);s+=`<polygon points="${q.map(z=>z.join(',')).join(' ')}" fill="#2563eb" fill-opacity=".14" stroke="#2563eb" stroke-width="${u*(on?.22:.14)}"/>`+haloT(c.x,c.y+c.h/2+u*1.1,c.t==='p'?`рівень 2 · ${figT(c)}`:'рівень 2','#2563eb',u,edit)+figDims(D,c,'#2563eb',u,edit)+(on&&c.t==='p'?pSideLabels(c,u).map(l=>haloT(l.x,l.y+u*.3,l.t,'#2563eb',u,edit)).join(''):'')}}
   for(const[k,c]of(D.cuts||[]).entries()){const on=sel&&ED.mode==='cut'&&ED.csel===k,q=figPts(c);
-   s+=`<polygon points="${q.map(z=>z.join(',')).join(' ')}" fill="${edit?edBg():'#fff'}" fill-opacity="${edit?.75:1}" stroke="#e0253a" stroke-width="${u*(on?.22:.14)}" stroke-dasharray="${u*.4} ${u*.25}"/>`+haloT(c.x,c.y+c.h/2+u*1.1,`виріз ${figT(c)}`,'#e0253a',u,edit)+figDims(D,c,'#e0253a',u,edit)+(on&&c.t==='p'?pSideLabels(c,u).map(l=>haloT(l.x,l.y+u*.3,l.t,'#e0253a',u,edit)).join(''):'')}
+   s+=`<polygon points="${q.map(z=>z.join(',')).join(' ')}" fill="${edit?edBg():'#fff'}" fill-opacity="${edit?.75:1}" stroke="#e0253a" stroke-width="${u*(on?.22:.14)}" stroke-dasharray="${u*.4} ${u*.25}"/>`+haloT(c.x,c.y+c.h/2+u*1.1,c.t==='p'?`виріз ${figT(c)}`:'виріз','#e0253a',u,edit)+figDims(D,c,'#e0253a',u,edit)+(on&&c.t==='p'?pSideLabels(c,u).map(l=>haloT(l.x,l.y+u*.3,l.t,'#e0253a',u,edit)).join(''):'')}
   for(const[k,c]of(D.nis||[]).entries()){const q=nisPts(D,c);if(!q)continue;const on=sel&&ED.mode==='cut'&&ED.nsel===k,t=`ніша ${cm(c.d)}×${cm(nisL(q))}`+(c.z?` · загард. ${cm(c.z)}`:''),dd=Math.max(c.d,c.z||0),nx=(q[3][0]-q[0][0])/c.d,ny=(q[3][1]-q[0][1])/c.d,tw=u*.8*.56*t.length,off=u*.9+Math.abs(nx)*tw/2,mx=(q[0][0]+q[1][0])/2+nx*(dd+off),my=(q[0][1]+q[1][1])/2+ny*(dd+off);
    const zq=zagPts(D,c);if(zq)s+=`<polygon points="${zq.map(z=>z.join(',')).join(' ')}" fill="#0d9488" fill-opacity=".22" stroke="#0d9488" stroke-width="${u*.1}"/>`;
    s+=`<polygon points="${q.map(z=>z.join(',')).join(' ')}" fill="#7c3aed" fill-opacity="${zq?.06:.16}" stroke="#7c3aed" stroke-width="${u*(on?.22:.12)}" stroke-dasharray="${u*.4} ${u*.25}"/>`+haloT(mx,my+u*.3,t,'#7c3aed',u,edit)}}
@@ -1074,7 +1076,7 @@ function fit(){const W=sv.clientWidth||360,H=sv.clientHeight||500,b=bbox(ED.D);
  let x=-1,y=-1,w=8;if(b){const bw=b.X-b.x+2,bh=b.Y-b.y+2;w=Math.max(bw,bh*W/H,4);x=(b.x+b.X)/2-w/2;y=(b.y+b.Y)/2-w*H/W/2}
  ED.vb={x,y,w,h:w*H/W}}
 new ResizeObserver(()=>{if(ED&&ED.vb){ED.vb.h=ED.vb.w*sv.clientHeight/Math.max(1,sv.clientWidth);edDraw()}}).observe(sv);
-const U=()=>ED.vb.w/32;
+const U=()=>ED.vb.w/32*Math.min(1,520/Math.max(1,sv.clientWidth));
 function edDraw(){
  const{x,y,w,h}=ED.vb,u=U(),D=ED.D;sv.setAttribute('viewBox',`${x} ${y} ${w} ${h}`);
  let g='';const st=w<5?0.1:0.5,x0=Math.floor(x/st)*st,y0=Math.floor(y/st)*st,maj=v=>Math.abs(v-Math.round(v))<1e-6;
@@ -1168,20 +1170,32 @@ async function lightCalc(){const D=ED.D;if(!D.closed)return;if(!ED.sel)return to
  const pts=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const q=bk([at(c,cols,x0,w),at(r,rows,y0,h)]);if(inPoly(q[0],q[1],o))pts.push(q)}
  push();D.marks=D.marks.filter(m=>m.id!==ED.sel).concat(pts.map(q=>({x:r3(q[0]),y:r3(q[1]),id:ED.sel})));ED.lsel=-1;edDraw();
  toast(`Розставлено ${pts.length} шт.`)}
-function figDist(o,c){const a=c.w/2,b=(c.t==='c'?c.w:c.h)/2;return{l:ray(o,c.x-a,c.y,-1,0),t:ray(o,c.x,c.y-b,0,-1)}}
-function figDimLabels(D,c,u){const o=outline(D,24),d=figDist(o,c),a=c.w/2,b=(c.t==='c'?c.w:c.h)/2,r=[];
- if(isFinite(d.l)&&d.l>1e-3)r.push({k:'l',d:d.l,x:c.x-a-d.l/2,y:c.y-u*.1});
- if(isFinite(d.t)&&d.t>1e-3)r.push({k:'t',d:d.t,x:c.x+u*1.2,y:c.y-b-d.t/2});return r}
-async function figDistEdit(c,l){const f=await form(l.k==='l'?'Відстань від лівої стіни, см':'Відстань від верхньої стіни, см',[{k:'d',l:'Відстань до краю, см',v:cm(l.d).replace(/\s/g,'')}]);if(!f)return;
- const v=num(f.d)/100;if(!(v>=0)||String(f.d).trim()==='')return toast('Вкажіть відстань');push();l.k==='l'?figMove(c,v-l.d,0):figMove(c,0,v-l.d);edDraw()}
+/* геометрія підписів вирізу: розміри на сторонах, чотири відстані до стін (виставляються самі, змінюються дотиком) */
+function figGeom(D,c,u){const o=outline(D,24),a=c.w/2,b=(c.t==='c'?c.w:c.h)/2,ys=Math.max(b*.5,u*.9),xs=Math.max(a*.5,u*1.1),yH=c.y+ys,xV=c.x-xs,L=[],ln=[];
+ const R=(x,y,dx,dy)=>{const t=ray(o,x,y,dx,dy);return isFinite(t)&&t>1e-3?t:null};
+ const l=R(c.x-a,yH,-1,0),r=R(c.x+a,yH,1,0),t=R(xV,c.y-b,0,-1),bt=R(xV,c.y+b,0,1);
+ if(l!=null){L.push({k:'l',d:l,x:c.x-a-l/2,y:yH-u*.4,t:cm(l)});ln.push([c.x-a-l,yH,c.x-a,yH])}
+ if(r!=null){L.push({k:'r',d:r,x:c.x+a+r/2,y:yH-u*.4,t:cm(r)});ln.push([c.x+a,yH,c.x+a+r,yH])}
+ if(t!=null){L.push({k:'t',d:t,x:xV-u*1.2,y:c.y-b-t/2+u*.3,t:cm(t)});ln.push([xV,c.y-b-t,xV,c.y-b])}
+ if(bt!=null){L.push({k:'b',d:bt,x:xV-u*1.2,y:c.y+b+bt/2+u*.3,t:cm(bt)});ln.push([xV,c.y+b,xV,c.y+b+bt])}
+ const S=[];if(c.t==='r'){S.push({k:'w',x:c.x,y:c.y-b-u*.7,t:cm(c.w)},{k:'h',x:c.x+a+u*.7+u*.28*cm(c.h).length,y:c.y-ys*.6,t:cm(c.h)})}
+ else if(c.t==='c')S.push({k:'w',x:c.x,y:c.y-b-u*.7,t:'Ø'+cm(c.w)});
+ return{L,ln,S}}
+function figDimLabels(D,c,u){return figGeom(D,c,u).L}
+function figSizeLabels(D,c,u){return figGeom(D,c,u).S}
+async function figDistEdit(c,l){const nm={l:'лівої',r:'правої',t:'верхньої',b:'нижньої'}[l.k],f=await form('Відстань від '+nm+' стіни, см',[{k:'d',l:'Відстань до краю, см',v:cm(l.d).replace(/\s/g,'')}]);if(!f)return;
+ const v=num(f.d)/100;if(!(v>=0)||String(f.d).trim()==='')return toast('Вкажіть відстань');push();
+ if(l.k==='l')figMove(c,v-l.d,0);else if(l.k==='r')figMove(c,l.d-v,0);else if(l.k==='t')figMove(c,0,v-l.d);else figMove(c,0,l.d-v);edDraw()}
+async function figSizeEdit(c,l){const isC=c.t==='c',cur=l.k==='w'?c.w:c.h,f=await form(isC?'Діаметр, см':l.k==='w'?'Ширина вирізу, см':'Довжина вирізу, см',[{k:'v',l:isC?'Діаметр, см':l.k==='w'?'Ширина (зліва направо), см':'Довжина (згори вниз), см',v:cm(cur).replace(/\s/g,'')}]);if(!f)return;
+ const v=num(f.v)/100;if(!(v>0))return toast('Вкажіть розмір');push();
+ if(isC||l.k==='w'){const d=v-c.w;c.w=Math.round(v*1e4)/1e4;if(isC)c.h=c.w;figMove(c,d/2,isC?d/2:0)}else{const d=v-c.h;c.h=Math.round(v*1e4)/1e4;figMove(c,0,d/2)}edDraw()}
 async function pSideEdit(c,i){const n=c.pts.length,a=c.pts[i],b=c.pts[(i+1)%n],f=await form('Сторона '+(i+1)+' контуру, см',[{k:'L',l:'Довжина, см',v:cm(Math.hypot(b[0]-a[0],b[1]-a[1])).replace(/\s/g,'')}]);if(!f)return;
  const L=num(f.L)/100;if(!(L>0))return toast('Вкажіть довжину');push();c.len=c.len||{};for(let k=0;k<nA(c);k++)if(c.len[k]==null){const q=c.pts[(k+1)%n],r=c.pts[k];c.len[k]=Math.hypot(q[0]-r[0],q[1]-r[1])}
  c.len[i]=L;for(let k=nA(c);k<n;k++)delete c.len[k];const D2={pts:c.pts,len:c.len};rebuild(D2);c.pts=D2.pts;figNorm(c);edDraw()}
-function figDims(D,c,col,u,edit){const o=outline(D,24),d=figDist(o,c),a=c.w/2,b=(c.t==='c'?c.w:c.h)/2;let s='';
- const ln=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${u*.07}" stroke-dasharray="${u*.3} ${u*.22}"/>`;
- if(isFinite(d.l)&&d.l>1e-3){const x0=c.x-a-d.l;s+=ln(x0,c.y,c.x-a,c.y)+haloT(x0+d.l/2,c.y-u*.35,cm(d.l),col,u,edit)}
- if(isFinite(d.t)&&d.t>1e-3){const y0=c.y-b-d.t;s+=ln(c.x,y0,c.x,c.y-b)+haloT(c.x+u*.35,y0+d.t/2+u*.3,cm(d.t),col,u,edit,'start')}
- return s}
+function figDims(D,c,col,u,edit){const g=figGeom(D,c,u);let s='';
+ for(const[x1,y1,x2,y2]of g.ln)s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${u*.07}" stroke-dasharray="${u*.3} ${u*.22}"/>`;
+ for(const l of g.L)s+=haloT(l.x,l.y,l.t,col,u,edit);
+ for(const l of g.S)s+=haloT(l.x,l.y,l.t,col,u,edit);return s}
 async function figForm(title,c,D){const o=outline(D,24),isC=c.t==='c';
  const fl=isC?[{k:'w',l:'Діаметр, см',v:c.w?cm(c.w).replace(/\s/g,''):''}]:[{k:'w',l:'Ширина (зліва направо), см',v:c.w?cm(c.w).replace(/\s/g,''):''},{k:'h',l:'Довжина (згори вниз), см',v:c.h?cm(c.h).replace(/\s/g,''):''}];
  fl.push({t:'note',l:'Відстані до стін виставляться самі — потім торкніться цифри відстані на плані, щоб змінити.'});
@@ -1210,7 +1224,8 @@ async function nisForm(D,c){const p=D.pts,n=p.length,A=p[c.i],B=p[(c.i+1)%n],l=M
  const R=v=>Math.round(v*1e4)/1e4,nn={i:c.i,d:R(d),L:R(L),o:R(o)};if(z)nn.z=R(z);return nn}
 async function cutTap(p){const D=ED.D;if(!D.closed)return toast('Спочатку замкніть контур стін');const isCut=ED.mode==='cut',arr=isCut?(D.cuts=D.cuts||[]):(D.lv=D.lv||[]);
  if(!ED.cdraw){const uu=U();for(const c of arr)if(c.t==='p'&&arr.indexOf(c)===(isCut?ED.csel:ED.vsel))for(const l of pSideLabels(c,uu))if(l.i<nA(c)&&Math.abs(p[0]-l.x)<uu*(l.t.length*.31+.9)&&Math.abs(p[1]-l.y)<uu*1.2)return pSideEdit(c,l.i);
-  for(const c of arr){if(c.t==='o')continue;for(const l of figDimLabels(D,c,uu))if(Math.abs(p[0]-l.x)<uu*2.4&&Math.abs(p[1]-l.y)<uu*1.2)return figDistEdit(c,l)}}
+  for(const c of arr){if(c.t==='o')continue;for(const l of figSizeLabels(D,c,uu))if(Math.abs(p[0]-l.x)<uu*(l.t.length*.31+.9)&&Math.abs(p[1]-l.y)<uu*1.1)return figSizeEdit(c,l)}
+  for(const c of arr){if(c.t==='o')continue;for(const l of figDimLabels(D,c,uu))if(Math.abs(p[0]-l.x)<uu*(l.t.length*.31+.9)&&Math.abs(p[1]-l.y)<uu*1.1)return figDistEdit(c,l)}}
  if(isCut){D.nis=D.nis||[];const ok=arr.some(c=>inPoly(p[0],p[1],figPts(c))),nk=ok?-1:D.nis.findIndex(c=>{const q=nisPts(D,c);return q&&inPoly(p[0],p[1],q)});
   if(nk>=0){ED.csel=-1;if(ED.nsel!==nk){ED.nsel=nk;return edDraw()}const n=await nisForm(D,D.nis[nk]);if(n===0){push();D.nis.splice(nk,1);ED.nsel=-1;edDraw()}else if(n){push();D.nis[nk]=n;edDraw()}return}
   ED.nsel=-1;
@@ -1236,12 +1251,12 @@ function sizeChips(){const D=ED.D,el=$('#edS'),p=D.pts,n=p.length,sg=D.closed?n:
  if(!['wall','diag','prof'].includes(ED.mode)||D.circ||sg<1){el.classList.add('hide');el.innerHTML='';return}
  const sA=Math.sign(sgnArea(p))||1,au=D.au||{},b=[];
  for(let i=0;i<sg;i++){const A=p[i],B=p[(i+1)%n],c=Math.hypot(B[0]-A[0],B[1]-A[1]),h=D.arc&&D.arc[i],w=LET(i)+LET((i+1)%n),m=D.len[i]!=null;
-  const v=m?cm(c)+(h?` ⌒${cm(arcInfo(A,B,h,sA,4).len)}`:''):'?';
+  const cl=m?D.len[i]:c,v=m?cm(cl)+(h?` ⌒${cm(arcInfo(A,B,h,sA,4).len)}`:''):'?';
   const pit=D.prof&&D.prof[i]&&S.items.find(x=>x.id===D.prof[i]),pc=pit?wCol(pit.id):null;
-  if(ED.mode==='prof'){b.push(`<button type="button" data-sp="${i}" style="${pc?`border-color:${pc};color:${pc}`:''}">${w} ${m?cm(c):'?'} · ${pit?esc(pit.n):'стандартний'}</button>`);continue}
+  if(ED.mode==='prof'){b.push(`<button type="button" data-sp="${i}" style="${pc?`border-color:${pc};color:${pc}`:''}">${w} ${m?cm(D.len[i]):'?'} · ${pit?esc(pit.n):'стандартний'}</button>`);continue}
   b.push(`<button type="button" class="${!m?'q':au[i]?'au':''}" data-sw="${i}" title="${au[i]?'Підлаштовується під протилежну стіну, доки не введете вручну':''}">${w} ${au[i]?'≈':''}${v}${pit?` · <span style="color:${pc}">${esc(pit.n)}</span>`:''}</button>`)}
  if(D.closed&&n>=4&&ED.mode!=='prof'){for(const d of D.diag)b.push(`<button type="button" class="dg" data-sd="${d.a},${d.b}">${LET(d.a)}${LET(d.b)} ${cm(d.L)}</button>`);
-  for(let j=2;j<n-1;j++)if(!D.diag.some(d=>(d.a===0&&d.b===j)||(d.a===j&&d.b===0)))b.push(`<button type="button" class="ap" data-sd="0,${j}" title="Орієнтовно за кресленням. Торкніться, щоб ввести виміряну">${LET(0)}${LET(j)} ≈${cm(Math.hypot(p[j][0]-p[0][0],p[j][1]-p[0][1]))}</button>`)}
+  for(let j=2;j<n-1;j++)if(b.every(x=>!x.includes('data-sw')||!x.includes('class="q"'))&&!D.diag.some(d=>(d.a===0&&d.b===j)||(d.a===j&&d.b===0)))b.push(`<button type="button" class="ap" data-sd="0,${j}" title="Орієнтовно за кресленням. Торкніться, щоб ввести виміряну">${LET(0)}${LET(j)} ≈${cm(Math.hypot(p[j][0]-p[0][0],p[j][1]-p[0][1]))}</button>`)}
  el.innerHTML=b.join('');el.classList.remove('hide')}
 $('#edS').onclick=e=>{const w=e.target.closest('[data-sw]'),d=e.target.closest('[data-sd]'),pp=e.target.closest('[data-sp]');if(pp)return profPick([+pp.dataset.sp]);
  if(w)return wallDlg(+w.dataset.sw);if(d){const[a,b]=d.dataset.sd.split(',').map(Number);return diagDlg(a,b)}};
@@ -1250,7 +1265,7 @@ async function profPick(ws){const D=ED.D,its=wallIt(),cur=ws.length===1?(D.prof[
  const f=await form(ws.length===1?`Профіль стіни ${LET(ws[0])}${LET((ws[0]+1)%D.pts.length)}`:'Профіль на всі стіни',[{k:'p',l:'Профіль',t:'select',v:cur,o:[['','Стандартний'],...its.map(it=>[it.id,it.n])]}]);if(!f)return;
  push();for(const i of ws){if(f.p)D.prof[i]=f.p;else delete D.prof[i]}edDraw()}
 async function wallDlg(i){const D=ED.D,n=D.pts.length,A=D.pts[i],B=D.pts[(i+1)%n],c0=Math.hypot(B[0]-A[0],B[1]-A[1]),h0=D.arc[i]||0,a0=h0?cm(arcInfo([0,0],[c0,0],Math.abs(h0),1,4).len).replace(/\s/g,''):'';
-  const fl=[{k:'c',l:'Довжина по прямій між кутами, см',v:D.len[i]!=null?cm(c0).replace(/\s/g,''):''},
+  const fl=[{k:'c',l:'Довжина по прямій між кутами, см',v:D.len[i]!=null?cm(D.len[i]).replace(/\s/g,''):''},
    {k:'out',l:'дуга назовні',t:'check',v:h0>0},
    {k:'in',l:'дуга всередину',t:'check',v:h0<0},
    {k:'a',l:'Довжина дуги по кривій, см (лише якщо дуга)',v:a0}];
@@ -1262,7 +1277,9 @@ async function wallDlg(i){const D=ED.D,n=D.pts.length,A=D.pts[i],B=D.pts[(i+1)%n
   if(cv&&!(aN>c))return toast(aN>0?'Довжина по кривій має бути більшою, ніж по прямій':'Для дуги вкажіть довжину по кривій');
   push();
   D.au=D.au||{};delete D.au[i];
-  if(D.closed&&!D.diag.length){D.len[i]=c;const au=Object.keys(D.au).filter(k=>+k<n);au.forEach(k=>delete D.len[k]);rebuild(D);
+  if(D.closed&&!D.diag.length){const au=Object.keys(D.au).filter(k=>+k<n);au.forEach(k=>delete D.len[k]);D.len[i]=c;
+   let un=0;for(let k=0;k<n;k++)if(D.len[k]==null)un++;
+   if(un<=1)rebuild(D);/* поки є кілька стін без розмірів — креслення не чіпаємо, тільки запам'ятовуємо розмір */
    au.forEach(k=>{const a=D.pts[k],b=D.pts[(+k+1)%n];D.len[k]=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*1e4)/1e4})}
   else if(Math.abs(c-c0)>1e-4){if(D.diag.length){D.len[i]=c;solve(D)}else{setLen(i,c);D.len[i]=c}}
   else D.len[i]=c;
