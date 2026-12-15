@@ -1,0 +1,132 @@
+-- 7Seven · креслярка замірника → Supabase
+-- Запускати один раз: Supabase → SQL Editor → New query → вставити весь файл → Run.
+-- Нічого секретного тут немає. Доступ до даних обмежують правила RLS нижче.
+
+-- ---------- Фірма і люди ----------
+create table if not exists public.orgs (
+  id   uuid primary key default gen_random_uuid(),
+  name text not null
+);
+
+create table if not exists public.members (
+  org_id  uuid not null references public.orgs(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  role    text not null default 'measurer' check (role in ('owner','measurer','production')),
+  primary key (org_id, user_id)
+);
+
+-- чи входить поточний користувач у фірму (security definer — щоб правила не зациклювались)
+create or replace function public.is_member(o uuid) returns boolean
+language sql stable security definer set search_path = public as
+$$ select exists(select 1 from public.members m where m.org_id = o and m.user_id = auth.uid()) $$;
+
+create or replace function public.is_owner(o uuid) returns boolean
+language sql stable security definer set search_path = public as
+$$ select exists(select 1 from public.members m where m.org_id = o and m.user_id = auth.uid() and m.role = 'owner') $$;
+
+-- ---------- Об'єкти (заміри + кошториси + креслення) ----------
+-- data — весь об'єкт так, як його зберігає програма (той самий JSON, що в історії на телефоні).
+-- Решта колонок — копії полів для пошуку і списку.
+create table if not exists public.estimates (
+  id          text primary key,                 -- id об'єкта з програми (E.id)
+  org_id      uuid not null references public.orgs(id) on delete cascade,
+  created_by  uuid not null default auth.uid() references auth.users(id),
+  updated_by  uuid default auth.uid() references auth.users(id),
+  client_name text,
+  phone       text,
+  addr        text,
+  mdate       date,                             -- дата заміру
+  status      text,
+  ord         text,                             -- номер замовлення
+  total       numeric,
+  area        numeric,
+  saved       bigint not null,                  -- час збереження на телефоні, мс (для «новіша зміна перемагає»)
+  deleted     boolean not null default false,   -- видалення м'яке: щоб інші телефони теж його прибрали
+  data        jsonb not null,
+  updated_at  timestamptz not null default now()
+);
+create index if not exists estimates_org_upd on public.estimates (org_id, updated_at);
+
+-- ---------- Налаштування фірми (прайс, профілі, полотна) ----------
+create table if not exists public.settings (
+  org_id     uuid primary key references public.orgs(id) on delete cascade,
+  data       jsonb not null,
+  saved      bigint not null,
+  updated_at timestamptz not null default now()
+);
+
+-- updated_at ставить сервер, а не телефон
+create or replace function public.touch() returns trigger language plpgsql as
+$$ begin new.updated_at = now(); new.updated_by = auth.uid(); return new; end $$;
+drop trigger if exists estimates_touch on public.estimates;
+create trigger estimates_touch before insert or update on public.estimates for each row execute function public.touch();
+create or replace function public.touch2() returns trigger language plpgsql as
+$$ begin new.updated_at = now(); return new; end $$;
+drop trigger if exists settings_touch on public.settings;
+create trigger settings_touch before insert or update on public.settings for each row execute function public.touch2();
+
+-- новіша зміна перемагає: старіша (менший saved) не перезапише новішу
+create or replace function public.keep_newer() returns trigger language plpgsql as
+$$ begin if tg_op = 'UPDATE' and new.saved < old.saved then return null; end if; return new; end $$;
+drop trigger if exists estimates_newer on public.estimates;
+create trigger estimates_newer before update on public.estimates for each row execute function public.keep_newer();
+drop trigger if exists settings_newer on public.settings;
+create trigger settings_newer before update on public.settings for each row execute function public.keep_newer();
+
+-- ---------- Правила доступу (RLS): уся фірма бачить усе своє, чуже — ніхто ----------
+alter table public.orgs      enable row level security;
+alter table public.members   enable row level security;
+alter table public.estimates enable row level security;
+alter table public.settings  enable row level security;
+
+drop policy if exists orgs_r on public.orgs;
+create policy orgs_r on public.orgs for select using (public.is_member(id));
+
+drop policy if exists members_r on public.members;
+create policy members_r on public.members for select using (public.is_member(org_id));
+drop policy if exists members_w on public.members;
+create policy members_w on public.members for all using (public.is_owner(org_id)) with check (public.is_owner(org_id));
+
+drop policy if exists est_r on public.estimates;
+create policy est_r on public.estimates for select using (public.is_member(org_id));
+drop policy if exists est_i on public.estimates;
+create policy est_i on public.estimates for insert with check (public.is_member(org_id));
+drop policy if exists est_u on public.estimates;
+create policy est_u on public.estimates for update using (public.is_member(org_id)) with check (public.is_member(org_id));
+-- справжнє видалення рядка — лише власник (у програмі видалення м'яке: deleted = true)
+drop policy if exists est_d on public.estimates;
+create policy est_d on public.estimates for delete using (public.is_owner(org_id));
+
+drop policy if exists set_r on public.settings;
+create policy set_r on public.settings for select using (public.is_member(org_id));
+drop policy if exists set_w on public.settings;
+create policy set_w on public.settings for all using (public.is_member(org_id)) with check (public.is_member(org_id));
+
+-- ---------- Сховище файлів: JSON-копії і фото ----------
+-- шлях файлу завжди починається з id фірми: <org_id>/...
+insert into storage.buckets (id, name, public) values ('backups','backups',false) on conflict (id) do nothing;
+insert into storage.buckets (id, name, public) values ('photos','photos',false)  on conflict (id) do nothing;
+
+drop policy if exists files_r on storage.objects;
+create policy files_r on storage.objects for select
+  using (bucket_id in ('backups','photos') and public.is_member(((storage.foldername(name))[1])::uuid));
+drop policy if exists files_i on storage.objects;
+create policy files_i on storage.objects for insert
+  with check (bucket_id in ('backups','photos') and public.is_member(((storage.foldername(name))[1])::uuid));
+drop policy if exists files_u on storage.objects;
+create policy files_u on storage.objects for update
+  using (bucket_id in ('backups','photos') and public.is_member(((storage.foldername(name))[1])::uuid));
+drop policy if exists files_d on storage.objects;
+create policy files_d on storage.objects for delete
+  using (bucket_id in ('backups','photos') and public.is_owner(((storage.foldername(name))[1])::uuid));
+
+-- ---------- Перший запуск: створити фірму і зробити себе власником ----------
+-- 1) Зареєструйтесь у програмі (або Supabase → Authentication → Add user) своєю поштою.
+-- 2) Розкоментуйте і запустіть, підставивши свою пошту:
+-- with o as (insert into public.orgs(name) values ('7Seven') returning id)
+-- insert into public.members(org_id, user_id, role)
+-- select o.id, u.id, 'owner' from o, auth.users u where u.email = 'ВАША_ПОШТА';
+--
+-- Додати замірника (після того як він зареєструвався):
+-- insert into public.members(org_id, user_id, role)
+-- select (select id from public.orgs where name = '7Seven'), id, 'measurer' from auth.users where email = 'ПОШТА_ЗАМІРНИКА';
