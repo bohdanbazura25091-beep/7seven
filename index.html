@@ -438,6 +438,9 @@ const DEF={name:'7Seven',phone:'',req:'',foot:'Кошторис дійсний 1
   {id:'lamp',n:'Закладна + монтаж світильника',u:'шт',p:250,a:''},
   {id:'lus',n:'Закладна + монтаж люстри',u:'шт',p:400,a:''},
   {id:'pipe',n:'Обхід труби',u:'шт',p:150,a:''},
+  {id:'v50',n:'Витяжка Ø50 мм',u:'шт',p:200,a:''},
+  {id:'v100',n:'Витяжка Ø100 мм',u:'шт',p:200,a:''},
+  {id:'v150',n:'Витяжка Ø150 мм',u:'шт',p:250,a:''},
   {id:'karn',n:'Ніша під карниз',u:'м.п.',p:450,a:'',t:'wall'},
   {id:'shad',n:'Тіньовий профіль',u:'м.п.',p:350,a:'',t:'wall'},
   {id:'park',n:'Парящий профіль з LED',u:'м.п.',p:650,a:'',t:'wall'},
@@ -448,6 +451,7 @@ const DEF={name:'7Seven',phone:'',req:'',foot:'Кошторис дійсний 1
 let S=Object.assign({},DEF,load('7s_set',{}));
 const AF={perim:'D',corners:'E+F',area:'A'};
 function migrate(){for(const it of S.items){if(it.f===undefined){it.f=AF[it.a]||'';delete it.a}}
+ if(!S.v3){S.v3=1;let at=S.items.findIndex(x=>x.id==='pipe');for(const id of['v50','v100','v150'])if(!S.items.some(x=>x.id===id)){const d=DEF.items.find(x=>x.id===id);at=at<0?S.items.length-1:at;S.items.splice(++at,0,{...d,f:''})}}
  if(!S.v2){S.v2=1;const T={karn:'wall',shad:'wall',line:'line'};for(const it of S.items)if(!it.t&&T[it.id])it.t=T[it.id];
   for(const d of DEF.items)if((d.id==='park'||d.id==='trek')&&!S.items.some(x=>x.id===d.id)){const i=S.items.findIndex(x=>x.id===(d.id==='park'?'shad':'line'));S.items.splice(i<0?S.items.length:i+1,0,{...d,f:''})}}}
 const CAT0=[["CL001","Лакова біла 2,00 м","CLASSIC",2000,2.8],["CL002","Лакова біла 2,40 м","CLASSIC",2400,2.8],["CL003","Лакова біла 2,70 м","CLASSIC",2700,2.8],["CL004","Лакова біла 3,00 м","CLASSIC",3000,2.8],["CL005","Лакова біла 3,20 м","CLASSIC",3200,2.8],["CL006","Лакова біла 3,60 м","CLASSIC",3600,2.8],["CL007","Лакова біла 4,00 м","CLASSIC",4000,3.2],["CL008","Лакова біла 5,00 м","CLASSIC",5000,3.2],["CL018","Матова біла 2,00 м","CLASSIC",2000,2.5],["CL019","Матова біла 2,40 м","CLASSIC",2400,2.5],["CL020","Матова біла 2,70 м","CLASSIC",2700,2.5],["CL021","Матова біла 3,00 м","CLASSIC",3000,2.5],["CL022","Матова біла 3,20 м","CLASSIC",3200,2.5],["CL028","Матова біла 3,40 м","CLASSIC",3400,2.5],["CL023","Матова біла 3,60 м","CLASSIC",3600,2.5],["CL024","Матова біла 4,00 м","CLASSIC",4000,2.75],["CL025","Матова біла 4,50 м","CLASSIC",4500,2.75],["CL026","Матова біла 5,00 м","CLASSIC",5000,2.75],["CL009","Сатинова біла 2,00 м","CLASSIC",2000,2.5],["CL010","Сатинова біла 2,40 м","CLASSIC",2400,2.5],["CL011","Сатинова біла 2,70 м","CLASSIC",2700,2.5],["CL012","Сатинова біла 3,00 м","CLASSIC",3000,2.5],["CL013","Сатинова біла 3,20 м","CLASSIC",3200,2.5],["CL014","Сатинова біла 3,60 м","CLASSIC",3600,2.5],["CL015","Сатинова біла 4,00 м","CLASSIC",4000,2.75],["CL016","Сатинова біла 4,50 м","CLASSIC",4500,2.75],["CL017","Сатинова біла 5,00 м","CLASSIC",5000,2.75],["MR001","Лакова біла 2,00 м","PREMIUM",2000,3.0],["MR002","Лакова біла 2,40 м","PREMIUM",2400,3.0],["MR003","Лакова біла 2,70 м","PREMIUM",2700,3.0],["MR004","Лакова біла 3,00 м","PREMIUM",3000,3.0],["MR005","Лакова біла 3,20 м","PREMIUM",3200,3.0],["MR006","Лакова біла 3,60 м","PREMIUM",3600,3.0],["MR007","Лакова біла 4,00 м","PREMIUM",4000,3.5],["MR008","Лакова біла 4,50 м","PREMIUM",4500,3.5],["MR009","Лакова біла 5,00 м","PREMIUM",5000,3.5],["MR010","Лакова кольорова 2,00 м","PREMIUM",2000,3.1],["MR011","Лакова кольорова 2,40 м","PREMIUM",2400,3.1],["MR012","Лакова кольорова 2,70 м","PREMIUM",2700,3.1],["MR013","Лакова кольорова 3,20 м","PREMIUM",3200,3.1],["MR014","Лакова кольорова 3,60 м","PREMIUM",3600,3.1],["MR015","Лакова кольорова 4,00 м","PREMIUM",4000,3.7],["MR016","Лакова кольорова 5,00 м","PREMIUM",5000,3.7],["MR017","Матова біла 1,50 м","PREMIUM",1500,2.8],["MR018","Матова біла 2,00 м","PREMIUM",2000,2.8],["MR019","Матова біла 2,40 м","PREMIUM",2400,2.8],["MR154","Матова біла 2,60 м","PREMIUM",2600,2.8],["MR020","Матова біла 2,70 м","PREMIUM",2700,2.8],["MR021","Матова біла 3,00 м","PREMIUM",3000,2.8],["MR82","Матова біла 3,20 м","PREMIUM",3200,2.8],["MR139","Матова біла 3,40 м","PREMIUM",3400,2.8],["MR155","Матова біла 3,50 м","PREMIUM",3500,2.8],["MR023","Матова біла 3,60 м","PREMIUM",3600,2.8],["MR024","Матова біла 4,00 м","PREMIUM",4000,3.05],["MR145","Матова біла 4.25 м","PREMIUM",4250,3.05],["MR025","Матова біла 4,50 м","PREMIUM",4500,3.05],["MR146","Матова біла 4,750 м","PREMIUM",4750,3.05],["MR026","Матова біла 5,00 м","PREMIUM",5000,3.05],["CL027","Матова біла 5,40 м","PREMIUM",5400,3.4],["MR152","Матова біла 5,50 м","PREMIUM",5500,3.4],["MR027","Матова біла 5,80 м","PREMIUM",5800,3.4],["MR153","Матова біла 6,00 м","PREMIUM",6000,4.2],["MR028","Матова кольорова 2,00 м","PREMIUM",2000,3.05],["MR029","Матова кольорова 2,70 м","PREMIUM",2700,3.05],["MR030","Матова кольорова 3,20 м","PREMIUM",3200,3.05],["MR136","Матова кольорова 3,60 м","PREMIUM",3600,3.05],["MR031","Матова кольорова 4,00 м","PREMIUM",4000,3.45],["MR140","Матова кольорова 4,50 м","PREMIUM",4500,3.45],["MR032","Матова кольорова 5,00 м","PREMIUM",5000,3.45],["MR033","Сатинова біла 2,00 м","PREMIUM",2000,2.8],["MR034","Сатинова біла 2,40 м","PREMIUM",2400,2.8],["MR035","Сатинова біла 2,70 м","PREMIUM",2700,2.8],["MR036","Сатинова біла 3,00 м","PREMIUM",3000,2.8],["MR037","Сатинова біла 3,20 м","PREMIUM",3200,2.8],["MR038","Сатинова біла 3,60 м","PREMIUM",3600,2.8],["MR039","Сатинова біла 4,00 м","PREMIUM",4000,3.05],["MR040","Сатинова біла 4,50 м","PREMIUM",4500,3.05],["MR041","Сатинова біла 5,00 м","PREMIUM",5000,3.05],["MR042","Сатинова кольорова 2,00 м","PREMIUM",2000,3.05],["MR043","Сатинова кольорова 2,70 м","PREMIUM",2700,3.05],["MR044","Сатинова кольорова 3,20 м","PREMIUM",3200,3.05],["MR138","Сатинова кольорова 3,60 м","PREMIUM",3600,3.05],["MR045","Сатинова кольорова 4,00 м","PREMIUM",4000,3.45],["MR046","Сатинова кольорова 5,00 м","PREMIUM",5000,3.45],["MR022","Матова біла текстурна 3,20 м","ЕКСКЛЮЗИВИ",3200,5.9],["MR048","Перламутр 1,30 м","ЕКСКЛЮЗИВИ",1300,7.9],["MR047","Металік 3,20 м","ЕКСКЛЮЗИВИ",3200,7.9],["MR051","Галактика біла 3,20 м","ЕКСКЛЮЗИВИ",3200,7.9],["MR052","Галактика кольорова 3,20 м","ЕКСКЛЮЗИВИ",3200,7.9],["MR053","Thread 3,20 м","ЕКСКЛЮЗИВИ",3200,5.9],["MR054","SKY PRINT","ЕКСКЛЮЗИВИ",3200,7.9],["MR055","Translucent","ЕКСКЛЮЗИВИ",3200,4.7],["MR137","Тканина Descor 3,20 м","ЕКСКЛЮЗИВИ",3200,7.9],["MR150","Тканина Descor 4.0 м","ЕКСКЛЮЗИВИ",4000,7.9],["MR151","ST-96/19","ЕКСКЛЮЗИВИ",3200,7.9],["H01","Сатинова біла 5,50 м","ЕКСКЛЮЗИВИ",5500,3.4],["M150","Прозора плівка","ЕКСКЛЮЗИВИ",3200,7.9]];
@@ -930,7 +934,10 @@ $('#bLogoX').onclick=()=>{S.logo='';saveS();rSet()};
 $('#fLogo').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,400/img.width,160/img.height),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);S.logo=c.toDataURL('image/png');saveS();rSet();URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)};
 
 /* ---------- drawing ---------- */
-const COL=['#e0253a','#f59e0b','#2563eb','#059669','#7c3aed','#0891b2'];
+const COL=['#e0253a','#f59e0b','#2563eb','#059669','#7c3aed','#6b7280'];
+/* витяжка: назва містить «витяж», діаметр — число перед «мм» (в метрах). Свій колір — бірюзовий */
+const VCOL='#0d9488',ventD=it=>{const n=(it&&it.n)||'';if(!/витяж/i.test(n))return 0;const m=n.match(/(\d+)\s*мм/i);return m?+m[1]/1000:0.1},isVent=it=>!!ventD(it);
+const mCol=(it,i)=>isVent(it)?VCOL:COL[i%COL.length];
 const WCOL=['#7c3aed','#0891b2','#ea580c','#16a34a','#db2777','#4f46e5'],LCOL=['#f59e0b','#06b6d4','#e11d48','#65a30d','#9333ea'];
 const wallIt=()=>S.items.filter(it=>it.t==='wall'),lineIt=()=>S.items.filter(it=>it.t==='line');
 const wCol=id=>{const k=wallIt().findIndex(x=>x.id===id);return k<0?null:WCOL[k%WCOL.length]};
@@ -977,7 +984,8 @@ function angles(D){
 }
 const angT=a=>Math.abs(a-90)<0.05?'90°':Math.abs(a-270)<0.05?'270°':(Math.round(a*10)/10).toLocaleString('uk-UA')+'°';
 function markSVG(m,u){
- const k=pal().findIndex(it=>it.id===m.id),c=COL[(k<0?0:k)%COL.length],s=u*0.9;
+ const P=pal(),k=P.findIndex(it=>it.id===m.id),c=COL[(k<0?0:k)%COL.length],s=u*0.9,vd=ventD(P[k]);
+ if(vd){const r=Math.max(vd/2,s*.6),g=r*.6;return`<g><circle cx="${m.x}" cy="${m.y}" r="${r}" fill="${VCOL}" fill-opacity=".18" stroke="${VCOL}" stroke-width="${s*.16}"/>${[-.5,0,.5].map(t=>`<line x1="${m.x-g*Math.sqrt(1-t*t)}" y1="${m.y+t*g}" x2="${m.x+g*Math.sqrt(1-t*t)}" y2="${m.y+t*g}" stroke="${VCOL}" stroke-width="${s*.1}"/>`).join('')}<text x="${m.x}" y="${m.y+r+s*.75}" font-size="${s*.6}" text-anchor="middle" font-weight="800" fill="${VCOL}">Ø${Math.round(vd*1000)}</text></g>`}
  if(k<=0)return`<g><circle cx="${m.x}" cy="${m.y}" r="${s*.55}" fill="${c}"/>${[0,1,2,3,4,5,6,7].map(a=>{const t=a*Math.PI/4;return`<line x1="${m.x+Math.cos(t)*s*.75}" y1="${m.y+Math.sin(t)*s*.75}" x2="${m.x+Math.cos(t)*s*1.1}" y2="${m.y+Math.sin(t)*s*1.1}" stroke="${c}" stroke-width="${s*.14}"/>`}).join('')}</g>`;
  if(k===1)return`<g><circle cx="${m.x}" cy="${m.y}" r="${s*1.1}" fill="none" stroke="${c}" stroke-width="${s*.18}"/>${[0,1,2,3,4,5].map(a=>{const t=a*Math.PI/3;return`<circle cx="${m.x+Math.cos(t)*s*.7}" cy="${m.y+Math.sin(t)*s*.7}" r="${s*.25}" fill="${c}"/>`}).join('')}<circle cx="${m.x}" cy="${m.y}" r="${s*.3}" fill="${c}"/></g>`;
  return`<rect x="${m.x-s*.6}" y="${m.y-s*.6}" width="${s*1.2}" height="${s*1.2}" rx="${s*.2}" fill="${c}" transform="rotate(45 ${m.x} ${m.y})"/>`;
@@ -1085,7 +1093,7 @@ function openEd(r,tpl){
 }
 function edBars(){const m=ED.mode,P=$('#edP'),A=$('#edA');
  const bt=(id,n,c,on)=>`<button class="sm ${on?'on2':''}" data-p="${esc(id)}"><span style="color:${c}">${id===''?'○':'●'}</span> ${esc(n)}</button>`;
- if(m==='light')P.innerHTML=pal().map((it,i)=>bt(it.id,it.n,COL[i%COL.length],it.id===ED.sel)).join('')||'<span class="mut">Немає позицій «шт» без формули у прайсі</span>';
+ if(m==='light')P.innerHTML=pal().map((it,i)=>bt(it.id,it.n,mCol(it,i),it.id===ED.sel)).join('')||'<span class="mut">Немає позицій «шт» без формули у прайсі</span>';
  else if(m==='prof')P.innerHTML='';
  else if(m==='cut'||m==='lev')P.innerHTML=[['r','▭ Прямок.'],['c','○ Коло'],['p','✎ Креслити'],...(m==='lev'?[['o','⬚ Короб']]:[['n','▤ Ніша']])].map(([k,n])=>`<button class="sm ${ED.ct===k?'on2':''}" data-p="${k}">${n}</button>`).join('');
  else if(m==='line')P.innerHTML=lineIt().map((it,i)=>bt(it.id,it.n,LCOL[i%LCOL.length],it.id===ED.lid)).join('')||'<span class="mut">Позначте в налаштуваннях позиції з типом «лінія»</span>';
@@ -1115,7 +1123,7 @@ function edDraw(){
    const er=lenErr(D);
    return (er?`<span class="chip" style="background:#e0253a;color:#fff">Розміри не сходяться на ${cm(er.e)} ${UN()}</span>`:'')+(!D.closed||m?`<span class="chip">S і P — коли будуть усі розміри${m?` (ще ${m} ст.)`:''}</span>`:`<span class="chip">S ${fmt(gg.A)} м²</span><span class="chip">P ${fmt(gg.P)} м</span>`)})()}<span class="chip">кутів ${gg.C}${gg.F?` (${gg.E} внутр. · ${gg.F} зовн.)`:''}</span>`+
   (D.diag.length?`<span class="chip" style="color:#2563eb">діагоналей ${D.diag.length}</span>`:'')+(needDiag(D)?`<span class="chip warn">Складна форма — бажано зміряти ще ${needDiag(D)} діаг.</span>`:D.closed&&!D.circ&&D.pts.length===4&&!D.diag.length&&oddAng(D)?`<span class="chip">Кути не 90° — діагональ уточнить форму</span>`:'')+
-  pal().map((it,i)=>c[it.id]?`<span class="chip" style="color:${COL[i%COL.length]}">${esc(it.n)}: ${c[it.id]}</span>`:'').join('')+
+  pal().map((it,i)=>c[it.id]?`<span class="chip" style="color:${mCol(it,i)}">${esc(it.n)}: ${c[it.id]}</span>`:'').join('')+
   Object.entries(gg.X||{}).map(([id,v])=>{const it=S.items.find(x=>x.id===id);return it?`<span class="chip" style="color:${wCol(id)||lCol(id)}">${esc(it.n)}: ${fmt(v)} м</span>`:''}).join('');
  $('#edH').textContent=(ED.mode!=='wall'&&!D.closed)?'Спочатку замкніть контур стін.'
   :ED.mode==='light'?(ED.lsel>=0?'Синім — відстані до стін, жовтим — до сусіднього світильника, '+UN()+'. Торкніться цифри, щоб змінити. Світильник — ще раз: усі відстані разом.':'Оберіть світильник унизу й торкніться місця на плані: відстані до стін виставляться самі. Торкніться світильника, щоб побачити їх і змінити.')
@@ -1507,7 +1515,7 @@ $('#v3R').onclick=()=>{V.yaw=null;V.pit=1.5;V.zoom=1;draw3d()};
 $('#v3H').onclick=async()=>{const f=await form('Висота приміщення, см',[{k:'h',l:'Від підлоги до стелі',v:Math.round((V.D.h||2.7)*100)}]);const h=f&&num(f.h)/100;if(h>=1.5&&h<=10){V.D.h=h;if(V.r)V.r.ht=String(Math.round(h*100));if(ED)ED.dirty=true;V.onH&&V.onH();draw3d()}};
 new ResizeObserver(()=>V&&draw3d()).observe(v3c);
 const vsub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vdot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],vcr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],vn=a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
-const kindOf=it=>{const n=((it&&it.n)||'').toLowerCase();return/тіньов/.test(n)?'shadow':/паря|led|лед/.test(n)?'glow':/карниз|ніш/.test(n)?'niche':/трек/.test(n)?'track':/люстр/.test(n)?'lus':/труб/.test(n)?'pipe':/лін/.test(n)?'line':'other'};
+const kindOf=it=>{const n=((it&&it.n)||'').toLowerCase();return/тіньов/.test(n)?'shadow':/паря|led|лед/.test(n)?'glow':/карниз|ніш/.test(n)?'niche':/трек/.test(n)?'track':/витяж/.test(n)?'vent':/люстр/.test(n)?'lus':/труб/.test(n)?'pipe':/лін/.test(n)?'line':'other'};
 function draw3d(){
  const cv=v3c,dpr=devicePixelRatio||1,W=cv.clientWidth||360,Hh=cv.clientHeight||600;cv.width=W*dpr;cv.height=Hh*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
  const D=V.D,H=D.h||2.7,N=V.night,o=outline(D,16),cen=centroid(o),sg=Math.sign(sgnArea(D.pts))||1;
@@ -1545,6 +1553,7 @@ function draw3d(){
  // lights on ceiling
  const pl=pal();
  for(const m of D.marks||[]){const it=itOf(m.id),k=kindOf(it);if(k==='lus'||k==='pipe')continue;
+  if(k==='vent'){const r=(ventD(it)||0.1)/2;poly(circ(m.x,m.y,z0,r),'#e5e7eb','#6b7280',1);poly(circ(m.x,m.y,z0,r*.65),'#9ca3af');continue}
   poly(circ(m.x,m.y,z0,0.045),N?'#fffbe6':'#fdfdfd',N?'#fff4c8':'#9aa0aa',1);poly(circ(m.x,m.y,z0,0.022),N?'#fff':'#e7e9ee');if(N)glow(m.x,m.y,z0,0.55,'255,236,190',.4)}
  // walls far to near, inner faces only
  const vis=segs.filter(s=>(cam[0]-s.a[0])*s.ni[0]+(cam[1]-s.a[1])*s.ni[1]>0).sort((a,b)=>Math.hypot(b.m[0]-cam[0],b.m[1]-cam[1])-Math.hypot(a.m[0]-cam[0],a.m[1]-cam[1]));
@@ -1976,7 +1985,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v53';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v54';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
