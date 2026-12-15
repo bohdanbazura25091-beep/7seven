@@ -1,0 +1,12 @@
+{"level": 3, "use": "personal",
+ "core": "for Home and Work: power on or off now, queue number (GPV, GAV), next outage start and end times",
+ "asked": "",
+ "theme": false,
+ "build": "meeting",
+ "things": ["light bulb", "wall switch", "breaker panel label", "queue ticket number", "24-hour clock strip", "house and office building"],
+ "ideas": [
+  {"name": "Two switch plates", "body": "two rounded wall-switch plates side by side, lit plate warm amber on dark night ground, off plate dark grey", "holds": "plate = place; big number = queue; lower line = next window time", "detail": "no switch toggles drawn, no wires", "own": false, "ground": "#14161C, #F5B83D, #2A2E38, #E8EAF0; dark twin same", "type": "rounded", "rows": "place name, queue, time window", "fit": 4, "calm": false},
+  {"name": "Day strip", "body": "24-hour bar per place with dark blocks where power is off, a now marker", "holds": "bar position = hours off; label = queue", "detail": "no minute ticks", "own": false, "ground": "#FFFFFF, #1D2433, #F2A900, #E6E8EE; dark #101218", "type": "default", "rows": "place over its bar", "fit": 3, "calm": false},
+  {"name": "Bulb status", "body": "one big bulb icon per place, filled yellow when on, hollow grey when off, with countdown", "holds": "bulb fill = power now; text = until when", "detail": "no glow", "own": true, "ground": "#0F1B2D, #FFD54A, #2B3A55, #F4F6FA", "type": "rounded", "rows": "bulb, place, time", "fit": 4, "calm": false},
+  {"name": "Plain card", "body": "white card, ink text, one amber accent for the off state icon", "holds": "rows: place, queue, next outage", "detail": "no shapes", "own": false, "ground": "#FFFFFF, #111111, #8A8F98, #C27C00; dark #1C1C1E", "type": "default", "rows": "icon, place and queue, time at right", "fit": 4, "calm": true}
+ ]}
