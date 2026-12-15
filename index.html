@@ -130,6 +130,7 @@ dialog:not([open]){display:none}.nodlg dialog[open]{display:block;position:fixed
 .ed #edS{gap:6px;scrollbar-width:none}.ed #edS button{min-height:32px;padding:4px 10px;font-size:13px;border-radius:99px;white-space:nowrap}.ed #edS .q{color:#e0253a;border-color:#e0253a}.ed #edS .au{color:var(--mut)}.ed #edS .dg{color:#2563eb}.ed #edS .ap{color:var(--mut);border-style:dashed;background:transparent}
 .mic{flex:none;min-height:44px;width:48px;padding:0;font-size:20px;margin-top:4px}.mic.on{background:#e0253a;color:#fff;border-color:#e0253a}.fmic{display:flex;gap:6px;align-items:flex-start}.fmic input{flex:1}
 .doc .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.useg{display:flex;gap:6px;margin:0 0 12px}.useg button{flex:1;min-height:40px;font-weight:800;border-radius:10px;background:var(--fld);border:1px solid var(--line);color:var(--ink)}.useg button.on{background:#e0253a;border-color:#e0253a;color:#fff}
 .mini{display:block;width:100%;max-height:220px;margin-top:10px;background:#f6f6f4;color-scheme:light;border-radius:12px;border:1px solid var(--line)}
 .doc .plan{width:100%;max-height:340px;margin:6px 0 4px;display:block}
 .doc .lg{font-size:13px;color:#555;margin-bottom:8px}
@@ -313,7 +314,6 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
   <h2>Режим роботи</h2>
   <label class="chk" style="min-height:44px"><input type="checkbox" id="sEst"> Кошторис (ціни й розрахунок для клієнта)</label>
   <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sDrag"> Креслення протягуванням: тримайте палець і ведіть — лінія з напрямними й кутом, відпустіть — кут поставлено</label>
-  <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sMM"> Креслити в міліметрах (інакше в сантиметрах)</label>
   <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sVoice"> Голосове введення розмірів (кнопка 🎤 біля полів у см)</label>
   <p class="mut" style="margin:6px 0 0">Вимкніть кошторис, якщо ви лише замірник: тоді ховаються вкладка «Кошторис» і всі ціни, а креслення, розміри й кнопка «Передати у виробництво» — на вкладці «Лист заміру».</p>
  </div>
@@ -374,7 +374,7 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
 
 <div class="ed hide" id="ed">
  <div class="eb"><button id="edX" class="sm" aria-label="Скасувати">✕</button><span class="t" id="edT">Креслення</span>
-  <button id="edUn" class="sm" aria-label="Одиниці: см або мм">см</button><button id="ed3" class="sm">3D</button><button id="edU" class="sm" aria-label="Скасувати дію">↶</button><button id="edRe" class="sm" aria-label="Повернути дію">↷</button><button id="edOk" class="pri sm" style="white-space:nowrap">💾 Зберегти</button></div>
+  <button id="ed3" class="sm">3D</button><button id="edU" class="sm" aria-label="Скасувати дію">↶</button><button id="edRe" class="sm" aria-label="Повернути дію">↷</button><button id="edOk" class="pri sm" style="white-space:nowrap">💾 Зберегти</button></div>
  <div class="ei" id="edI"></div>
  <div class="hint" id="edH"></div>
  <svg id="sv" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -877,9 +877,8 @@ function rPr(){$('#sPRate').value=S.pr.rate??'';$('#sPSh').value=S.pr.sh??'';$('
  $('#pWk').innerHTML=S.pr.wk.map((w,i)=>`<div class="pl" data-i="${i}" style="grid-template-columns:80px minmax(0,1fr) 110px 70px 40px"><input data-f="a" value="${esc(w.a)}" aria-label="Артикул"><input data-f="n" value="${esc(w.n)}" aria-label="Назва"><input data-f="f" value="${esc(w.f)}" placeholder="формула" style="font-family:ui-monospace,monospace"><input data-f="p" inputmode="decimal" value="${esc(w.p)}" aria-label="Ціна, $"><button class="ghost" data-x aria-label="Видалити">✕</button></div>`).join('');
  $('#pCat').innerHTML=S.pr.cat.map((c,i)=>`<div class="pl" data-i="${i}" style="grid-template-columns:76px minmax(0,1fr) 92px 64px 64px 40px"><input data-f="a" value="${esc(c.a)}" aria-label="Артикул"><input data-f="n" value="${esc(c.n)}" aria-label="Назва"><input data-f="s" value="${esc(c.s)}" aria-label="Серія"><input data-f="w" inputmode="numeric" value="${esc(c.w)}" aria-label="Ширина, мм"><input data-f="p" inputmode="decimal" value="${esc(c.p)}" aria-label="Ціна, $"><button class="ghost" data-x aria-label="Видалити">✕</button></div>`).join('')}
 const saveS=()=>{save('7s_set',S);$('#hName').textContent=S.name||'7Seven'};
-function estUI(){$('#sEst').checked=!S.noEst;document.body.classList.toggle('noest',!!S.noEst);$('#sVoice').checked=!S.noVoice;$('#sMM').checked=!!S.mm;$('#sDrag').checked=!!S.drag;$('#edUn').textContent=UN();$('#sVoice').disabled=!SR}
-function setMM(v){S.mm=v?1:0;saveS();estUI();if(ED&&!$('#ed').classList.contains('hide'))edDraw();toast(S.mm?'Розміри в міліметрах':'Розміри в сантиметрах')}
-$('#sMM').onchange=e=>setMM(e.target.checked);$('#sDrag').onchange=e=>{S.drag=e.target.checked?1:0;saveS();toast(S.drag?'Креслення протягуванням увімкнено':'Креслення дотиками (як раніше)')};$('#edUn').onclick=()=>setMM(!S.mm);
+function estUI(){$('#sEst').checked=!S.noEst;document.body.classList.toggle('noest',!!S.noEst);$('#sVoice').checked=!S.noVoice;$('#sDrag').checked=!!S.drag;$('#sVoice').disabled=!SR}
+$('#sDrag').onchange=e=>{S.drag=e.target.checked?1:0;saveS();toast(S.drag?'Креслення протягуванням увімкнено':'Креслення дотиками (як раніше)')};
 $('#sVoice').onchange=e=>{S.noVoice=!e.target.checked;saveS();toast(S.noVoice?'Голосове введення вимкнено':'Голосове введення увімкнено: 🎤 біля полів у см')};
 $('#sEst').onchange=e=>{S.noEst=!e.target.checked;estUI();saveS();rRooms();toast(S.noEst?'Кошторис вимкнено — режим замірника':'Кошторис увімкнено')};
 /* ---------- PDF і «Поділитися» ---------- */
@@ -951,9 +950,10 @@ function centroid(o){let a=0,cx=0,cy=0;for(let i=0;i<o.length;i++){const[x1,y1]=
 const LUX=[['Вітальня',150],['Спальня',120],['Кухня',200],['Дитяча',200],['Ванна, санвузол',150],['Коридор, передпокій',100],['Кабінет',300],['Гардероб, комора',75]];
 const pal=()=>S.items.filter(it=>it.u==='шт'&&!it.f);
 const r1=n=>Math.round(n*100)/100;
-const cm0=v=>(Math.round(v*200)/2).toLocaleString('uk-UA'),cm=v=>S.mm?mmS(v*1000):cm0(v);
-/* одиниці креслення: S.mm — міліметри, інакше сантиметри. Внутрішньо все в метрах */
-const UN=()=>S.mm?'мм':'см',inU=v=>num(v)/(S.mm?1000:100),cmFix=fn=>{const m=S.mm;S.mm=0;try{return fn()}finally{S.mm=m}};
+/* одиниці креслення: S.un — 'mm' | 'cm' | 'm', обираються у вікні введення розміру й запам'ятовуються. Внутрішньо все в метрах */
+const UF={mm:1000,cm:100,m:1},UL={mm:'мм',cm:'см',m:'м'},un=()=>UF[S.un]?S.un:(S.mm?'mm':'cm');
+const cm0=v=>(Math.round(v*200)/2).toLocaleString('uk-UA'),cm=v=>{const u=un();return u==='mm'?mmS(v*1000):u==='m'?(Math.round(v*1000)/1000).toLocaleString('uk-UA',{maximumFractionDigits:3}):cm0(v)};
+const UN=()=>UL[un()],inU=v=>num(v)/UF[un()],cmFix=fn=>{const m=S.un,k=S.mm;S.un='cm';S.mm=0;try{return fn()}finally{S.un=m;S.mm=k}};
 const LET=i=>{let s='',k=i;do{s=String.fromCharCode(65+k%26)+s;k=Math.floor(k/26)-1}while(k>=0);return s};
 function inPoly(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
 function sideLabels(D,u){
@@ -1119,7 +1119,7 @@ function edDraw(){
  if(live)return;
  const gg=polyGeo(D),c={};D.marks.forEach(m=>c[m.id]=(c[m.id]||0)+1);
  const need=D.closed?Math.max(0,D.pts.length-3-D.diag.length):0;
- $('#edI').innerHTML=`<span class="chip">клітинка ${S.mm?(st<0.5?'100':'500'):(st<0.5?'10':'50')} ${UN()}</span>${(()=>{const n=D.pts.length,sg=D.closed?n:Math.max(0,n-1);let m=0;for(let i=0;i<sg;i++)if(D.len[i]==null)m++;
+ $('#edI').innerHTML=`<span class="chip">клітинка ${cm(st)} ${UN()}</span>${(()=>{const n=D.pts.length,sg=D.closed?n:Math.max(0,n-1);let m=0;for(let i=0;i<sg;i++)if(D.len[i]==null)m++;
    const er=lenErr(D);
    return (er?`<span class="chip" style="background:#e0253a;color:#fff">Розміри не сходяться на ${cm(er.e)} ${UN()}</span>`:'')+(!D.closed||m?`<span class="chip">S і P — коли будуть усі розміри${m?` (ще ${m} ст.)`:''}</span>`:`<span class="chip">S ${fmt(gg.A)} м²</span><span class="chip">P ${fmt(gg.P)} м</span>`)})()}<span class="chip">кутів ${gg.C}${gg.F?` (${gg.E} внутр. · ${gg.F} зовн.)`:''}</span>`+
   (D.diag.length?`<span class="chip" style="color:#2563eb">діагоналей ${D.diag.length}</span>`:'')+(needDiag(D)?`<span class="chip warn">Складна форма — бажано зміряти ще ${needDiag(D)} діаг.</span>`:D.closed&&!D.circ&&D.pts.length===4&&!D.diag.length&&oddAng(D)?`<span class="chip">Кути не 90° — діагональ уточнить форму</span>`:'')+
@@ -1499,18 +1499,24 @@ let micRec=null;
 function micListen(inp,btn){if(micRec){try{micRec.abort()}catch(e){}micRec=null;$$('.mic.on').forEach(b=>b.classList.remove('on'));return}
  const r=new SR();r.lang='uk-UA';r.interimResults=false;r.maxAlternatives=3;micRec=r;btn.classList.add('on');
  r.onresult=e=>{const al=[...e.results[0]].map(a=>a.transcript);let v=null,said='';for(const a of al){v=spokenNum(a);if(v!=null){said=a;break}}
-  if(v!=null&&S.mm&&/мм/.test($('#dlgLt').textContent+((inp.closest('label')||{}).textContent||'')))v=/метр|см|сантим|мм|мілім/i.test(said)||/^\s*\d+[.,]\d+\s*$/.test(said)?Math.round(v*10):Math.round(v);if(v!=null){inp.value=String(v).replace('.',',');inp.dispatchEvent(new Event('input'))}else toast('Не розібрав: «'+(al[0]||'')+'». Скажіть, наприклад: «триста двадцять п\'ять»')};
+  if(v!=null&&inp.closest('#dlgLf')&&$('#dlgLf .useg')){const u=un(),raw=!/метр|см|сантим|мм|мілім/i.test(said)&&!/^\s*\d+[.,]\d+\s*$/.test(said);v=u==='mm'?(raw?Math.round(v):Math.round(v*10)):u==='m'?Math.round(v*10)/1000:v}
+ if(v!=null){inp.value=String(v).replace('.',',');inp.dispatchEvent(new Event('input'))}else toast('Не розібрав: «'+(al[0]||'')+'». Скажіть, наприклад: «триста двадцять п\'ять»')};
  r.onerror=e=>{toast(e.error==='not-allowed'?'Дозвольте мікрофон для цього сайту':'Мікрофон: не вдалося розпізнати')};
  r.onend=()=>{btn.classList.remove('on');if(micRec===r)micRec=null};
  try{r.start()}catch(e){btn.classList.remove('on');micRec=null}}
 function form(title,fields){return new Promise(res=>{const d=$('#dlgL');
- if(S.mm&&!/Висот|Перепад/.test(title)){const t=x=>String(x).replace(/см/g,'мм');title=t(title);fields=fields.map(f=>f.l?{...f,l:t(f.l)}:f)}
- $('#dlgLt').textContent=title;
- $('#dlgLf').innerHTML=fields.map((f,i)=>f.t==='note'?`<p style="margin:0;line-height:1.5">${esc(f.l)}</p>`:f.t==='select'?`<label style="margin-top:${i?10:0}px">${esc(f.l)}<select data-k="${f.k}">${f.o.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(f.v)?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:f.t==='check'?`<label class="chk" style="margin-top:10px"><input type="checkbox" data-k="${f.k}" ${f.v?'checked':''}> ${esc(f.l)}</label>`
-  :`<label style="margin-top:${i?10:0}px">${esc(f.l)}${SR&&!S.noVoice&&/см|мм/.test(f.l+' '+title)?`<span class="fmic"><input data-k="${f.k}" inputmode="decimal" value="${esc(f.v)}"><button type="button" class="mic" data-mic aria-label="Сказати голосом">🎤</button></span>`:`<input data-k="${f.k}" inputmode="decimal" value="${esc(f.v)}">`}</label>`).join('');
+ const hasU=!/Висот|Перепад/.test(title)&&/см/.test(title+' '+fields.map(f=>f.l||'').join(' ')),uT=x=>hasU?esc(x).replace(/см/g,'<span class="ul">'+UN()+'</span>'):esc(x);
+ $('#dlgLt').innerHTML=uT(title);
+ $('#dlgLf').innerHTML=(hasU?`<div class="useg">${Object.keys(UF).map(k=>`<button type="button" data-un="${k}" class="${k===un()?'on':''}">${UL[k]}</button>`).join('')}</div>`:'')+fields.map((f,i)=>f.t==='note'?`<p style="margin:0;line-height:1.5">${esc(f.l)}</p>`:f.t==='select'?`<label style="margin-top:${i?10:0}px">${esc(f.l)}<select data-k="${f.k}">${f.o.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(f.v)?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:f.t==='check'?`<label class="chk" style="margin-top:10px"><input type="checkbox" data-k="${f.k}" ${f.v?'checked':''}> ${esc(f.l)}</label>`
+  :`<label style="margin-top:${i?10:0}px">${uT(f.l)}${SR&&!S.noVoice&&/см|мм/.test(f.l+' '+title)?`<span class="fmic"><input data-k="${f.k}" inputmode="decimal" value="${esc(f.v)}"><button type="button" class="mic" data-mic aria-label="Сказати голосом">🎤</button></span>`:`<input data-k="${f.k}" inputmode="decimal" value="${esc(f.v)}">`}</label>`).join('');
  const ins=[...d.querySelectorAll('[data-k]')];
+ if(hasU){ins.forEach(x=>{x.oninput=()=>{x.dataset.t=1}});
+  d.querySelectorAll('[data-un]').forEach(b=>b.onclick=e=>{e.preventDefault();const o=un(),k=b.dataset.un;if(k===o)return;
+   for(const x of ins)if(x.type!=='checkbox'&&!x.dataset.t&&x.value.trim()!==''&&isFinite(num(x.value))&&/\d/.test(x.value)){const m=x.dataset.m!=null?+x.dataset.m:num(x.value)/UF[o];x.dataset.m=m;S.un=k;x.value=cm(m).replace(/\s/g,'');S.un=o}
+   S.un=k;S.mm=k==='mm'?1:0;saveS();d.querySelectorAll('[data-un]').forEach(z=>z.classList.toggle('on',z===b));d.querySelectorAll('.ul').forEach(z=>z.textContent=UL[k]);
+   const f=ins.find(x=>x.type!=='checkbox');if(f){f.focus();f.select&&f.select()}})}
  d.querySelectorAll('[data-mic]').forEach(b=>b.onclick=e=>{e.preventDefault();micListen(b.previousElementSibling,b)});
- const done=ok=>{if(micRec){try{micRec.abort()}catch(e){}micRec=null}d.close();$('#dlgLy').onclick=$('#dlgLn').onclick=null;res(ok?Object.fromEntries(ins.map(x=>[x.dataset.k,x.type==='checkbox'?x.checked:x.value])):null)};
+ const done=ok=>{if(micRec){try{micRec.abort()}catch(e){}micRec=null}d.close();if(ok&&hasU){for(const x of ins)if(x.dataset.m!=null&&!x.dataset.t)x.value=String(Math.round(+x.dataset.m*UF[un()]*1e6)/1e6);if(ED)setTimeout(()=>ED&&edDraw(),0)}$('#dlgLy').onclick=$('#dlgLn').onclick=null;res(ok?Object.fromEntries(ins.map(x=>[x.dataset.k,x.type==='checkbox'?x.checked:x.value])):null)};
  $('#dlgLy').onclick=()=>done(true);$('#dlgLn').onclick=()=>done(false);
  ins.forEach(x=>x.onkeydown=e=>{if(e.key==='Enter')done(true)});
  d.showModal();if(ins[0]&&ins[0].select)ins[0].select()})}
@@ -1997,7 +2003,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v56';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v57';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
