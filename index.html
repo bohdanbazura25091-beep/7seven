@@ -310,25 +310,6 @@ header.top{border-bottom:1px solid #1d1d24}
   <div class="row"><button id="bakS">Зберегти копію у файл</button><button id="bakL" class="ghost">Відновити з файлу</button><input id="fBak" type="file" accept=".json,application/json" class="hide"></div>
  </div>
  <div class="card">
-  <h2>Google Drive — автозбереження</h2>
-  <p class="mut" id="gdSt" style="margin:0 0 10px"></p>
-  <div id="gdOn" class="row hide"><button id="gdNow">Зберегти зараз</button><button id="gdRes" class="ghost">Відновити з Drive</button><button id="gdOff" class="ghost">Відключити</button><button id="gdShare" class="ghost">Код для іншого телефону</button></div>
-  <div id="gdSetup" class="hide">
-   <p class="mut" style="margin:0 0 6px">Налаштовується один раз (зручніше з комп'ютера, 5 хвилин):</p>
-   <ol class="mut" style="margin:0 0 10px;padding-left:20px;line-height:1.5">
-    <li>Натисніть «Скопіювати код скрипта».</li>
-    <li>Відкрийте <b>script.google.com</b> під своїм Google-акаунтом → «Новий проєкт». Видаліть усе в редакторі й вставте код. Збережіть (💾).</li>
-    <li>«Розгорнути» → «Нове розгортання» → ⚙ тип «Веб-застосунок». Виконувати від імені: <b>«Я»</b>, хто має доступ: <b>«Усі»</b> → «Розгорнути».</li>
-    <li>Дозвольте доступ до Google Диска. Якщо Google попередить, що застосунок не перевірено: «Додатково» → «Перейти до проєкту».</li>
-    <li>Скопіюйте «URL веб-застосунку» (закінчується на <b>/exec</b>) і вставте нижче.</li>
-   </ol>
-   <button id="gdCopy">Скопіювати код скрипта</button>
-   <p class="mut" style="margin:10px 0 0">Вже налаштовано на іншому телефоні? Там у цьому блоці натисніть «Код для іншого телефону» і вставте його сюди замість URL.</p>
-   <label style="margin-top:10px">URL веб-застосунку або код підключення<input id="gdUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-   <button id="gdCon" class="pri" style="margin-top:10px;width:100%">Підключити</button>
-  </div>
- </div>
- <div class="card">
   <h2>Хмара (Supabase)</h2>
   <p class="mut" id="clSt" style="margin:0 0 10px"></p>
   <div id="clOut">
@@ -464,11 +445,7 @@ const fmt=n=>r2(n).toLocaleString('uk-UA');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dUA=s=>s?s.split('-').reverse().join('.'):'';
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Не вдалося зберегти: пам\'ять пристрою заповнена')}if(k==='7s_draft'||k==='7s_hist'||k==='7s_set')gdDirty();if(k==='7s_hist'&&typeof clDirty==='function')clDirty()};
-const GD=Object.assign({url:'',key:'',h:{},ph:{},last:0,err:''},load('7s_gd',{}));
-const gdSave=()=>{try{localStorage.setItem('7s_gd',JSON.stringify(GD))}catch(e){}};
-if(!GD.key){GD.key=uid()+uid()+uid();gdSave()}
-let gdT=null,gdRun=false,gdAgain=false,gdHold=false;
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Не вдалося зберегти: пам\'ять пристрою заповнена')}if(k==='7s_hist'&&typeof clDirty==='function')clDirty()};
 
 const DEF={name:'7Seven',phone:'',req:'',foot:'Кошторис дійсний 14 днів. Гарантія на полотно та монтаж.',logo:'',minA:0,noEst:true,
  canv:[{id:'mat',n:'Матове MSD',p:350},{id:'sat',n:'Сатинове',p:380},{id:'gl',n:'Глянцеве',p:420},{id:'tk',n:'Тканинне Descor',p:900}],
@@ -1976,95 +1953,9 @@ function phView(r,id){const d=$('#dlgL');$('#dlgLt').textContent=r.name+' · ф�
  const done=()=>{d.close();$('#dlgLy').classList.remove('hide');$('#dlgLn').textContent='Скасувати';$('#dlgLn').onclick=null;$('#dlgLf').onclick=null};
  $('#dlgLn').onclick=done;$('#dlgLf').onclick=async e=>{if(!e.target.closest('[data-phx]'))return;done();if(await ask('Видалити це фото?')){r.ph=(r.ph||[]).filter(x=>x!==id);phDel(id);save('7s_draft',E);rRooms()}};
  d.showModal()}
-/* ---------- Google Drive (через Google Apps Script користувача) ---------- */
-const GD_GS=`// 7Seven — автозбереження замірів у Google Drive
-var KEY = "__KEY__";
-var ROOT = "7Seven заміри";
-function root_(){var it=DriveApp.getFoldersByName(ROOT);return it.hasNext()?it.next():DriveApp.createFolder(ROOT);}
-function sub_(n){var r=root_(),it=r.getFoldersByName(n);return it.hasNext()?it.next():r.createFolder(n);}
-function file_(d,n){var it=d.getFilesByName(n);return it.hasNext()?it.next():null;}
-function out_(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);}
-function doPost(e){
-  try{
-    var o=JSON.parse(e.postData.contents);
-    if(o.key!==KEY)return out_({ok:false,err:"key"});
-    if(o.t==="ping"){root_();return out_({ok:true});}
-    if(o.t==="obj"){
-      var d=sub_("Об'єкти"),n=o.id+".json",f=file_(d,n),s=JSON.stringify(o.data);
-      if(f)f.setContent(s);else f=d.createFile(n,s,"application/json");
-      if(o.title)f.setDescription(o.title);
-      return out_({ok:true});
-    }
-    if(o.t==="ph"){
-      var p=sub_("Фото"),pn=o.id+".jpg";
-      if(!file_(p,pn))p.createFile(Utilities.newBlob(Utilities.base64Decode(o.b64),"image/jpeg",pn));
-      return out_({ok:true});
-    }
-    if(o.t==="set"){
-      var r=root_(),sf=file_(r,"налаштування.json"),ss=JSON.stringify(o.data);
-      if(sf)sf.setContent(ss);else r.createFile("налаштування.json",ss,"application/json");
-      return out_({ok:true});
-    }
-    return out_({ok:false,err:"t"});
-  }catch(x){return out_({ok:false,err:String(x)});}
-}
-function doGet(e){
-  var q=e.parameter||{};
-  if(q.key!==KEY)return out_({ok:false,err:"key"});
-  if(q.t==="list"){
-    var it=sub_("Об'єкти").getFiles(),a=[];
-    while(it.hasNext()){try{a.push(JSON.parse(it.next().getBlob().getDataAsString()));}catch(x){}}
-    var sf=file_(root_(),"налаштування.json");
-    return out_({ok:true,objs:a,set:sf?JSON.parse(sf.getBlob().getDataAsString()):null});
-  }
-  if(q.t==="ph"){
-    var f=file_(sub_("Фото"),q.id+".jpg");
-    return out_({ok:!!f,b64:f?Utilities.base64Encode(f.getBlob().getBytes()):""});
-  }
-  return out_({ok:true});
-}
-`;
+/* хеш для порівняння змін (хмара) */
 const gdHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return h.toString(36)+'.'+t.length};
-async function gdPost(o){const r=await fetch(GD.url,{method:'POST',body:JSON.stringify({...o,key:GD.key})});const j=await r.json();if(!j.ok)throw new Error(j.err||'err');return j}
-async function gdGet(q,url){const u=new URL(url||GD.url);u.searchParams.set('key',GD.key);for(const k in q)u.searchParams.set(k,q[k]);const r=await fetch(u);const j=await r.json();if(!j.ok)throw new Error(j.err||'err');return j}
-function gdDirty(){if(!GD.url)return;clearTimeout(gdT);gdT=setTimeout(()=>{gdT=null;gdSync()},6000)}
-async function gdSync(manual){if(!GD.url)return;if(gdHold){gdDirty();return}if(gdRun){gdAgain=true;return}gdRun=true;gdAgain=false;let n=0;
- try{const objs=[];if((E.rooms||[]).some(r=>roomPts(r))){const h=H.find(x=>x.id===E.id);const t=calcAll();objs.push({...(h||{}),...E,status:h?h.status:E.status,saved:h?h.saved:Date.now(),total:t.tot,area:t.A})}
-  for(const h of H)if(!objs.some(o=>o.id===h.id))objs.push(h);
-  for(const o of objs){const k=gdHash(JSON.stringify(o));if(GD.h[o.id]===k)continue;const c=o.client||{};
-   await gdPost({t:'obj',id:o.id,title:[c.name,c.addr,c.date?dUA(c.date):''].filter(Boolean).join(' · '),data:o});GD.h[o.id]=k;n++;gdSave()}
-  for(const o of objs)for(const r of o.rooms||[])for(const id of r.ph||[]){if(GD.ph[id])continue;const v=await phGet(id);if(!v)continue;await gdPost({t:'ph',id,b64:v.split(',')[1]});GD.ph[id]=1;n++;gdSave()}
-  const sk=gdHash(JSON.stringify(S));if(GD.h._set!==sk){await gdPost({t:'set',data:S});GD.h._set=sk;n++}
-  GD.last=Date.now();GD.err='';gdSave();if(manual)toast(n?`Google Drive: збережено (${n})`:'Google Drive: усе вже збережено')}
- catch(e){GD.err=navigator.onLine?'не вдалося зв\'язатися зі скриптом':'немає інтернету — збережу, коли з\'явиться';gdSave();if(manual)toast('Google Drive: '+GD.err)}
- finally{gdRun=false;gdUI();if(gdAgain)gdDirty()}}
-function gdUI(){const on=!!GD.url;$('#gdOn').classList.toggle('hide',!on);$('#gdSetup').classList.toggle('hide',on);
- $('#gdSt').innerHTML=on?`✅ Підключено. Кожен замір і фото самі зберігаються у ваш Google Drive, у папку «7Seven заміри».<br>${GD.last?'Останнє збереження: '+new Date(GD.last).toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Ще не зберігалось.'}${GD.err?`<br><b style="color:#e0253a">⚠ ${esc(GD.err)}</b>`:''}`
-  :'Не підключено. Після підключення всі заміри й фото автоматично зберігатимуться у ваш Google Drive — нічого не загубиться, навіть якщо телефон зламається.'}
-$('#gdCopy').onclick=async()=>{const t=GD_GS.replace('__KEY__',GD.key);let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
- if(!ok){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch(e){}a.remove()}
- toast(ok?'Код скопійовано — вставте його на script.google.com':'Не вдалося скопіювати')};
-$('#gdCon').onclick=async()=>{let u=$('#gdUrl').value.trim();const hk=u.match(/^(.+\/exec)#([a-z0-9]{10,})$/i);if(hk){u=hk[1];GD.key=hk[2]}if(!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(u))return toast('Вставте URL, що закінчується на /exec');
- const b=$('#gdCon');b.disabled=true;b.textContent='Перевіряю…';GD.url=u;
- try{await gdPost({t:'ping'});GD.h={};GD.ph={};GD.err='';gdSave();gdUI();toast('Google Drive підключено');
-  let j=null;try{j=await gdGet({t:'list'})}catch(e){}
-  if(j&&((j.objs||[]).length||j.set)&&await gdRestore(j))return;gdSync(true)}
- catch(e){GD.url='';gdSave();toast(e.message==='key'?'Ключ не збігається: скопіюйте код ще раз і оновіть розгортання':'Не вдалося підключитися. Перевірте URL і що доступ — «Усі»')}
- finally{b.disabled=false;b.textContent='Підключити';gdUI()}};
-$('#gdNow').onclick=()=>gdSync(true);
-$('#gdShare').onclick=async()=>{const t=GD.url+'#'+GD.key;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
- if(ok)toast('Код скопійовано. На іншому телефоні: Налаштування → Google Drive → вставте код → «Підключити»');else prompt('Код підключення для іншого телефону:',t)};
-$('#gdOff').onclick=async()=>{if(!await ask('Відключити автозбереження в Google Drive? Файли на Диску залишаться.'))return;GD.url='';gdSave();gdUI()};
-$('#gdRes').onclick=async()=>{let j;try{toast('Завантажую з Google Drive…');j=await gdGet({t:'list'})}catch(e){return toast('Не вдалося отримати дані з Google Drive')}gdRestore(j)};
-async function gdRestore(j){gdHold=true;try{return await gdRestore_(j)}finally{gdHold=false}}
-async function gdRestore_(j){
- const ob=(j.objs||[]).filter(o=>o&&o.id&&Array.isArray(o.rooms));
- if(ob.length&&await ask(`На Google Drive знайдено об'єктів: ${ob.length}. Додати їх в «Історію» на цьому пристрої? Наявні не зітруться.`)){
- let a=0;for(const o of ob){o.saved=o.saved||Date.now();const i=H.findIndex(h=>h.id===o.id);if(i<0){H.push(o);a++}else if(o.saved>(H[i].saved||0)){H[i]=o;a++}}
- H.sort((x,y)=>(y.saved||0)-(x.saved||0));save('7s_hist',H);
- let p=0;for(const o of ob)for(const r of o.rooms||[])for(const id of r.ph||[]){if(await phGet(id))continue;try{const g=await gdGet({t:'ph',id});if(g.b64){await phPut(id,'data:image/jpeg;base64,'+g.b64);GD.ph[id]=1;p++}}catch(e){}}
- gdSave();toast(`Відновлено об'єктів: ${a}, фото: ${p}`)}
- if(j.set&&await ask('Відновити налаштування (фірма, прайс, полотна) з Google Drive?')){GD.h._set=gdHash(JSON.stringify(j.set));gdSave();save('7s_set',j.set);setTimeout(()=>location.reload(),400);return true}}
+try{localStorage.removeItem('7s_gd')}catch(e){}
 /* ---------- Хмара Supabase: історія лишається на телефоні, копія й обмін — у базі фірми ---------- */
 const SB_URL='https://mqyrmajqxelpdxnhqucx.supabase.co',SB_KEY='sb_publishable_kryhev2_n9LXDFX9lu0v6g_aa8sZ7-Y';
 const CL=Object.assign({tok:null,org:'',role:'',pend:false,m:{},cur:'',last:0,err:''},load('7s_cloud',{}));
@@ -2095,7 +1986,7 @@ async function clSync(manual){if(!CL.tok)return;if(clRun){clAgain=true;return}cl
    if(r.deleted){if(loc){H.splice(i,1);ch=true;down++}CL.m[r.id]={s:r.saved,h:'',d:1};continue}
    if(!r.data||!Array.isArray(r.data.rooms))continue;
    if(i<0)H.push(r.data);else H[i]=r.data;CL.m[r.id]={s:r.saved,h:gdHash(JSON.stringify(r.data))};ch=true;down++}
-  if(ch){H.sort((x,y)=>(y.saved||0)-(x.saved||0));try{localStorage.setItem('7s_hist',JSON.stringify(H))}catch(e){}gdDirty();if(!$('#v-hist').classList.contains('hide'))rHist()}
+  if(ch){H.sort((x,y)=>(y.saved||0)-(x.saved||0));try{localStorage.setItem('7s_hist',JSON.stringify(H))}catch(e){}if(!$('#v-hist').classList.contains('hide'))rHist()}
   clSave();
   /* 2) відправити свої зміни */
   const ids=new Set();for(const h of H){ids.add(h.id);const k=gdHash(JSON.stringify(h)),m=CL.m[h.id];if(m&&m.h===k)continue;
@@ -2144,9 +2035,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&clT){clear
 setInterval(()=>{if(CL.tok&&!document.hidden&&navigator.onLine)clSync()},120000);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 clUI();if(CL.tok)clSync().then(()=>clAdmin());
-addEventListener('online',()=>gdDirty());
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&gdT){clearTimeout(gdT);gdT=null;gdSync()}});
-gdUI();gdDirty();
 /* ---------- резервна копія ---------- */
 const BAK=['7s_set','7s_hist','7s_draft','7s_send'];
 $('#bakS').onclick=async()=>{save('7s_draft',E);const ls={};for(const k of BAK)ls[k]=localStorage.getItem(k);let ph={};try{ph=await phDump()}catch(x){}
@@ -2205,7 +2093,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v66';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v67';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
