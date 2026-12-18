@@ -809,7 +809,7 @@ function rRooms(){
    ?`<div class="g2" style="margin-top:10px"><label>Довжина, м<input data-k="L" inputmode="decimal" value="${esc(r.L)}" placeholder="0,0"></label><label>Ширина, м<input data-k="W" inputmode="decimal" value="${esc(r.W)}" placeholder="0,0"></label></div>`
    :`<div class="g3" style="margin-top:10px"><label>Площа, м²<input data-k="A" inputmode="decimal" value="${esc(r.A)}"></label><label>Периметр, м<input data-k="P" inputmode="decimal" value="${esc(r.P)}"></label><label>Кутів<input data-k="C" inputmode="numeric" value="${esc(r.C)}"></label></div><label style="margin-top:10px">з них зовнішніх кутів<input data-k="F" inputmode="numeric" value="${esc(r.F||'')}" placeholder="0"></label>`}
   <div class="chips" data-chips></div>
-  <details class="items" ${i===E.rooms.length-1?'open':''}><summary>Освітлення, профілі, роботи</summary>
+  <details class="items" data-io="${esc(r.id)}" ${IO.has(r.id)?'open':''}><summary>Освітлення, профілі, роботи</summary>
    ${S.items.map(it=>`<div class="it" data-it="${esc(it.id)}"><div class="nm">${esc(it.n)}<small><span class="pr">${fmt(it.p)} грн / </span>${esc(it.u)}${it.f?' · авто':''}</small></div>
    <div class="qty"><button data-d="-1" aria-label="Менше">−</button><input inputmode="decimal" aria-label="Кількість"><button data-d="1" aria-label="Більше">+</button></div></div>`).join('')}
   </details></div>`}).join('');
@@ -836,6 +836,8 @@ function rClient(){
  $('#cName').value=E.client.name;$('#cPhone').value=E.client.phone;$('#cAddr').value=E.client.addr;$('#cDate').value=E.client.date;
  $('#disc').value=E.disc;$('#trip').value=E.trip;$('#cNote').value=E.note;
 }
+/* «Освітлення, профілі, роботи» згорнуто за замовчуванням; відкриті запам'ятовуються до перезапуску */
+const IO=new Set();document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.io)d.open?IO.add(d.dataset.io):IO.delete(d.dataset.io)},true);
 const room=el=>E.rooms.find(r=>r.id===el.closest('[data-r]')?.dataset.r);
 $('#rooms').addEventListener('input',e=>{
  const r=room(e.target);if(!r)return;
@@ -2203,7 +2205,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v65';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v66';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
