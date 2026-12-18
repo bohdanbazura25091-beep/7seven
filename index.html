@@ -425,7 +425,7 @@ header.top{border-bottom:1px solid #1d1d24}
   <div class="row edbar" style="flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px">
    <button id="edO" class="sm on2" title="Тільки прямі кути">∟ 90°</button>
    <button id="edZo" class="sm" aria-label="Зменшити">−</button><button id="edZi" class="sm" aria-label="Збільшити">+</button>
-   <button id="edL" class="sm" title="Заблокувати кути, щоб випадково не зсунути">🔒 Кути</button>
+   <button id="edL" class="sm" title="Зафіксувати довжини стін: кут тягнеться, розміри не міняються">🔒 Сторони</button>
    <button id="edR" class="sm" title="Повернути креслення на 90°">⟳ 90°</button>
    <button id="edC" class="sm ghost" title="Очистити креслення" aria-label="Очистити креслення">🗑</button>
   </div>
@@ -1246,7 +1246,7 @@ function edDraw(){
   :!D.closed&&S.drag&&D.pts.length?'Тримайте палець і ведіть до наступного кута — лінія прилипає до прямих кутів і до рівня інших точок (червоний пунктир). Відпустіть — кут поставлено. Щоб замкнути — доведіть до першої точки (стане зеленою). '
   :!D.closed?'Торкайтеся кутів по черзі. Розміри можна вписати потім: торкніться цифри на стіні або плашки з розміром унизу. Щоб замкнути — торкніться першої (жовтої) точки.'
   :D.circ?'Кругла кімната: торкніться кола, щоб змінити діаметр.'
-  :(D.pts.some((_,i)=>D.len[i]==null)?'Торкніться кожного червоного «?» і введіть довжину стіни з рулетки, '+UN()+' (без цього не збереже). ':'')+'Цифра на стіні — точна довжина або дуга. Торкніться кута — ввести кут у градусах. '+(ED.lock?'🔒 Кути заблоковано.':'Тягніть кут пальцем — довжини сусідніх стін зміняться самі, червоний пунктир — рівно з іншим кутом. «🔒 Кути» — заблокувати.');
+  :(D.pts.some((_,i)=>D.len[i]==null)?'Торкніться кожного червоного «?» і введіть довжину стіни з рулетки, '+UN()+' (без цього не збереже). ':'')+'Цифра на стіні — точна довжина або дуга. Торкніться кута — ввести кут у градусах. '+(ED.lock?'🔒 Сторони зафіксовано: тягніть кут — довжини стін не зміняться, міняються лише кути.':'Тягніть кут пальцем — довжини сусідніх стін зміняться самі, червоний пунктир — рівно з іншим кутом. «🔒 Сторони» — тягнути кути без зміни довжин.');
 }
 const snap=v=>Math.round(v*10)/10;
 function svgPt(e){const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(sv.getScreenCTM().inverse());return[q.x,q.y]}
@@ -1258,7 +1258,6 @@ sv.addEventListener('pointerdown',e=>{if(!ED)return;sv.setPointerCapture(e.point
  const p=svgPt(e),u=U();let hv=-1;
  if(ED.mode==='wall'&&!ED.D.circ)ED.D.pts.forEach((q,i)=>{if(Math.hypot(q[0]-p[0],q[1]-p[1])<u*1.2)hv=i});
  pd={sx:e.clientX,sy:e.clientY,p,hv,moved:false,hold:false,vb0:{...ED.vb},pushed:false};
- if(hv>=0&&ED.lock)pd.hv=hv=-1;
  if(hv<0&&!ED.cdraw&&ED.D.closed)pd.obj=objHit(p,u);
  if(S.drag&&hv<0&&ED.mode==='wall'&&!ED.D.closed&&!ED.D.circ&&ED.D.pts.length>=1){pd.dr=true;ED.ghost=dragPt(p);edDraw()}
  if(hv>=0)pd.hold=true;
@@ -1272,7 +1271,7 @@ sv.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.po
  if(pd.dr){if(Math.hypot(e.clientX-pd.sx,e.clientY-pd.sy)>8)pd.moved=true;ED.ghost=dragPt(svgPt(e));edDraw();return}
  if(Math.hypot(e.clientX-pd.sx,e.clientY-pd.sy)>8&&!pd.moved){pd.moved=true;if(pd.t)clearTimeout(pd.t)}
  if(!pd.moved&&!pd.hold)return;
- if(pd.hold){if(!pd.moved)return;if(!pd.pushed){push();pd.pushed=true}cornerTo(ED.D,pd.hv,svgPt(e));edDraw()}
+ if(pd.hold){if(!pd.moved)return;if(!pd.pushed){push();pd.pushed=true}(ED.lock?cornerLock:cornerTo)(ED.D,pd.hv,svgPt(e));edDraw()}
  else{const k=pd.vb0.w/sv.clientWidth;ED.vb.x=pd.vb0.x-(e.clientX-pd.sx)*k;ED.vb.y=pd.vb0.y-(e.clientY-pd.sy)*k;edDraw()}});
 /* Креслення протягуванням: точка йде за пальцем, прилипає до сітки, до прямих кутів від попередньої стіни
    і до рівня інших кутів (пунктирні напрямні). Кут між стінами й довжина показуються наживо. */
@@ -1314,6 +1313,18 @@ function cornerTo(D,i,p){const P=D.pts,n=P.length,u=U(),c=v=>Math.round(v*100)/1
  P[i]=q;ED.guide={q,gx,gy};const L=k=>{const a=P[k],b=P[(k+1)%n];return Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*1e4)/1e4};
  for(const k of[(i+n-1)%n,i])if(D.closed||k<n-1){D.len[k]=L(k);if(D.au)delete D.au[k];if(D.arc)delete D.arc[k]}
  if(D.diag&&D.diag.some(d=>d.a===i||d.b===i))D.diag=D.diag.filter(d=>d.a!==i&&d.b!==i);delete D.circ}
+/* 🔒 Сторони: тягнемо кут, а довжини всіх стін (і діагоналі) лишаються як були — змінюються лише кути.
+   Протилежний кут стоїть на місці, решта підлаштовується (ітераційно). Якщо палець задалеко — кут зупиняється на межі. */
+function cornerLock(D,i,p){const P=D.pts,n=P.length;if(D.circ||n<3)return cornerTo(D,i,p);
+ const sg=D.closed?n:n-1,C=[];for(let k=0;k<sg;k++){const j=(k+1)%n;C.push([k,j,D.len[k]!=null?D.len[k]:Math.hypot(P[j][0]-P[k][0],P[j][1]-P[k][1])])}
+ for(const d of D.diag||[])C.push([d.a,d.b,d.L]);
+ const an=D.closed?(i+(n>>1))%n:(i<n/2?n-1:0),Q=P.map(v=>v.slice());
+ for(let it=0;it<160;it++){const pin=it<110;if(pin)Q[i]=[p[0],p[1]];
+  for(const[a,b,L]of C){const A=Q[a],B=Q[b],dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,dy)||1e-9,e=(d-L)/d;
+   const wa=a===an||(pin&&a===i)?0:1,wb=b===an||(pin&&b===i)?0:1,w=wa+wb;if(!w)continue;
+   A[0]+=dx*e*wa/w;A[1]+=dy*e*wa/w;B[0]-=dx*e*wb/w;B[1]-=dy*e*wb/w}}
+ if(C.some(([a,b,L])=>Math.abs(Math.hypot(Q[b][0]-Q[a][0],Q[b][1]-Q[a][1])-L)>Math.max(.002,L*.002)))return;
+ for(let k=0;k<n;k++)P[k]=[Math.round(Q[k][0]*1e4)/1e4,Math.round(Q[k][1]*1e4)/1e4];ED.guide=null}
 function guideSVG(u){const G=ED.guide;if(!G)return'';const{x,y,w,h}=ED.vb,q=G.q;let s='';
  if(G.gy!=null)s+=`<line x1="${x}" y1="${q[1]}" x2="${x+w}" y2="${q[1]}" stroke="#e0253a" stroke-width="${u*.06}" stroke-dasharray="${u*.3} ${u*.25}"/>`;
  if(G.gx!=null)s+=`<line x1="${q[0]}" y1="${y}" x2="${q[0]}" y2="${y+h}" stroke="#e0253a" stroke-width="${u*.06}" stroke-dasharray="${u*.3} ${u*.25}"/>`;return s}
@@ -1715,7 +1726,7 @@ function draw3d(){
 $('#edU').onclick=()=>{const h=ED.hist.pop();if(h){(ED.redo=ED.redo||[]).push(JSON.stringify(ED.D));ED.D=JSON.parse(h);ED.dsel=-1;ED.lsel=-1;ED.lstart=null;ED.cdraw=null;edBars();edDraw()}};
 $('#edRe').onclick=()=>{const h=(ED.redo||[]).pop();if(h){ED.hist.push(JSON.stringify(ED.D));ED.D=JSON.parse(h);ED.dsel=-1;ED.lsel=-1;ED.lstart=null;ED.cdraw=null;ED.dirty=true;edBars();edDraw()}else toast('Нема що повертати')};
 $('#edZi').onclick=()=>zoom(1/1.25);$('#edZo').onclick=()=>zoom(1.25);
-$('#edL').onclick=()=>{ED.lock=!ED.lock;$('#edL').classList.toggle('on2',ED.lock);edDraw();toast(ED.lock?'Кути заблоковано — пальцем не зсуваються':'Кути можна тягнути пальцем')};
+$('#edL').onclick=()=>{ED.lock=!ED.lock;$('#edL').classList.toggle('on2',ED.lock);edDraw();toast(ED.lock?'Сторони зафіксовано — тягніть кут, довжини не зміняться':'Сторони вільні — довжини сусідніх стін міняються')};
 $('#edR').onclick=()=>{const D=ED.D;if(!D.pts.length)return;push();
  let cx=0,cy=0;D.pts.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=D.pts.length;cy/=D.pts.length;const R=v=>Math.round(v*1e4)/1e4,rt=(x,y)=>[R(cx-(y-cy)),R(cy+(x-cx))];
  D.pts=D.pts.map(q=>rt(q[0],q[1]));(D.marks||[]).forEach(m=>{[m.x,m.y]=rt(m.x,m.y)});(D.lines||[]).forEach(l=>{l.a=rt(...l.a);l.b=rt(...l.b)});edDraw()};
@@ -2192,7 +2203,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v62';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v63';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
