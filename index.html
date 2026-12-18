@@ -135,6 +135,15 @@ dialog:not([open]){display:none}.nodlg dialog[open]{display:block;position:fixed
 .doc .plan{width:100%;max-height:340px;margin:6px 0 4px;display:block}
 .doc .lg{font-size:13px;color:#555;margin-bottom:8px}
 @media(max-width:600px){.pl:not(.i5){grid-template-columns:minmax(0,1fr) 90px 40px}.pl:not(.i5)>input[data-f=n]{grid-column:1/-1;font-weight:700}.pl.i5{grid-template-columns:80px minmax(0,1fr) 84px;padding:8px 0;border-bottom:1px solid var(--line)}.pl.i5>input[data-f=n]{grid-column:1/-1;font-weight:700}.pl.i5 .chk{grid-column:1/3}.doc{padding:18px}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* екран «Прайс»: простий вигляд, розширені поля ховаються */
+.prL{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;text-align:start;color:var(--ink);font:inherit;cursor:pointer}
+.prL b{display:block;font-size:18px}.prL small{display:block;color:var(--mut);font-weight:500;margin-top:2px}.prL>span:last-child{font-size:28px;color:var(--mut)}
+#v-price:not(.adv) .adv{display:none!important}
+#v-price:not(.adv) .pl [data-f=k],#v-price:not(.adv) .pl [data-f=f],#v-price:not(.adv) .pl [data-f=t]{display:none}
+#v-price:not(.adv) .pl:not(.i5){grid-template-columns:minmax(0,1fr) 100px 40px}
+#v-price:not(.adv) .pl.i5{grid-template-columns:minmax(0,1fr) 80px 100px auto 40px}
+@media(min-width:601px){#v-price.adv .pl.i5{grid-template-columns:80px minmax(0,1fr) 110px 90px 96px auto 40px;padding:6px 0;border-bottom:1px solid var(--line)}#v-price.adv .pl.i5>input[data-f=n]{grid-column:1/-1;font-weight:700}}
+@media(max-width:600px){#v-price:not(.adv) .pl:not(.i5)>input[data-f=n]{grid-column:auto;font-weight:400}#v-price:not(.adv) .pl.i5{grid-template-columns:80px minmax(0,1fr) auto 40px}#v-price:not(.adv) .pl.i5 .chk{grid-column:auto}}
 .v3{position:fixed;top:0;right:0;bottom:0;left:0;z-index:45;background:#0f1216;display:flex;flex-direction:column;color:#fff}
 .v3 .eb{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--top)}
 .v3 .eb button{background:#fff1;border-color:#fff3;color:#fff}.v3 .eb .on2{background:var(--acc);border-color:var(--acc)}
@@ -333,8 +342,9 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
   <label class="chk" style="min-height:44px"><input type="checkbox" id="sEst"> Кошторис (ціни й розрахунок для клієнта)</label>
   <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sDrag"> Креслення протягуванням: тримайте палець і ведіть — лінія з напрямними й кутом, відпустіть — кут поставлено</label>
   <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sVoice"> Голосове введення розмірів (кнопка 🎤 біля полів у см)</label>
-  <p class="mut" style="margin:6px 0 0">Вимкніть кошторис, якщо ви лише замірник: тоді ховаються вкладка «Кошторис» і всі ціни, а креслення, розміри й кнопка «Передати у виробництво» — на вкладці «Лист заміру».</p>
+  <p class="mut" style="margin:6px 0 0">Кошторис за замовчуванням вимкнено (режим замірника): немає вкладки «Кошторис» і цін, а креслення, розміри й кнопка «Передати у виробництво» — на вкладці «Лист заміру». Увімкніть, якщо рахуєте ціну для клієнта.</p>
  </div>
+ <button class="card prL" id="prOpen" type="button"><span><b>Прайс</b><small id="prSum"></small></span><span aria-hidden="true">›</span></button>
  <div class="card">
   <h2>Фірма</h2>
   <div class="g2">
@@ -348,6 +358,9 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
    <input id="fLogo" type="file" accept="image/*" class="hide"><img id="logoPrev" alt="" style="max-height:44px">
   </div>
  </div>
+</section>
+<section id="v-price" class="hide">
+ <div class="row" style="align-items:center;gap:8px;margin-bottom:12px"><button id="prBack" class="ghost">‹ Налаштування</button><h2 style="margin:0">Прайс</h2></div>
  <div class="card">
   <h2>Полотна, грн/м²</h2>
   <div id="pCanv"></div>
@@ -356,11 +369,11 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
  </div>
  <div class="card">
   <h2>Роботи й матеріали</h2>
-  <p class="mut">Формула рахує кількість сама. Змінні: <b>A</b> — площа, <b>D</b> — периметр, <b>E</b> — внутрішні кути, <b>F</b> — зовнішні кути, <b>N</b> — усі кути, <b>V</b> — обвід вирізів (колони, труби), м, <b>T</b> — довжина переходу між рівнями, м, <b>G</b> — довжина гардинних ніш, м, <b>Z</b> — площа загардинного полотна, м². Функції: RoundUp, Round, Max, Min. Приклади: <code>RoundUp(D/2.5)*2.5</code> — профіль планками по 2,5 м; <code>Max(E+F-4;0)</code> — кути понад чотири. Порожньо — кількість вводите вручну.<br>Тип <b>«стіна»</b> — профіль, який призначаєте окремим стінам на кресленні (тіньовий, парящий, ніша під карниз): його метраж рахується сам, а <b>D</b> тоді — лише стіни зі стандартним профілем, <b>P</b> — увесь периметр. Тип <b>«лінія»</b> — світлові лінії, треки, що креслите на плані.</p>
+  <p class="mut adv">Формула рахує кількість сама. Змінні: <b>A</b> — площа, <b>D</b> — периметр, <b>E</b> — внутрішні кути, <b>F</b> — зовнішні кути, <b>N</b> — усі кути, <b>V</b> — обвід вирізів (колони, труби), м, <b>T</b> — довжина переходу між рівнями, м, <b>G</b> — довжина гардинних ніш, м, <b>Z</b> — площа загардинного полотна, м². Функції: RoundUp, Round, Max, Min. Приклади: <code>RoundUp(D/2.5)*2.5</code> — профіль планками по 2,5 м; <code>Max(E+F-4;0)</code> — кути понад чотири. Порожньо — кількість вводите вручну.<br>Тип <b>«стіна»</b> — профіль, який призначаєте окремим стінам на кресленні (тіньовий, парящий, ніша під карниз): його метраж рахується сам, а <b>D</b> тоді — лише стіни зі стандартним профілем, <b>P</b> — увесь периметр. Тип <b>«лінія»</b> — світлові лінії, треки, що креслите на плані.</p>
   <div id="pItems"></div>
   <button id="addItem" class="sm">+ Позиція</button>
  </div>
- <div class="card">
+ <div class="card adv">
   <h2>Прайс з Аркулятора</h2>
   <p class="mut">Оберіть файли з папки ResData: <b>mirror_canvas.txt</b> (полотна), <b>mirror_perim.txt</b> (профілі), <b>mirror_rash.txt</b> (роботи). Полотна замінять поточний список, профілі й роботи додадуться вимкненими: у приміщенні їх вмикає кнопка «+», а галочка «завжди» рахує позицію в кожному приміщенні. Ціни множаться на курс, наприклад 41,5 для доларів.</p>
   <label>Курс (множник цін)<input id="sRate" inputmode="decimal" value="1"></label>
@@ -376,6 +389,7 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
    <p class="mut">Рулон підбирається серед полотен однієї серії й назви, наприклад «CLASSIC · Матова біла». Оновити з файлу <b>mirror_canvas.txt</b> можна кнопкою «Прайс з Аркулятора» нижче: ціни полотен підтягнуться в доларах без курсу.</p>
    <div id="pCat"></div><button id="addCat" class="sm">+ Полотно</button></details>
  </div>
+ <label class="chk card" style="min-height:44px;white-space:normal"><input type="checkbox" id="prAdv"> Розширені: формули кількості, коди 1С, тип на кресленні, імпорт з Аркулятора</label>
  <p class="mut">Ціни в прайсі — приклад. Замініть їх своїми, усе зберігається автоматично.</p>
 </section>
 </main>
@@ -447,7 +461,7 @@ const gdSave=()=>{try{localStorage.setItem('7s_gd',JSON.stringify(GD))}catch(e){
 if(!GD.key){GD.key=uid()+uid()+uid();gdSave()}
 let gdT=null,gdRun=false,gdAgain=false,gdHold=false;
 
-const DEF={name:'7Seven',phone:'',req:'',foot:'Кошторис дійсний 14 днів. Гарантія на полотно та монтаж.',logo:'',minA:0,
+const DEF={name:'7Seven',phone:'',req:'',foot:'Кошторис дійсний 14 днів. Гарантія на полотно та монтаж.',logo:'',minA:0,noEst:true,
  canv:[{id:'mat',n:'Матове MSD',p:350},{id:'sat',n:'Сатинове',p:380},{id:'gl',n:'Глянцеве',p:420},{id:'tk',n:'Тканинне Descor',p:900}],
  items:[
   {id:'prof',n:'Профіль ПВХ з монтажем',u:'м.п.',p:120,f:'RoundUp(D/2.5)*2.5'},
@@ -952,7 +966,8 @@ function rSet(){
  <input data-f="f" class="a" value="${esc(c.f||'')}" placeholder="вручну" aria-label="Формула кількості" style="font-family:ui-monospace,monospace;${c.f&&!compile(c.f)?'border-color:var(--acc)':''}">
  <input data-f="k" value="${esc(c.k||'')}" placeholder="код 1С" aria-label="Код або артикул 1С"><input data-f="p" inputmode="decimal" value="${esc(c.p)}" aria-label="Ціна"><select data-f="t" aria-label="Тип на кресленні">${[['','—'],['wall','стіна'],['line','лінія']].map(([v,l])=>`<option value="${v}" ${(c.t||'')===v?'selected':''}>${l}</option>`).join('')}</select><label class="chk" title="Рахувати в кожному приміщенні автоматично"><input type="checkbox" data-f="on" ${c.on!==false?'checked':''}> завжди</label><button class="ghost" data-x aria-label="Видалити">✕</button></div>`).join('');
 }
-function rPr(){$('#sPRate').value=S.pr.rate??'';$('#sPSh').value=S.pr.sh??'';$('#sPDisc').value=S.pr.disc??'';$('#pCatN').textContent=S.pr.cat.length+' поз.';
+function prSum(){$('#prSum').textContent=`Полотна: ${S.canv.length} · роботи й матеріали: ${S.items.length}`}
+function rPr(){prSum();$('#sPRate').value=S.pr.rate??'';$('#sPSh').value=S.pr.sh??'';$('#sPDisc').value=S.pr.disc??'';$('#pCatN').textContent=S.pr.cat.length+' поз.';
  $('#pWk').innerHTML=S.pr.wk.map((w,i)=>`<div class="pl" data-i="${i}" style="grid-template-columns:80px minmax(0,1fr) 110px 70px 40px"><input data-f="a" value="${esc(w.a)}" aria-label="Артикул"><input data-f="n" value="${esc(w.n)}" aria-label="Назва"><input data-f="f" value="${esc(w.f)}" placeholder="формула" style="font-family:ui-monospace,monospace"><input data-f="p" inputmode="decimal" value="${esc(w.p)}" aria-label="Ціна, $"><button class="ghost" data-x aria-label="Видалити">✕</button></div>`).join('');
  $('#pCat').innerHTML=S.pr.cat.map((c,i)=>`<div class="pl" data-i="${i}" style="grid-template-columns:76px minmax(0,1fr) 92px 64px 64px 40px"><input data-f="a" value="${esc(c.a)}" aria-label="Артикул"><input data-f="n" value="${esc(c.n)}" aria-label="Назва"><input data-f="s" value="${esc(c.s)}" aria-label="Серія"><input data-f="w" inputmode="numeric" value="${esc(c.w)}" aria-label="Ширина, мм"><input data-f="p" inputmode="decimal" value="${esc(c.p)}" aria-label="Ціна, $"><button class="ghost" data-x aria-label="Видалити">✕</button></div>`).join('')}
 const saveS=()=>{save('7s_set',S);$('#hName').textContent=S.name||'7Seven'};
@@ -1005,6 +1020,8 @@ function plBind(sel,arr){
   if(await ask('Видалити «'+S[arr][i].n+'» з прайсу?')){S[arr].splice(i,1);saveS();rSet()}});
 }
 plBind('#pCanv','canv');plBind('#pItems','items');
+$('#prOpen').onclick=()=>show('price');$('#prBack').onclick=()=>show('set');
+$('#prAdv').onchange=e=>{$('#v-price').classList.toggle('adv',e.target.checked)};
 $('#addCanv').onclick=()=>{S.canv.push({id:uid(),n:'Нове полотно',p:0});saveS();rSet()};
 $('#addItem').onclick=()=>{S.items.push({id:uid(),n:'Нова позиція',u:'шт',p:0,f:''});saveS();rSet()};
 $('#bLogo').onclick=()=>$('#fLogo').click();
@@ -2137,10 +2154,10 @@ $('#bSend').onclick=async()=>{
  try{await navigator.clipboard.writeText(url);toast('Посилання скопійовано — надішліть його у Viber чи Telegram')}catch(e){prompt('Скопіюйте посилання для виробництва:',url)}};
 /* ---------- nav & ui ---------- */
 function show(v){
- for(const s of ['zamir','sheet','est','hist','set'])$('#v-'+s).classList.toggle('hide',s!==v);
- $$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ for(const s of ['zamir','sheet','est','hist','set','price'])$('#v-'+s).classList.toggle('hide',s!==v);
+ $$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='price'?'set':v)));
  $('#bar').classList.toggle('hide',v!=='zamir');
- if(v==='est')rDoc();if(v==='sheet')rSheet();if(v==='hist')rHist();if(v==='set')clUI();if(v==='zamir')rRooms();
+ if(v==='est')rDoc();if(v==='sheet')rSheet();if(v==='hist')rHist();if(v==='set')clUI();if(v==='price')rSet();if(v==='zamir')rRooms();
  scrollTo(0,0);
 }
 $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
@@ -2165,7 +2182,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v60';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v61';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
