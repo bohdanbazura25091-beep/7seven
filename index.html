@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>7Seven — кошторис натяжних стель</title>
 <meta name="claude:search" content="Застосунок 7Seven для майстрів натяжних стель: замір приміщень, автоматичний розрахунок площі й периметра, кошторис за власним прайсом, PDF для клієнта та історія замовлень. Працює без інтернету, ставиться на телефон як програма. Схоже на калькулятор кошторису або CRM для замірника.">
-<meta name="theme-color" content="#16181d">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -16,12 +16,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f3f3f1,#0f1115);--card:light-dark(#fff,#191c22);--ink:light-dark(#16181d,#eceef2);
---mut:light-dark(#646a75,#9aa1ad);--line:light-dark(#e2e3e6,#2a2e37);--fld:light-dark(#f6f6f4,#12151a);
---top:#16181d;--acc:#e0253a;--acc2:light-dark(#fde8ea,#3a161b)}
+--bg:light-dark(#f4f3f6,#0b0b0f);--card:light-dark(#fff,#15151b);--ink:light-dark(#16181d,#eceef2);
+--mut:light-dark(#646a75,#9aa1ad);--line:light-dark(#e2e3e6,#26262f);--fld:light-dark(#f6f6f4,#101015);
+--top:#000;--acc:#d0195f;--acc2:light-dark(#fbe6ef,#2a1020);--g:linear-gradient(120deg,#e8175d,#b21f7a,#2b3990)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* iOS до 17.5 і старі браузери не знають light-dark(): звичайні кольори світлої/темної теми */
-@supports not (color:light-dark(#000,#fff)){:root{--bg:#f3f3f1;--card:#fff;--ink:#16181d;--mut:#646a75;--line:#e2e3e6;--fld:#f6f6f4;--acc2:#fde8ea;--svbg:#fff}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1115;--card:#191c22;--ink:#eceef2;--mut:#9aa1ad;--line:#2a2e37;--fld:#12151a;--acc2:#3a161b;--svbg:#14171c}}:root[data-theme=dark]{--bg:#0f1115;--card:#191c22;--ink:#eceef2;--mut:#9aa1ad;--line:#2a2e37;--fld:#12151a;--acc2:#3a161b;--svbg:#14171c}.ed svg{background:var(--svbg)!important}}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#f4f3f6;--card:#fff;--ink:#16181d;--mut:#646a75;--line:#e2e3e6;--fld:#f6f6f4;--acc2:#fbe6ef;--svbg:#fff}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b0b0f;--card:#15151b;--ink:#eceef2;--mut:#9aa1ad;--line:#26262f;--fld:#101015;--acc2:#2a1020;--svbg:#14171c}}:root[data-theme=dark]{--bg:#0b0b0f;--card:#15151b;--ink:#eceef2;--mut:#9aa1ad;--line:#26262f;--fld:#101015;--acc2:#2a1020;--svbg:#14171c}.ed svg{background:var(--svbg)!important}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 h1,h2,h3{line-height:1.1;margin:0}
@@ -192,11 +192,20 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
 .shp button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;min-height:84px;font-size:13px;font-weight:700}
 .shp svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round}
 .edbar button{padding:6px 9px;flex:0 0 auto}
+/* Бренд 7 SEVEN: чорна шапка, логотип картинкою, градієнтні кнопки. Креслення не чіпаємо. */
+header.top{border-bottom:1px solid #1d1d24}
+.logo img{display:block;height:44px;width:auto}
+.pri{background:var(--g);border:0;color:#fff;box-shadow:0 4px 14px #b21f7a40}
+.acts button:not(.pri),#v-zamir .card>button[data-go]:not(.pri){border:1.5px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,var(--g) border-box}
+.card{border-radius:18px}
+.room{border-inline-start:0;position:relative;overflow:hidden}
+.room::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--g)}
+.seg button.on{background:var(--g);color:#fff}
 </style>
 </head>
 <body>
 <header class="top">
- <div class="logo"><b>7</b><div><span id="hName">7Seven</span><small>натяжні стелі · кошторис</small></div></div>
+ <div class="logo"><img src="brand-logo.png" alt="7 SEVEN — фабрика натяжних стель" width="160" height="48"><span id="hName" hidden>7Seven</span></div>
  <button id="inst" class="sm">Встановити</button>
  <div class="sum"><small>Разом</small><span id="hSum">0 грн</span></div>
 </header>
@@ -479,6 +488,7 @@ const DEF={name:'7Seven',phone:'',req:'',foot:'Кошторис дійсний 1
   {id:'film',n:'Захист стін плівкою',u:'м²',p:25,a:''}
  ]};
 let S=Object.assign({},DEF,load('7s_set',{}));
+const BRD=()=>/^\s*7\s*seven\s*$/i.test(S.name||'7Seven');
 const AF={perim:'D',corners:'E+F',area:'A'};
 function migrate(){for(const it of S.items){if(it.f===undefined){it.f=AF[it.a]||'';delete it.a}}
  if(!S.v4){S.v4=1;const k=S.items.findIndex(x=>x.id==='v50');S.items=S.items.filter(x=>!(['v100','v150'].includes(x.id)&&/^Витяжка Ø/.test(x.n)));
@@ -749,7 +759,7 @@ function rProd0(){
   const n=D.pts.length,sides=D.pts.map((a,i)=>{const b=D.pts[(i+1)%n],h=D.arc&&D.arc[i];return`${LET(i)}${LET((i+1)%n)} - ${mmS(Math.hypot(b[0]-a[0],b[1]-a[1])*1000)}${h?' (дуга '+mmS(Math.abs(h)*1000)+')':''}`});
   const g=P.g,on=ordI(ri),bn=bcNum(on),sd=`<div class="psc" style="grid-template-rows:repeat(${n>6?Math.ceil(n/2):n},auto)">${sides.map(x=>`<div>${x}</div>`).join('')}</div>`,
    cv=`<div class="pcv"><span>Полотно : ${P.it?esc(P.it.n)+' ['+esc(P.col)+' '+P.it.w+']':'—'}</span><span>${Math.abs(P.shx-P.shy)<1e-9?fmt(P.shx)+'%':'X '+fmt(P.shx)+'% · Y '+fmt(P.shy)+'%'}</span></div>`,
-   hd=t=>`<div class="ph"><div>${S.logo?`<img src="${S.logo}" alt="">`:`<div class="co">${esc(S.name)}</div>`}</div>
+   hd=t=>`<div class="ph"><div>${(S.logo||BRD())?`<img src="${S.logo||'brand-logo-doc.png'}" alt="">`:`<div class="co">${esc(S.name)}</div>`}</div>
    <div class="pl"><span>Замовник :</span><b>${esc(c.name)||'—'}</b><span>Замовлення :</span><b>${esc(on)} ${d}</b></div><div class="rn"><small>_/_ tel.: ${esc(c.phone||'')}</small>[${esc(r.name)}]${t?'<small>['+t+']</small>':''}</div></div>`,
    kut=`Внутр. кути, шт. - ${g.E||0}<br>Зовн. кути, шт. - ${g.F||0}<br>Крив. діл., шт. - ${g.K||0}<br>Крив. діл., м - ${fmt(g.J||0)}<br>`,
    zero=`Внутрішні вирізи, м.кв. - 0<br>Внутр. вирізи, м.п. - 0<br>Ручний шов, м.п. - 0`;
@@ -866,7 +876,7 @@ $('#newEst').onclick=async()=>{if(await ask('Почати новий кошто�
 function rDoc(){
  if(ESTM==='prod'){$('#pOrd').value=E.ord||'';$('#pRate').value=S.pr.rate||'';$('#pDisc').value=E.pd??'';$('#pDisc').placeholder=fmt(num(S.pr.disc));$('#pCp').value=S.pr.cp??1;$('#pBl').checked=S.pr.bl!==false;if(S.pr.bl===undefined)S.pr.bl=true;return rProd()}
  const t=calcAll(),c=E.client;
- $('#doc').innerHTML=`<div class="dh"><div>${S.logo?`<img src="${S.logo}" alt="">`:`<div class="co">${esc(S.name)}</div>`}<div class="req">${esc(S.req)}${S.phone?'\nТел.: '+esc(S.phone):''}</div></div>
+ $('#doc').innerHTML=`<div class="dh"><div>${(S.logo||BRD())?`<img src="${S.logo||'brand-logo-doc.png'}" alt="">`:`<div class="co">${esc(S.name)}</div>`}<div class="req">${esc(S.req)}${S.phone?'\nТел.: '+esc(S.phone):''}</div></div>
   <div style="text-align:end"><h3>Кошторис</h3><div class="req">№ ${esc(E.id.toUpperCase())}<br>${dUA(c.date)}</div></div></div>
   <div class="meta"><div><span>Замовник:</span> ${esc(c.name)||'—'}</div><div><span>Телефон:</span> ${esc(c.phone)||'—'}</div><div style="grid-column:1/-1"><span>Адреса:</span> ${esc(c.addr)||'—'}</div></div>
   <table><thead><tr><th>Найменування</th><th class="n">К-сть</th><th class="n">Ціна</th><th class="n">Сума</th></tr></thead><tbody>
@@ -897,7 +907,7 @@ function rSheet0(){
   return`<div class="shr"><div class="req pon">Лист заміру № ${esc(E.id.toUpperCase())} · ${dUA(c.date)}${c.name?' · '+esc(c.name):''}${c.addr?' · '+esc(c.addr):''}</div><h4>${esc(r.name)}</h4>${D?planSVG(D,'plan')+(r.mode==='draw'?legend(D):''):''}
    <div class="shg"><div><span>Площа:</span> <b>${fmt(g.A)} м²</b></div><div><span>Периметр:</span> <b>${fmt(g.P)} м</b></div><div><span>Кутів:</span> <b>${g.C||0}</b>${g.F?` (${g.E} внутр. · ${g.F} зовн.)`:''}</div>${num(r.ht)?`<div><span>Висота:</span> <b>${fmt(num(r.ht))} см</b></div>`:r.mode==='draw'&&r.D&&r.D.h?`<div><span>Висота:</span> <b>${fmt(r.D.h*100)} см</b></div>`:''}${g.Gn?`<div style="grid-column:1/-1"><span>Гардинна ніша:</span> <b>${fmt(g.G)} м</b> (${(r.D.nis||[]).map(c=>`${LET(c.i)}${LET((c.i+1)%r.D.pts.length)} глиб. ${cm(c.d)} ${UN()}`).join(', ')}; площа вже без ніші)</div>`:''}${g.Zn?`<div style="grid-column:1/-1"><span>Загардинне полотно (окремо):</span> <b>${fmt(g.Z)} м²</b> — ${(r.D.nis||[]).filter(c=>c.z).map(c=>{const q=nisPts(r.D,c);return q?`${LET(c.i)}${LET((c.i+1)%r.D.pts.length)} ${cm(c.z)}×${cm(nisL(q))} ${UN()}`:''}).join(', ')}</div>`:''}${g.Vn?`<div style="grid-column:1/-1"><span>Вирізи:</span> <b>${g.Vn} шт</b>, обвід ${fmt(g.V)} м (площа вже без вирізів)</div>`:''}${g.T?`<div style="grid-column:1/-1"><span>Рівень 2:</span> <b>${fmt(g.A2)} м²</b> · рівень 1: ${fmt(g.A-g.A2)} м² · перехід ${fmt(g.T)} м${r.D&&r.D.lvh?` · перепад ${r.D.lvh} см`:''}</div>`:''}${sz?`<div style="grid-column:1/-1"><span>Розміри:</span> ${sz}</div>`:''}<div style="grid-column:1/-1"><span>Фактура полотна:</span> <b>${esc(cv.n)}</b>${r.col?` · <span>колір:</span> <b>${esc(r.col)}</b>`:''}</div>${r.mode==='draw'&&needDiag(r.D)?`<div class="shw">⚠ Складна форма: кути не перевірені діагоналями (бажано ще ${needDiag(r.D)})</div>`:''}${r.nt?`<div style="grid-column:1/-1;white-space:pre-line"><span>Примітка:</span> ${esc(r.nt)}</div>`:''}</div>${(r.ph||[]).length?`<div class="shph">${r.ph.slice(0,4).map(id=>`<img data-ph="${esc(id)}" alt="">`).join('')}</div>`:''}
    ${its.length?`<table><tbody>${its.map(l=>`<tr><td>${esc(l.n)}</td><td class="n">${fmt(l.q)} ${esc(l.u)}</td></tr>`).join('')}</tbody></table>`:''}</div>`});
- const hd=`<div class="dh"><div>${S.logo?`<img src="${S.logo}" alt="">`:`<div class="co">${esc(S.name)}</div>`}${S.phone?`<div class="req">Тел.: ${esc(S.phone)}</div>`:''}</div>
+ const hd=`<div class="dh"><div>${(S.logo||BRD())?`<img src="${S.logo||'brand-logo-doc.png'}" alt="">`:`<div class="co">${esc(S.name)}</div>`}${S.phone?`<div class="req">Тел.: ${esc(S.phone)}</div>`:''}</div>
   <div style="text-align:end"><h3>Лист заміру</h3><div class="req">№ ${esc(E.id.toUpperCase())}<br>${dUA(c.date)}</div></div></div>
   <div class="meta"><div><span>Замовник:</span> ${esc(c.name)||'—'}</div><div><span>Телефон:</span> ${esc(c.phone)||'—'}</div><div style="grid-column:1/-1"><span>Адреса:</span> ${esc(c.addr)||'—'}</div></div>
   `,ft=`
@@ -2182,7 +2192,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v61';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v62';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
