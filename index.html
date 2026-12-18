@@ -128,7 +128,7 @@ dialog:not([open]){display:none}.nodlg dialog[open]{display:block;position:fixed
 .ed .on2{background:var(--acc);color:#fff;border-color:var(--acc)}
 .ed #edM button{padding:0 2px;font-size:13px}
 .ed #edS{gap:6px;scrollbar-width:none}.ed #edS button{min-height:32px;padding:4px 10px;font-size:13px;border-radius:99px;white-space:nowrap}.ed #edS .q{color:#e0253a;border-color:#e0253a}.ed #edS .au{color:var(--mut)}.ed #edS .dg{color:#2563eb}.ed #edS .ap{color:var(--mut);border-style:dashed;background:transparent}
-.mic{flex:none;min-height:44px;width:48px;padding:0;font-size:20px;margin-top:4px}.mic.on{background:#e0253a;color:#fff;border-color:#e0253a}.fmic{display:flex;gap:6px;align-items:flex-start}.fmic input{flex:1}
+.mic{flex:none;min-height:44px;width:48px;padding:0;font-size:20px;margin-top:4px}.mic.on{background:#e0253a;color:#fff;border-color:#e0253a}.fmic{display:flex;gap:6px;align-items:flex-start}.dct{border:1px dashed #2563eb;border-radius:12px;padding:10px;margin:10px 0 12px}.dctl{font-weight:800;margin-bottom:6px}.dct textarea{flex:1;width:100%;min-height:56px;font:inherit;font-size:17px;padding:8px;border-radius:10px;border:1px solid #cbd5e1;box-sizing:border-box;resize:vertical;background:inherit;color:inherit}.dcth{font-size:13px;opacity:.75;margin-top:6px;line-height:1.4}.dctr{margin-top:6px;font-size:15px}.dctx{color:#e0253a;margin-top:4px}input.dv{border-color:#16a34a!important;background:rgba(22,163,74,.08)}.fmic input{flex:1}
 .doc .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .useg{display:flex;gap:6px;margin:0 0 12px}.useg button{flex:1;min-height:40px;font-weight:800;border-radius:10px;background:var(--fld);border:1px solid var(--line);color:var(--ink)}.useg button.on{background:#e0253a;border-color:#e0253a;color:#fff}
 .mini{display:block;width:100%;max-height:220px;margin-top:10px;background:#f6f6f4;color-scheme:light;border-radius:12px;border:1px solid var(--line)}
@@ -487,13 +487,72 @@ function shapeTpl(k,d){const R=v=>Math.round(v*1e4)/1e4;
 /* коли без розміру лишилась одна стіна — вона рахується сама й позначається «≈» */
 function autoLast(D){const n=D.pts.length,U=[];for(let i=0;i<n;i++)if(D.len[i]==null)U.push(i);if(U.length!==1)return;const i=U[0],a=D.pts[i],b=D.pts[(i+1)%n];
  D.len[i]=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*1e4)/1e4;D.au=D.au||{};D.au[i]=1;toast(`Остання стіна ${LET(i)}${LET((i+1)%n)} — ${cm(D.len[i])} ${UN()} (пораховано)`)}
-async function allLens(sq){const D=ED.D,n=D.pts.length,W=i=>LET(i)+LET((i+1)%n);
- const f=await form(sq?'Розміри стін, см (досить двох)':'Розміри стін, см',D.pts.map((_,i)=>({k:'w'+i,l:sq&&i>1?`Стіна ${W(i)} (порожньо — як ${W(i-2)})`:`Стіна ${W(i)}`,v:''})));if(!f)return;
+async function allLens(sq,ex){const D=ED.D,n=D.pts.length,W=i=>LET(i)+LET((i+1)%n),au0=D.au||{};
+ const pv=i=>ex&&D.len&&D.len[i]!=null&&!au0[i]?cm(D.len[i]).replace(/\s/g,''):'';
+ const fp=form(sq?'Розміри стін, см (досить двох)':'Розміри стін, см',D.pts.map((_,i)=>({k:'w'+i,l:sq&&i>1?`Стіна ${W(i)} (порожньо — як ${W(i-2)})`:`Стіна ${W(i)}`,v:pv(i)})));
+ dictUI(n,W);const f=await fp;dictOff();if(!f)return;
  const L={};for(let i=0;i<n;i++){const v=inU(f['w'+i]);if(v>0)L[i]=v}
  const au={};if(sq)for(let i=0;i<4;i++)if(L[i]==null&&L[(i+2)%4]!=null){L[i]=L[(i+2)%4];au[i]=1}
  push();D.len=L;D.au=au;let un=0;for(let k=0;k<n;k++)if(L[k]==null)un++;
- if(un<=1){rebuild(D);autoLast(D)}
+ if(ex&&D.diag&&D.diag.length){for(let q=0;q<n;q++)if(D.len[q]==null)D.len[q]=Math.round(Math.hypot(D.pts[(q+1)%n][0]-D.pts[q][0],D.pts[(q+1)%n][1]-D.pts[q][1])*1e4)/1e4;solve(D)}
+ else if(un<=1){rebuild(D);autoLast(D)}
  fit();edDraw()}
+/* ---------- «Надиктувати всі стіни»: один текст → числа по стінах по черзі ----------
+   Працює з диктовкою клавіатури (iOS/Android) і з 🎤, де браузер уміє розпізнавати.
+   Зайві слова пропускаються; «стіна BC 210», «третя 210» кладе число саме в цю стіну. */
+const DLAB={'а':0,'б':1,'бе':1,'в':2,'ве':2,'ц':2,'це':2,'г':3,'д':3,'де':3,'е':4,'є':4,'ф':5,'еф':5,'ґ':6,'ж':6,'ге':6,'х':7,'аш':7,'ха':7};
+const DORD=/^(перш|друг|трет|четверт|п'ят|шост|сьом|восьм|дев'ят|десят)(а|я|у|ю|ій|ої|ий|ого|ього|е|є|ою|ім)$/,DORDN=['перш','друг','трет','четверт',"п'ят",'шост','сьом','восьм',"дев'ят",'десят'];
+function dictParse(t,n){t=String(t||'').toLowerCase().replace(/[’ʼ`]/g,"'").replace(/(\d),(\d{1,2})(?!\d)/g,'$1.$2');
+ const tk=t.match(/\d+(?:\.\d+)?|[a-zа-яіїєґ']+/g)||[],ev=[];let cur=null;
+ const flush=()=>{if(cur!=null){ev.push({t:'v',v:cur});cur=null}},lastV=()=>{for(let j=ev.length-1;j>=0;j--)if(ev[j].t==='v')return j===ev.length-1?ev[j]:null;return null};
+ for(let k=0;k<tk.length;k++){const w=tk[k];
+  if(/^\d/.test(w)){flush();ev.push({t:'v',v:+w,d:w.includes('.')});continue}
+  if(/^метр/.test(w)){flush();const v=lastV();if(v&&!v.u)v.u='m';continue}
+  if(/^сантиметр|^см$/.test(w)){flush();const v=lastV();if(v&&!v.u)v.u='cm';continue}
+  if(/^міліметр|^мм$/.test(w)){flush();const v=lastV();if(v&&!v.u)v.u='mm';continue}
+  if(w==='і'||w==='та')continue;
+  if(/^(стін|сторон)/.test(w)){flush();ev.push({t:'k'});const x=tk[k+1];
+   if(x&&/^[a-z]{1,2}$/.test(x)){ev.push({t:'l',i:x.charCodeAt(0)-97});k++}
+   else if(x&&(x in DLAB||(x.length===2&&x[0] in DLAB&&x[1] in DLAB))){ev.push({t:'l',i:x in DLAB?DLAB[x]:DLAB[x[0]]});k++}
+   continue}
+  const o=w.match(DORD);if(o){flush();ev.push({t:'l',i:DORDN.indexOf(o[1])});continue}
+  if(w in VW){const v=VW[w];if(v===1000){cur=(cur||1)*1000;continue}
+   if(cur==null)cur=v;else{const ok=v>=100?cur%1000===0:v>=10?cur%100===0:(cur%10===0&&!(cur%100>=10&&cur%100<=19));if(ok)cur+=v;else{flush();cur=v}}continue}
+  flush()}
+ flush();
+ const E=[];for(let j=0;j<ev.length;j++){const e=ev[j],nx=ev[j+1];
+  if(e.t==='v'&&e.u==='m'&&nx&&nx.t==='v'&&!nx.u&&!nx.d&&nx.v<100){E.push({t:'v',v:e.v+nx.v/100,u:'m'});j++;continue}
+  if(e.t==='k'){if(nx&&nx.t==='v'&&!nx.u&&!nx.d&&nx.v>=1&&nx.v<=n&&ev[j+2]&&ev[j+2].t==='v'){E.push({t:'l',i:nx.v-1});j++}continue}
+  E.push(e)}
+ const U=un(),out=[];let lab=null;
+ for(const e of E){if(e.t==='l'){lab=e.i>=0&&e.i<n?e.i:null;continue}
+  const v=e.v,m=e.u==='m'?v:e.u==='cm'?v/100:e.u==='mm'?v/1000:U==='m'?(v<20?v:v/100):(e.d&&v<20)?v:v/UF[U];
+  if(m>0)out.push({w:lab,m});lab=null}
+ return out}
+let dictRec=null;
+function dictOff(){if(dictRec){try{dictRec.abort()}catch(e){}dictRec=null}}
+function dictUI(n,W){const f=$('#dlgLf'),ins=[...f.querySelectorAll('input[data-k]')];if(ins.length<2)return;
+ const box=document.createElement('div');box.className='dct';
+ box.innerHTML=`<div class="dctl">🎤 Надиктувати всі стіни</div><div class="fmic"><textarea rows="2" autocomplete="off" placeholder="Наприклад: чотириста п'ять, двісті десять, сто п'ятдесят…"></textarea>${SR&&!S.noVoice?'<button type="button" class="mic" aria-label="Слухати">🎤</button>':''}</div><div class="dcth">Торкніться поля й натисніть мікрофон на клавіатурі. Кажіть довжини по черзі, від стіни ${W(0)}. Після паузи можна диктувати далі: нові числа підуть у наступні стіни. «Стіна ${W(1)} двісті десять» або «друга двісті десять» — саме в цю стіну.</div><div class="dctr"></div>`;
+ const us=f.querySelector('.useg');if(us)us.after(box);else f.prepend(box);const ta=box.querySelector('textarea'),res=box.querySelector('.dctr'),mb=box.querySelector('.mic');
+ ins.forEach(x=>{if(x.value.trim())x.dataset.pre=1;x.addEventListener('input',()=>{x.dataset.man=1;x.classList.remove('dv')})});
+ const run=()=>{const it=dictParse(ta.value,n);
+  ins.forEach(x=>{if(x.dataset.dv&&!x.dataset.man){x.value=x.dataset.pv0||'';delete x.dataset.m;delete x.dataset.dv;x.classList.remove('dv')}});
+  const put=(i,m)=>{const x=ins[i];x.dataset.was=1;if(x.dataset.man)return;if(!x.dataset.dv)x.dataset.pv0=x.value;x.dataset.m=m;x.value=cm(m).replace(/\s/g,'');x.dataset.dv=1;x.classList.add('dv')};
+  let p=0;const ex=[];
+  for(const e of it){if(e.w!=null){put(e.w,e.m);p=e.w+1;continue}
+   while(p<n&&(ins[p].dataset.pre&&!ins[p].dataset.dv||ins[p].dataset.man&&!ins[p].dataset.was))p++;
+   if(p>=n){ex.push(cm(e.m));continue}put(p,e.m);p++}
+  xs=ex;show()};
+ let xs=[];const show=()=>{const got=ins.map((x,i)=>x.dataset.dv?`<b>${W(i)}</b> ${esc(x.value)}`:'').filter(Boolean);
+  res.innerHTML=(got.length?got.join(' · ')+' '+UN():ta.value.trim()?'Чисел не знайдено':'')+(xs.length?`<div class="dctx">Зайве (стін лише ${n}): ${xs.map(esc).join(', ')}</div>`:'')};
+ ta.addEventListener('input',run);f.addEventListener('click',e=>{if(e.target.closest('[data-un]'))setTimeout(show,0)});
+ if(mb)mb.onclick=e=>{e.preventDefault();if(dictRec){dictOff();mb.classList.remove('on');return}
+  const r=new SR();r.lang='uk-UA';r.continuous=true;r.interimResults=false;dictRec=r;mb.classList.add('on');
+  r.onresult=ev=>{for(let k=ev.resultIndex;k<ev.results.length;k++)if(ev.results[k].isFinal){const s=ev.results[k][0].transcript.trim();if(s){ta.value=(ta.value.trim()?ta.value.trim()+', ':'')+s;run()}}};
+  r.onerror=ev=>{if(ev.error==='not-allowed')toast('Дозвольте мікрофон для цього сайту');else if(ev.error!=='aborted'&&ev.error!=='no-speech')toast('Мікрофон недоступний: скористайтесь мікрофоном на клавіатурі')};
+  r.onend=()=>{mb.classList.remove('on');if(dictRec===r)dictRec=null};
+  try{r.start()}catch(er){mb.classList.remove('on');dictRec=null}}}
 function pickShape(base){return new Promise(res=>{const d=$('#dlgL');$('#dlgLt').textContent=base?'Форма дворівневої стелі':'Чим креслити?';
  $('#dlgLf').innerHTML=`<div class="shp">${(base?SHP:[...SHP,SHP2]).map(([k,n,ic])=>`<button type="button" data-k2="${k}"><svg viewBox="0 0 40 40">${ic}</svg>${n}</button>`).join('')}</div>`;
  $('#dlgLy').classList.add('hide');
@@ -1368,8 +1427,9 @@ function sizeChips(){const D=ED.D,el=$('#edS'),p=D.pts,n=p.length,sg=D.closed?n:
   b.push(`<button type="button" class="${!m?'q':au[i]?'au':''}" data-sw="${i}" title="${au[i]?'Підлаштовується під протилежну стіну, доки не введете вручну':''}">${w} ${au[i]?'≈':''}${v}${pit?` · <span style="color:${pc}">${esc(pit.n)}</span>`:''}</button>`)}
  if(D.closed&&n>=4&&ED.mode!=='prof'){for(const d of D.diag)b.push(`<button type="button" class="dg" data-sd="${d.a},${d.b}">${LET(d.a)}${LET(d.b)} ${cm(d.L)}</button>`);
   for(let j=2;j<n-1;j++)if(b.every(x=>!x.includes('data-sw')||!x.includes('class="q"'))&&!D.diag.some(d=>(d.a===0&&d.b===j)||(d.a===j&&d.b===0)))b.push(`<button type="button" class="ap" data-sd="0,${j}" title="Орієнтовно за кресленням. Торкніться, щоб ввести виміряну">${LET(0)}${LET(j)} ≈${cm(Math.hypot(p[j][0]-p[0][0],p[j][1]-p[0][1]))}</button>`)}
+ if(D.closed&&n>=3&&ED.mode==='wall')b.push('<button type="button" class="dg" data-sall>🎤 Усі стіни разом</button>');
  el.innerHTML=b.join('');el.classList.remove('hide')}
-$('#edS').onclick=e=>{const w=e.target.closest('[data-sw]'),d=e.target.closest('[data-sd]'),pp=e.target.closest('[data-sp]');if(pp)return profPick([+pp.dataset.sp]);
+$('#edS').onclick=e=>{if(e.target.closest('[data-sall]'))return allLens(false,true);const w=e.target.closest('[data-sw]'),d=e.target.closest('[data-sd]'),pp=e.target.closest('[data-sp]');if(pp)return profPick([+pp.dataset.sp]);
  if(w)return wallDlg(+w.dataset.sw);if(d){const[a,b]=d.dataset.sd.split(',').map(Number);return diagDlg(a,b)}};
 /* вибір профілю для стін списком: «Стандартний» або позиція типу «стіна» з прайсу */
 async function profPick(ws){const D=ED.D,its=wallIt(),cur=ws.length===1?(D.prof[ws[0]]||''):'';
@@ -2105,7 +2165,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v59';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v60';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
