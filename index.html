@@ -174,7 +174,7 @@ dialog:not([open]){display:none}.nodlg dialog[open]{display:block;position:fixed
  .doc{border:0;padding:0;border-radius:0}
  .doc tr{break-inside:avoid}
 }
-body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],body.noest #objPr,body.noest .room details.items,body.noest #edM [data-m=prof],body.noest #edM [data-m=light],body.noest #ed3,body.noest [data-3d]{display:none!important}
+body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],body.noest #objPr,body.noest .room details.items,body.noest #ed3,body.noest [data-3d]{display:none!important}
 #edT{cursor:pointer}
 .sw{position:relative;width:52px;height:32px;flex:0 0 auto;cursor:pointer}.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.sw span{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:99px;background:#9aa0aa;transition:.2s;pointer-events:none}.sw span::after{content:'';position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px #0004}.sw input:checked+span{background:var(--acc)}.sw input:checked+span::after{transform:translateX(20px)}
 .doc .shr{border-top:2px solid #16181d;margin-top:18px;padding-top:10px}.doc .shr:first-of-type{margin-top:6px}
@@ -2203,7 +2203,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v64';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v65';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
