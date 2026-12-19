@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Родовід родини Бацура</title>
+<style>
+  :root{
+    --bg:#f7f3ec; --ink:#2b2620; --muted:#7a6f62; --line:#a89880;
+    --batsura:#3f6f8f; --bahriichuk:#8a5a8c; --harnik:#4f7d4a; --hromiak:#b07a2a; --burmii:#a0524a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif}
+  header{padding:28px 24px 8px;text-align:center}
+  h1{margin:0;font-size:30px;letter-spacing:.5px}
+  .sub{color:var(--muted);margin-top:6px;font-size:15px}
+  .scroll{overflow-x:auto;padding:10px 0 20px}
+  #tree{position:relative;width:1320px;height:600px;margin:0 auto}
+  svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .gen{position:absolute;left:0;font:600 11px/1 system-ui,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg)}
+  .card{position:absolute;width:180px;min-height:92px;background:#fffdf9;border:1px solid #e2d8c8;border-top:4px solid var(--c);
+        border-radius:8px;padding:8px 10px;box-shadow:0 1px 3px rgba(60,40,20,.08);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  .card.me{box-shadow:0 0 0 3px rgba(63,111,143,.25),0 2px 6px rgba(60,40,20,.12)}
+  .card.unk{background:#faf6ef;border-style:dashed;border-top-style:solid}
+  .card.maybe{border-style:dashed;border-top-style:dashed}
+  .n{font-weight:650;font-size:14px;line-height:1.25}
+  .m{font-size:12px;color:var(--muted)}
+  .d{font-size:12px;margin-top:4px}
+  .p{font-size:11px;color:var(--muted);margin-top:2px}
+  .t{display:inline-block;margin-top:5px;font-size:10px;padding:1px 6px;border-radius:9px;background:#efe7da;color:#5d5246}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;font:13px system-ui,sans-serif;color:var(--muted);padding:0 16px}
+  .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+  section{max-width:900px;margin:10px auto 40px;padding:0 20px;font-size:16px;line-height:1.55}
+  h2{font-size:20px;border-bottom:1px solid #dcd0bd;padding-bottom:4px;margin-top:28px}
+  li{margin:4px 0}
+  .small{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Родовід родини Бацура</h1>
+  <div class="sub">Ставчани · Стара Гута · Лисогірка · Вільховець · Демківка</div>
+</header>
+
+<div class="legend">
+  <span style="--c:var(--batsura)">Бацура</span>
+  <span style="--c:var(--bahriichuk)">Багрійчук</span>
+  <span style="--c:var(--harnik)">Гарнік</span>
+  <span style="--c:var(--hromiak)">Гром'як</span>
+  <span style="--c:var(--burmii)">Бурмій</span>
+  <span style="--c:#bbb">пунктир — не підтверджено</span>
+</div>
+
+<div class="scroll"><div id="tree"><svg id="lines"></svg></div></div>
+
+<section>
+  <h2>Сімейні історії</h2>
+  <ul>
+    <li><b>Лисогірка → Донбас → Ставчани.</b> Дідусь Іван Гарнік родом із Лисогірки (Летичівщина). З бабусею Ганною Гром'як зі Ставчан одружився в Єнакієвому на Донбасі. Згодом оселилися в Ставчанах (1950–60-ті), пізніше туди переїхав і брат дідуся.</li>
+    <li><b>Ставчанський ідол.</b> Ранньослов'янський кам'яний ідол (жертовник II–VI ст.), що нині в Кам'янці-Подільському, знайшли через одну хату від садиби родини.</li>
+    <li><b>Ставчани</b> вперше згадані 12 травня 1442 року. Парафія — Свято-Миколаївська церква (1767/1772), до неї належали також Стара Гута й Матерське.</li>
+  </ul>
+
+  <h2>Зачіпки для пошуку</h2>
+  <ul>
+    <li><b>Громяк Харитина Яковлевна</b>, Ставчани — фільтраційна справа 1946, ДАХмО ф. Р-6193, оп. 2, спр. 1464. Імовірно, сестра бабусі Ганни.</li>
+    <li><b>Бацури з Вільхівця:</b> Василь Кирилович (оп. 2, спр. 1470), Єфросинія Андріївна (оп. 5, спр. 629), Ганна Пилипівна (оп. 6, спр. 1048); Григорій Іванович із Глембівки (оп. 2, спр. 1656); учитель Федір Степанович (1913–1982). Можливе коріння дідуся Володимира.</li>
+    <li><b>Вулиця Сергія Гарника</b> в Лисогірці — можливо, прадід або родич.</li>
+  </ul>
+  <p class="small">Оновлено: грудень 2026. Знак «?» — невідомо або треба уточнити.</p>
+</section>
+
+<script>
+const C={b:'var(--batsura)',g:'var(--bahriichuk)',h:'var(--harnik)',r:'var(--hromiak)',u:'var(--burmii)'};
+const Y=[40,190,350,500];
+const P={
+  serhii:{x:220,y:0,c:C.g,n:'Багрійчук Сергій',d:'?',p:'Ставчани / Стара Гута',cls:'unk'},
+  yakiv:{x:560,y:0,c:C.r,n:'Гром\u2019як Яків',d:'?',p:'Ставчани',cls:'unk'},
+  pradid:{x:980,y:0,c:C.h,n:'? Гарнік',d:'?',p:'Лисогірка',t:'можливо, Сергій',cls:'unk'},
+
+  volodymyr:{x:20,y:1,c:C.b,n:'Бацура Володимир ?',d:'?',p:'не зі Ставчан (Вільховець?)',cls:'unk'},
+  mariia:{x:220,y:1,c:C.g,n:'Бацура Марія Сергіївна',m:'дів. Багрійчук',d:'† дата ?',p:'Ставчани'},
+  kharytyna:{x:460,y:1,c:C.r,n:'Гром\u2019як Харитина Яківна',d:'справа 1946 р.',p:'Ставчани',t:'можливо, сестра',cls:'maybe'},
+  hanna:{x:660,y:1,c:C.r,n:'Гарнік Ганна Яківна',m:'дів. Гром\u2019як',d:'дати ?',p:'Ставчани'},
+  ivan:{x:860,y:1,c:C.h,n:'Гарнік Іван ?',d:'дати ?',p:'Лисогірка → Ставчани'},
+  ivanbro:{x:1100,y:1,c:C.h,n:'? Гарнік',d:'брат дідуся Івана',p:'Лисогірка → Ставчани',cls:'unk'},
+
+  sasha:{x:300,y:2,c:C.b,n:'Бацура Олександр',d:'помер у дитинстві',p:'Ставчани'},
+  viktor:{x:520,y:2,c:C.b,n:'Бацура Віктор Володимирович',d:'03.10.1966 – 28.06.2014/15',p:'Ставчани'},
+  olha:{x:740,y:2,c:C.h,n:'Бацура Ольга Іванівна',m:'дів. Гарнік',d:'09.06.1971',p:'Ставчани'},
+  viktorh:{x:1100,y:2,c:C.h,n:'Гарнік Віктор',d:'двоюрідний брат мами',p:'Ставчани'},
+
+  bohdan:{x:600,y:3,c:C.b,n:'Бацура Богдан Вікторович',d:'25.09.2001',p:'Ставчани',cls:'me'},
+  alona:{x:820,y:3,c:C.u,n:'Бацура Альона Іванівна',m:'дів. Бурмій',d:'13.03.2001',p:'Демківка, Вінниччина'},
+  ruslan:{x:1100,y:3,c:C.h,n:'Гарнік Руслан Вікторович',d:'троюрідний брат',p:'Ставчани'},
+};
+const COUPLES=[['volodymyr','mariia'],['hanna','ivan'],['viktor','olha'],['bohdan','alona']];
+const FAM=[
+  {p:['serhii'],k:['mariia']},
+  {p:['yakiv'],k:['kharytyna','hanna'],dash:['kharytyna']},
+  {p:['pradid'],k:['ivan','ivanbro']},
+  {p:['volodymyr','mariia'],k:['sasha','viktor']},
+  {p:['hanna','ivan'],k:['olha']},
+  {p:['ivanbro'],k:['viktorh']},
+  {p:['viktor','olha'],k:['bohdan']},
+  {p:['viktorh'],k:['ruslan']},
+];
+const W=180,H=92,tree=document.getElementById('tree'),svg=document.getElementById('lines');
+['Прадіди','Бабусі й дідусі','Батьки','Ми'].forEach((g,i)=>{const e=document.createElement('div');e.className='gen';e.textContent=g;e.style.top=(Y[i]+4)+'px';e.style.left='-26px';tree.appendChild(e)});
+for(const [id,o] of Object.entries(P)){
+  const e=document.createElement('div');e.className='card '+(o.cls||'');e.style.setProperty('--c',o.c);
+  e.style.left=(o.x+30)+'px';e.style.top=Y[o.y]+'px';
+  e.innerHTML=`<div class="n">${o.n}</div>${o.m?`<div class="m">${o.m}</div>`:''}<div class="d">${o.d}</div><div class="p">${o.p}</div>${o.t?`<span class="t">${o.t}</span>`:''}`;
+  tree.appendChild(e);o.el=e;
+}
+function L(x1,y1,x2,y2,dash){const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+  Object.entries({x1,y1,x2,y2,stroke:'#a89880','stroke-width':1.6,'stroke-dasharray':dash?'5 4':''}).forEach(([k,v])=>l.setAttribute(k,v));svg.appendChild(l)}
+requestAnimationFrame(()=>{
+  const box=id=>{const o=P[id],e=o.el;return{l:o.x+30,r:o.x+30+W,cx:o.x+30+W/2,t:Y[o.y],b:Y[o.y]+e.offsetHeight,mid:Y[o.y]+46}};
+  COUPLES.forEach(([a,b])=>{const A=box(a),B=box(b);L(A.r,A.mid,B.l,B.mid)});
+  FAM.forEach(f=>{
+    let sx,sy;
+    if(f.p.length==2){const A=box(f.p[0]),B=box(f.p[1]);sx=(A.r+B.l)/2;sy=A.mid}
+    else{const A=box(f.p[0]);sx=A.cx;sy=A.b}
+    const kids=f.k.map(box),ty=Math.min(...kids.map(k=>k.t)),bar=ty-22;
+    const dash=k=>(f.dash||[]).includes(k);
+    L(sx,sy,sx,bar);
+    const xs=kids.map(k=>k.cx).concat(sx);L(Math.min(...xs),bar,Math.max(...xs),bar);
+    kids.forEach((k,i)=>L(k.cx,bar,k.cx,k.t,dash(f.k[i])));
+  });
+});
+</script>
+</body>
+</html>
