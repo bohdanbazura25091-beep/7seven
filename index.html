@@ -250,7 +250,7 @@ header.top{border-bottom:1px solid #1d1d24}
   <button id="shPrint">PDF / Друк</button>
   <button data-go="bSend" class="pri">Передати у виробництво</button>
   <button data-go="bSave">Зберегти в історію</button>
-  <button data-go="bGlcOut">Файл для Аркулятора (.glc)</button>
+  <button data-go="bGlcOut" class="arkb">Файл для Аркулятора (.glc)</button>
  </div>
  <div class="doc" id="sheet"></div>
 </section>
@@ -261,7 +261,7 @@ header.top{border-bottom:1px solid #1d1d24}
   <button id="bPrint" class="pri">PDF / Друк</button>
   <button id="bCopy">Копіювати текст</button>
   <button id="bSave">Зберегти в історію</button>
-  <button id="bGlcOut">Файл для Аркулятора (.glc)</button>
+  <button id="bGlcOut" class="arkb">Файл для Аркулятора (.glc)</button>
   <button id="b1c" class="hide">Файли для 1С</button><button id="bSend" class="pri">Передати у виробництво</button>
  </div>
  <div class="seg noprint hide" id="estM" style="margin-bottom:12px"><button data-m="cli" class="on">Кошторис для клієнта</button><button data-m="prod">Лист №1 (виробництво)</button></div>
@@ -284,6 +284,7 @@ header.top{border-bottom:1px solid #1d1d24}
   <div class="seg" id="hflt" style="margin-top:10px">
    <button data-f="active" class="on">Активні</button><button data-f="wait">Очікують</button><button data-f="done">Виконані</button><button data-f="all">Усі</button>
   </div>
+  <div class="seg hide" id="hwho" style="margin-top:10px"><button data-w="me" class="on">Мої заміри</button><button data-w="usr">Заміри користувачів</button></div>
   <select id="hau" class="hide" style="margin-top:10px" aria-label="Хто заміряв"></select>
   <div id="hlist"></div>
  </div>
@@ -933,14 +934,16 @@ $('#bSave').onclick=()=>{
 };
 
 /* ---------- history ---------- */
-let hf='active';
+let hf='active',hwho='me';
 const ST={active:'Активний',wait:'Очікує',done:'Виконано'};
 function rHist(){
  const q=$('#hq').value.trim().toLowerCase();
- const own=CL.tok&&CL.org&&CL.role==='owner',me=own?CL.tok.uid:'',au=h=>CL.au[h.id]||me,an=u=>CL.mn[u]||(u===me?'Я':'—');
- const fa=$('#hau');fa.classList.toggle('hide',!own);if(own){const us=[...new Set(H.map(au))],v=fa.value;fa.innerHTML='<option value="">Усі замірники</option>'+us.map(u=>`<option value="${esc(u)}">${esc(an(u))}</option>`).join('');fa.value=us.includes(v)?v:''}
- const L=H.filter(h=>(hf==='all'||h.status===hf)&&(!own||!fa.value||au(h)===fa.value)&&(!q||[h.client.name,h.client.phone,h.client.addr].join(' ').toLowerCase().includes(q)));
- $('#hlist').innerHTML=L.length?L.map(h=>`<div class="hist" data-h="${esc(h.id)}"><div class="i"><b>${esc(h.client.name)||'Без імені'}</b><span class="mut">${dUA(h.client.date)} · ${fmt(h.area||0)} м² · ${esc(h.client.addr)}${own?' · 👤 '+esc(an(au(h))):''}</span></div>
+ const cl=CL.tok&&CL.org,own=cl&&CL.role==='owner',me=cl?CL.tok.uid:'',au=h=>CL.au[h.id]||me,an=u=>CL.mn[u]||(u===me?'Я':'—');
+ const usr=own&&hwho==='usr',mine=cl&&CL.role!=='production'&&!usr;
+ $('#hwho').classList.toggle('hide',!own);const fa=$('#hau');fa.classList.toggle('hide',!usr);
+ if(usr){const us=[...new Set(H.map(au))].filter(u=>u!==me),v=fa.value;fa.innerHTML='<option value="">Усі замірники</option>'+us.map(u=>`<option value="${esc(u)}">${esc(an(u))}</option>`).join('');fa.value=us.includes(v)?v:''}
+ const L=H.filter(h=>(hf==='all'||h.status===hf)&&(!mine||au(h)===me)&&(!usr||(au(h)!==me&&(!fa.value||au(h)===fa.value)))&&(!q||[h.client.name,h.client.phone,h.client.addr].join(' ').toLowerCase().includes(q)));
+ $('#hlist').innerHTML=L.length?L.map(h=>`<div class="hist" data-h="${esc(h.id)}"><div class="i"><b>${esc(h.client.name)||'Без імені'}</b><span class="mut">${dUA(h.client.date)} · ${fmt(h.area||0)} м² · ${esc(h.client.addr)}${usr?' · 👤 '+esc(an(au(h))):''}</span></div>
  <div style="text-align:end"><div class="s pr">${money(h.total||0)}</div>
  <select data-st aria-label="Статус" style="min-height:36px;padding:4px 8px;font-size:14px;margin-top:4px">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${h.status===k?'selected':''}>${v}</option>`).join('')}</select></div>
  <div class="row" style="flex-direction:column;gap:4px"><button class="sm" data-open>Відкрити</button><button class="sm ghost" data-hdel>Видалити</button></div></div>`).join('')
@@ -2074,7 +2077,7 @@ function zipStore(files){const te=new TextEncoder(),loc=[],cen=[];let off=0;
   loc.push(h,d);cen.push(ch);off+=h.length+d.length}
  const cs=cen.reduce((a,x)=>a+x.length,0),e=new Uint8Array(22),v=new DataView(e.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,cs,true);v.setUint32(16,off,true);
  return new Blob([...loc,...cen,e],{type:'application/zip'})}
-$('#bGlcOut').onclick=()=>{
+$('#bGlcOut').onclick=()=>{if(!(CL.tok&&CL.org&&(CL.role==='owner'||CL.ark)))return toast('Файл для Аркулятора доступний, коли власник увімкне його вам у хмарі');
  const g=toGlc(E);if(!g.n)return toast('Немає приміщень з кресленням або розмірами');
  const nm=(E.ord||((E.client.addr||E.client.name||'7seven')+' '+dUA(E.client.date))).replace(/[\\/:*?"<>|]/g,' ').trim();
  try{dl(nm+'.glc',enc1251(g.txt),'application/octet-stream');toast(g.skip?`Збережено. Пропущено приміщень без креслення: ${g.skip}`:'Файл .glc збережено')}catch(e){toast('Не вдалося зберегти файл')}
@@ -2138,7 +2141,7 @@ async function sb(path,o={},retry){await clFresh();const r=await fetch(SB_URL+pa
  if(r.status===401&&!retry){await clFresh(true);return sb(path,o,true)}
  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&(j.message||j.msg))||('HTTP '+r.status));return j}
 async function clHello(){const md=(CL.tok&&CL.tok.md)||{};const j=await sb('/rest/v1/rpc/cloud_hello',{method:'POST',body:JSON.stringify({p_name:md.name||'',p_phone:md.phone||''})});
- const was=CL.org;CL.org=j&&j.org_id||'';CL.role=j&&j.role||'';CL.pend=!!(j&&j.pending);if(CL.org!==was){CL.m={};CL.cur=''}clSave();return j}
+ const was=CL.org;CL.org=j&&j.org_id||'';CL.role=j&&j.role||'';CL.pend=!!(j&&j.pending);CL.ark=!!(j&&j.ark);if(CL.org!==was){CL.m={};CL.cur=''}clSave();return j}
 function clDirty(){if(!CL.tok||!CL.org)return;clearTimeout(clT);clT=setTimeout(()=>{clT=null;clSync()},4000)}
 const clRow=h=>{const c=h.client||{};return{id:h.id,org_id:CL.org,client_name:c.name||null,phone:c.phone||null,addr:c.addr||null,mdate:/^\d{4}-\d\d-\d\d$/.test(c.date||'')?c.date:null,
  status:h.status||null,ord:h.ord||null,total:Number.isFinite(+h.total)?+h.total:null,area:Number.isFinite(+h.area)?+h.area:null,deleted:false,data:h}};
@@ -2170,19 +2173,23 @@ async function clSync(manual){if(!CL.tok)return;if(clRun){clAgain=true;return}cl
  catch(e){CL.err=!navigator.onLine?'немає інтернету — відправлю, коли з\'явиться':e.message==='auth'?'потрібно увійти знову':'помилка: '+e.message;clSave();if(manual)toast('Хмара: '+CL.err)}
  finally{clRun=false;clUI();if(!$('#v-hist').classList.contains('hide'))rHist();if(clAgain)clDirty()}}
 $('#hau').onchange=rHist;
+$('#hwho').onclick=e=>{const b=e.target.closest('button');if(!b)return;hwho=b.dataset.w;$$('#hwho button').forEach(x=>x.classList.toggle('on',x===b));rHist()};
 async function clAdmin(){const b=$('#clAdm');if(CL.role!=='owner'||!CL.org){b.classList.add('hide');return}
- try{const [rq,mb]=await Promise.all([sb('/rest/v1/join_requests?select=user_id,email,name,phone,created_at&order=created_at'),sb('/rest/v1/members?select=user_id,role,email,name&order=role')]);
+ try{const [rq,mb]=await Promise.all([sb('/rest/v1/join_requests?select=user_id,email,name,phone,created_at&order=created_at'),sb('/rest/v1/members?select=user_id,role,email,name,ark&order=role')]);
   const RL={owner:'власник',measurer:'замірник',production:'виробництво'};
   b.innerHTML=`<b>Заявки (${rq.length})</b>`+(rq.length?rq.map(r=>`<div class="hist" data-ru="${esc(r.user_id)}"><div class="i"><b>${esc(r.name)||'Без імені'}</b><span class="mut">${esc(r.email)} · ${esc(r.phone)}</span></div>
    <select data-rr><option value="measurer">замірник</option><option value="production">виробництво</option></select><button data-ra class="pri">Підтвердити</button><button data-rx class="ghost">Відхилити</button></div>`).join(''):'<p class="mut" style="margin:4px 0 10px">Нових заявок немає.</p>')
-   +`<b>Люди у фірмі (${mb.length})</b>`+mb.map(m=>`<div class="hist" data-mu="${esc(m.user_id)}"><div class="i"><b>${esc(m.name||m.email)||'—'}</b><span class="mut">${esc(m.email)} · ${RL[m.role]||esc(m.role)}</span></div>${m.user_id===CL.tok.uid?'':'<button data-mx class="ghost">Прибрати</button>'}</div>`).join('');
+   +`<b>Люди у фірмі (${mb.length})</b>`+mb.map(m=>`<div class="hist" data-mu="${esc(m.user_id)}"><div class="i"><b>${esc(m.name||m.email)||'—'}</b><span class="mut">${esc(m.email)} · ${RL[m.role]||esc(m.role)}</span></div>${m.user_id===CL.tok.uid?'':`<label class="chk" style="white-space:nowrap"><input type="checkbox" data-mk ${m.ark?'checked':''}> .glc</label><button data-mx class="ghost">Прибрати</button>`}</div>`).join('');
   b.classList.remove('hide')}catch(e){b.innerHTML='<p class="mut">Не вдалося завантажити заявки: '+esc(e.message)+'</p>';b.classList.remove('hide')}}
+$('#clAdm').addEventListener('change',async e=>{const mu=e.target.closest('[data-mu]');if(!mu||!e.target.matches('[data-mk]'))return;
+ try{await sb('/rest/v1/members?user_id=eq.'+mu.dataset.mu+'&org_id=eq.'+CL.org,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({ark:e.target.checked})});toast(e.target.checked?'Файл для Аркулятора увімкнено':'Файл для Аркулятора вимкнено')}
+ catch(x){e.target.checked=!e.target.checked;toast('Не вдалося: '+x.message)}});
 $('#clAdm').addEventListener('click',async e=>{const ru=e.target.closest('[data-ru]'),mu=e.target.closest('[data-mu]');
  try{if(ru&&e.target.closest('[data-ra]')){await sb('/rest/v1/rpc/approve_request',{method:'POST',body:JSON.stringify({uid:ru.dataset.ru,r:ru.querySelector('[data-rr]').value})});toast('Підтверджено')}
   else if(ru&&e.target.closest('[data-rx]')){if(!await ask('Відхилити заявку?'))return;await sb('/rest/v1/join_requests?user_id=eq.'+ru.dataset.ru,{method:'DELETE'});toast('Заявку відхилено')}
   else if(mu&&e.target.closest('[data-mx]')){if(!await ask('Прибрати людину з фірми? Вона втратить доступ до хмарних даних, але її телефон збереже свою історію.'))return;await sb('/rest/v1/members?user_id=eq.'+mu.dataset.mu+'&org_id=eq.'+CL.org,{method:'DELETE'});toast('Прибрано')}
   else return;clAdmin()}catch(x){toast('Не вдалося: '+x.message)}});
-function clUI(){const on=!!CL.tok;$('#clOut').classList.toggle('hide',on);$('#clOn').classList.toggle('hide',!on);
+function clUI(){const ak=!!(CL.tok&&CL.org&&(CL.role==='owner'||CL.ark));$$('.arkb').forEach(b=>b.classList.toggle('hide',!ak));const on=!!CL.tok;$('#clOut').classList.toggle('hide',on);$('#clOn').classList.toggle('hide',!on);
  const n=on&&CL.org?H.filter(h=>{const m=CL.m[h.id];return!m||m.h!==gdHash(JSON.stringify(h))}).length:0;
  $('#clSt').innerHTML=!on?'Не підключено.'
   :!CL.org?(CL.pend?`Ви увійшли як <b>${esc(CL.tok.em)}</b>. ⏳ Очікує підтвердження власника. Поки що заміри лише на цьому телефоні.`:`Ви увійшли як <b>${esc(CL.tok.em)}</b>. Немає доступу до фірми.`)
@@ -2264,7 +2271,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v75';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v76';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
