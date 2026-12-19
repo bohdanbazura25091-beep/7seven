@@ -284,6 +284,7 @@ header.top{border-bottom:1px solid #1d1d24}
   <div class="seg" id="hflt" style="margin-top:10px">
    <button data-f="active" class="on">Активні</button><button data-f="wait">Очікують</button><button data-f="done">Виконані</button><button data-f="all">Усі</button>
   </div>
+  <select id="hau" class="hide" style="margin-top:10px" aria-label="Хто заміряв"></select>
   <div id="hlist"></div>
  </div>
  <div class="card">
@@ -936,8 +937,10 @@ let hf='active';
 const ST={active:'Активний',wait:'Очікує',done:'Виконано'};
 function rHist(){
  const q=$('#hq').value.trim().toLowerCase();
- const L=H.filter(h=>(hf==='all'||h.status===hf)&&(!q||[h.client.name,h.client.phone,h.client.addr].join(' ').toLowerCase().includes(q)));
- $('#hlist').innerHTML=L.length?L.map(h=>`<div class="hist" data-h="${esc(h.id)}"><div class="i"><b>${esc(h.client.name)||'Без імені'}</b><span class="mut">${dUA(h.client.date)} · ${fmt(h.area||0)} м² · ${esc(h.client.addr)}</span></div>
+ const own=CL.tok&&CL.org&&CL.role==='owner',me=own?CL.tok.uid:'',au=h=>CL.au[h.id]||me,an=u=>CL.mn[u]||(u===me?'Я':'—');
+ const fa=$('#hau');fa.classList.toggle('hide',!own);if(own){const us=[...new Set(H.map(au))],v=fa.value;fa.innerHTML='<option value="">Усі замірники</option>'+us.map(u=>`<option value="${esc(u)}">${esc(an(u))}</option>`).join('');fa.value=us.includes(v)?v:''}
+ const L=H.filter(h=>(hf==='all'||h.status===hf)&&(!own||!fa.value||au(h)===fa.value)&&(!q||[h.client.name,h.client.phone,h.client.addr].join(' ').toLowerCase().includes(q)));
+ $('#hlist').innerHTML=L.length?L.map(h=>`<div class="hist" data-h="${esc(h.id)}"><div class="i"><b>${esc(h.client.name)||'Без імені'}</b><span class="mut">${dUA(h.client.date)} · ${fmt(h.area||0)} м² · ${esc(h.client.addr)}${own?' · 👤 '+esc(an(au(h))):''}</span></div>
  <div style="text-align:end"><div class="s pr">${money(h.total||0)}</div>
  <select data-st aria-label="Статус" style="min-height:36px;padding:4px 8px;font-size:14px;margin-top:4px">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${h.status===k?'selected':''}>${v}</option>`).join('')}</select></div>
  <div class="row" style="flex-direction:column;gap:4px"><button class="sm" data-open>Відкрити</button><button class="sm ghost" data-hdel>Видалити</button></div></div>`).join('')
@@ -2124,6 +2127,7 @@ try{localStorage.removeItem('7s_gd')}catch(e){}
 const SB_URL='https://mqyrmajqxelpdxnhqucx.supabase.co',SB_KEY='sb_publishable_kryhev2_n9LXDFX9lu0v6g_aa8sZ7-Y';
 const CL=Object.assign({tok:null,org:'',role:'',pend:false,m:{},cur:'',last:0,err:''},load('7s_cloud',{}));
 const clSave=()=>{try{localStorage.setItem('7s_cloud',JSON.stringify(CL))}catch(e){}};
+if(!CL.v2){CL.v2=1;CL.cur='';CL.au={};clSave()}CL.au=CL.au||{};CL.mn=CL.mn||{};
 let clT=null,clRun=false,clAgain=false;
 async function clAuth(body,grant){const r=await fetch(SB_URL+'/auth/v1/'+(grant?'token?grant_type='+grant:'signup'),{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||j.message||j.error||('HTTP '+r.status));return j}
@@ -2141,9 +2145,9 @@ const clRow=h=>{const c=h.client||{};return{id:h.id,org_id:CL.org,client_name:c.
 async function clSync(manual){if(!CL.tok)return;if(clRun){clAgain=true;return}clRun=true;clAgain=false;let up=0,down=0;
  try{if(!CL.org||manual)await clHello();if(!CL.org){if(manual)toast(CL.pend?'Очікує підтвердження власника':'Немає доступу до фірми');return}
   /* 1) підтягнути зміни з хмари */
-  let got=[];for(let pg=0;pg<50;pg++){const q='/rest/v1/estimates?select=id,saved,deleted,data,updated_at&org_id=eq.'+CL.org+(CL.cur?'&updated_at=gt.'+encodeURIComponent(CL.cur):'')+'&order=updated_at.asc&limit=500';
+  let got=[];for(let pg=0;pg<50;pg++){const q='/rest/v1/estimates?select=id,saved,deleted,data,updated_at,created_by&org_id=eq.'+CL.org+(CL.cur?'&updated_at=gt.'+encodeURIComponent(CL.cur):'')+'&order=updated_at.asc&limit=500';
    const rows=await sb(q);got=got.concat(rows);if(rows.length)CL.cur=rows[rows.length-1].updated_at;if(rows.length<500)break}
-  let ch=false;for(const r of got){const m=CL.m[r.id],i=H.findIndex(h=>h.id===r.id),loc=i<0?null:H[i];
+  let ch=false;for(const r of got){if(r.created_by)CL.au[r.id]=r.created_by;const m=CL.m[r.id],i=H.findIndex(h=>h.id===r.id),loc=i<0?null:H[i];
    const locChanged=loc&&(!m||m.h!==gdHash(JSON.stringify(loc)));
    if(m&&r.saved<=m.s)continue;
    if(locChanged&&Math.max(m?m.s:0,loc.saved||0)>=r.saved)continue;           /* на телефоні новіше — його й відправимо */
@@ -2152,6 +2156,8 @@ async function clSync(manual){if(!CL.tok)return;if(clRun){clAgain=true;return}cl
    if(i<0)H.push(r.data);else H[i]=r.data;CL.m[r.id]={s:r.saved,h:gdHash(JSON.stringify(r.data))};ch=true;down++}
   if(ch){H.sort((x,y)=>(y.saved||0)-(x.saved||0));try{localStorage.setItem('7s_hist',JSON.stringify(H))}catch(e){}if(!$('#v-hist').classList.contains('hide'))rHist()}
   clSave();
+  /* 1б) люди фірми — для підпису «хто заміряв» */
+  try{const mb=await sb('/rest/v1/members?select=user_id,email,name&org_id=eq.'+CL.org);CL.mn={};for(const x of mb||[])CL.mn[x.user_id]=x.name||x.email||''}catch(e){}
   /* 2) відправити свої зміни */
   const ids=new Set();for(const h of H){ids.add(h.id);const k=gdHash(JSON.stringify(h)),m=CL.m[h.id];if(m&&m.h===k)continue;
    const s=Math.max(Date.now(),m?m.s+1:0);await sb('/rest/v1/estimates?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({...clRow(h),saved:s})});
@@ -2162,7 +2168,8 @@ async function clSync(manual){if(!CL.tok)return;if(clRun){clAgain=true;return}cl
   else for(const id of gone)delete CL.m[id];   /* багато зникло разом (відновлення з файлу) — у хмарі не видаляємо */
   CL.last=Date.now();CL.err='';clSave();if(manual)toast(up||down?`Хмара: відправлено ${up}, отримано ${down}`:'Хмара: усе вже синхронізовано')}
  catch(e){CL.err=!navigator.onLine?'немає інтернету — відправлю, коли з\'явиться':e.message==='auth'?'потрібно увійти знову':'помилка: '+e.message;clSave();if(manual)toast('Хмара: '+CL.err)}
- finally{clRun=false;clUI();if(clAgain)clDirty()}}
+ finally{clRun=false;clUI();if(!$('#v-hist').classList.contains('hide'))rHist();if(clAgain)clDirty()}}
+$('#hau').onchange=rHist;
 async function clAdmin(){const b=$('#clAdm');if(CL.role!=='owner'||!CL.org){b.classList.add('hide');return}
  try{const [rq,mb]=await Promise.all([sb('/rest/v1/join_requests?select=user_id,email,name,phone,created_at&order=created_at'),sb('/rest/v1/members?select=user_id,role,email,name&order=role')]);
   const RL={owner:'власник',measurer:'замірник',production:'виробництво'};
@@ -2187,13 +2194,13 @@ async function clLogin(reg){const em=$('#clEm').value.trim(),pw=$('#clPw').value
  const b=reg?$('#clReg'):$('#clIn'),bt=b.textContent;b.disabled=true;b.textContent='Зачекайте…';
  try{let j;if(reg){j=await clAuth({email:em,password:pw,data:{name:nm,phone:ph}});if(!j.access_token){toast('Перевірте пошту й підтвердіть адресу, потім натисніть «Увійти»');return}}
   else j=await clAuth({email:em,password:pw},'password');
-  clTok(j);CL.m={};CL.cur='';$('#clPw').value='';await clHello();clUI();
+  clTok(j);CL.m={};CL.cur='';CL.au={};$('#clPw').value='';await clHello();clUI();
   toast(CL.org?'Хмару підключено':CL.pend?'Заявку надіслано. Чекайте підтвердження власника':'Увійшли');if(CL.org)clSync(true);clAdmin()}
  catch(e){toast(/invalid login/i.test(e.message)?'Неправильна пошта або пароль':/already registered/i.test(e.message)?'Ця пошта вже зареєстрована — натисніть «Увійти»':'Не вдалося: '+e.message)}
  finally{b.disabled=false;b.textContent=bt;clUI()}}
 $('#clIn').onclick=()=>clLogin(false);$('#clReg').onclick=()=>clLogin(true);
 $('#clNow').onclick=async()=>{await clSync(true);clAdmin()};
-$('#clOutB').onclick=async()=>{if(!await ask('Вийти з хмари? Заміри на цьому телефоні залишаться.'))return;CL.tok=null;CL.org='';CL.role='';CL.pend=false;CL.m={};CL.cur='';clSave();clUI();$('#clAdm').classList.add('hide')};
+$('#clOutB').onclick=async()=>{if(!await ask('Вийти з хмари? Заміри на цьому телефоні залишаться.'))return;CL.tok=null;CL.org='';CL.role='';CL.pend=false;CL.m={};CL.cur='';CL.au={};clSave();clUI();$('#clAdm').classList.add('hide')};
 addEventListener('online',()=>clDirty());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&clT){clearTimeout(clT);clT=null;clSync()}else if(!document.hidden&&CL.tok)clSync()});
 setInterval(()=>{if(CL.tok&&!document.hidden&&navigator.onLine)clSync()},120000);
@@ -2257,7 +2264,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v74';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v75';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
