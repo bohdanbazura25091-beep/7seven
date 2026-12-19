@@ -19,6 +19,6 @@
     "artifactName": "7Seven-Kreslyarka.exe",
     "files": ["main.js", "offline.html", "icon.png"],
     "directories": { "output": "dist" },
-    "win": { "target": "portable", "icon": "icon.png", "signAndEditExecutable": false }
+    "win": { "target": "portable", "executableName": "7Seven-Kreslyarka", "icon": "icon.png", "signAndEditExecutable": false }
   }
 }

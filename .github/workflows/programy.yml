@@ -34,14 +34,20 @@ jobs:
         with: { node-version: '22' }
       - name: Зібрати EXE
         working-directory: desktop
+        shell: bash
         run: |
-          npm install --no-audit --no-fund
-          npx electron-builder --win portable --x64 -c.win.signAndEditExecutable=true --publish never
+          set -o pipefail
+          npm install --no-audit --no-fund 2>&1 | tee ../exe-build.log
+          npx electron-builder --win portable --x64 -c.win.signAndEditExecutable=true --publish never 2>&1 | tee -a ../exe-build.log
       - uses: actions/upload-artifact@v4
         with: { name: exe, path: desktop/dist/7Seven-Kreslyarka.exe }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: exe-log, path: exe-build.log }
 
   release:
     needs: [apk, exe]
+    if: always() && needs.apk.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -52,4 +58,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release view programy >/dev/null 2>&1 || gh release create programy --prerelease --target "${{ github.sha }}" --title "Програми креслярки (APK і EXE)" --notes "APK для Android і .exe для Windows. Обидві відкривають сайт креслярки й оновлюються разом із ним."
-          gh release upload programy 7Seven-Kreslyarka.apk 7Seven-Kreslyarka.exe --clobber
+          gh release upload programy $(ls 7Seven-Kreslyarka.apk 7Seven-Kreslyarka.exe exe-build.log 2>/dev/null) --clobber
