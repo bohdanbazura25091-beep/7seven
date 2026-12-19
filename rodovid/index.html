@@ -15,7 +15,8 @@
   h1{margin:0;font-size:30px;letter-spacing:.5px}
   .sub{color:var(--muted);margin-top:6px;font-size:15px}
   .scroll{overflow-x:auto;padding:10px 0 20px}
-  #tree{position:relative;width:1320px;height:600px;margin:0 auto}
+  .tree{position:relative;margin:0 auto}
+  h3.tt{text-align:center;font-size:20px;margin:26px 0 0}
   svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
   .gen{position:absolute;left:0;font:600 11px/1 system-ui,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg)}
   .card{position:absolute;width:180px;min-height:92px;background:#fffdf9;border:1px solid #e2d8c8;border-top:4px solid var(--c);
@@ -48,17 +49,21 @@
   <span style="--c:var(--harnik)">Гарнік</span>
   <span style="--c:var(--hromiak)">Гром'як</span>
   <span style="--c:var(--burmii)">Бурмій</span>
-  <span style="--c:#c98a5a">Пономарьова</span>
+  <span style="--c:#c98a5a">Пономарьов</span>
+  <span style="--c:#5a7f9e">Власюк</span>
   <span style="--c:#bbb">пунктир — не підтверджено</span>
 </div>
 
-<div class="scroll"><div id="tree"><svg id="lines"></svg></div></div>
+<div class="scroll"><div class="tree" id="tree1"></div></div>
+<h3 class="tt">Лінія дружини — Бурмій · Пономарьов · Власюк</h3>
+<div class="scroll"><div class="tree" id="tree2"></div></div>
 
 <section>
   <h2>Сімейні історії</h2>
   <ul>
     <li><b>Лисогірка → Донбас → Ставчани.</b> Дідусь Іван Гарнік родом із Лисогірки (Летичівщина). З бабусею Ганною Гром'як зі Ставчан одружився в Єнакієвому на Донбасі. Згодом оселилися в Ставчанах (1950–60-ті), пізніше туди переїхав і брат дідуся.</li>
     <li><b>Ставчанський ідол.</b> Ранньослов'янський кам'яний ідол (жертовник II–VI ст.), що нині в Кам'янці-Подільському, знайшли через одну хату від садиби родини.</li>
+    <li><b>Демківка → Лисичанськ.</b> Бабуся Альони, Галина Власюк з Демківки, після 8 класу поїхала вчитися на вихователя до Лисичанська. Там зустріла Олексія Сергійовича Пономарьова, родом із с. Калитва Ростовської області.</li>
     <li><b>Ставчани</b> вперше згадані 12 травня 1442 року. Парафія — Свято-Миколаївська церква (1767/1772), до неї належали також Стара Гута й Матерське.</li>
   </ul>
 
@@ -72,32 +77,53 @@
 </section>
 
 <script>
-const C={b:'var(--batsura)',g:'var(--bahriichuk)',h:'var(--harnik)',r:'var(--hromiak)',u:'var(--burmii)'};
+const C={b:'var(--batsura)',g:'var(--bahriichuk)',h:'var(--harnik)',r:'var(--hromiak)',u:'var(--burmii)',p:'#c98a5a',v:'#5a7f9e'};
 const Y=[40,190,350,500];
-const P={
+const W=180;
+function render(id,P,COUPLES,FAM,width){
+  const tree=document.getElementById(id);tree.style.width=width+'px';tree.style.height='640px';
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('style','position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none');tree.appendChild(svg);
+  ['Прадіди','Бабусі й дідусі','Батьки','Ми'].forEach((g,i)=>{const e=document.createElement('div');e.className='gen';e.textContent=g;e.style.top=(Y[i]+4)+'px';e.style.left='-26px';tree.appendChild(e)});
+  for(const o of Object.values(P)){
+    const e=document.createElement('div');e.className='card '+(o.cls||'');e.style.setProperty('--c',o.c);
+    e.style.left=(o.x+30)+'px';e.style.top=Y[o.y]+'px';
+    e.innerHTML=`<div class="n">${o.n}</div>${o.m?`<div class="m">${o.m}</div>`:''}<div class="d">${o.d}</div><div class="p">${o.p}</div>${o.t?`<span class="t">${o.t}</span>`:''}`;
+    tree.appendChild(e);o.el=e;
+  }
+  const L=(x1,y1,x2,y2,dash)=>{const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+    Object.entries({x1,y1,x2,y2,stroke:'#a89880','stroke-width':1.6,'stroke-dasharray':dash?'5 4':''}).forEach(([k,v])=>l.setAttribute(k,v));svg.appendChild(l)};
+  const box=k=>{const o=P[k];return{l:o.x+30,r:o.x+30+W,cx:o.x+30+W/2,t:Y[o.y],b:Y[o.y]+o.el.offsetHeight,mid:Y[o.y]+46}};
+  COUPLES.forEach(([a,b])=>{const A=box(a),B=box(b);L(A.r,A.mid,B.l,B.mid)});
+  FAM.forEach(f=>{
+    let sx,sy;
+    if(f.p.length==2){const A=box(f.p[0]),B=box(f.p[1]);sx=(A.r+B.l)/2;sy=A.mid}
+    else{const A=box(f.p[0]);sx=A.cx;sy=A.b}
+    const kids=f.k.map(box),bar=Math.min(...kids.map(k=>k.t))-22;
+    L(sx,sy,sx,bar);
+    const xs=kids.map(k=>k.cx).concat(sx);L(Math.min(...xs),bar,Math.max(...xs),bar);
+    kids.forEach((k,i)=>L(k.cx,bar,k.cx,k.t,(f.dash||[]).includes(f.k[i])));
+  });
+}
+const P1={
   serhii:{x:220,y:0,c:C.g,n:'Багрійчук Сергій',d:'?',p:'Ставчани / Стара Гута',cls:'unk'},
   yakiv:{x:560,y:0,c:C.r,n:'Гром\u2019як Яків',d:'?',p:'Ставчани',cls:'unk'},
   pradid:{x:980,y:0,c:C.h,n:'? Гарнік',d:'?',p:'Лисогірка',t:'можливо, Сергій',cls:'unk'},
-
   volodymyr:{x:20,y:1,c:C.b,n:'Бацура Володимир ?',d:'?',p:'не зі Ставчан (Вільховець?)',cls:'unk'},
   mariia:{x:220,y:1,c:C.g,n:'Бацура Марія Сергіївна',m:'дів. Багрійчук',d:'† дата ?',p:'Ставчани'},
   kharytyna:{x:460,y:1,c:C.r,n:'Гром\u2019як Харитина Яківна',d:'справа 1946 р.',p:'Ставчани',t:'можливо, сестра',cls:'maybe'},
   hanna:{x:660,y:1,c:C.r,n:'Гарнік Ганна Яківна',m:'дів. Гром\u2019як',d:'дати ?',p:'Ставчани'},
   ivan:{x:860,y:1,c:C.h,n:'Гарнік Іван ?',d:'дати ?',p:'Лисогірка → Ставчани'},
   ivanbro:{x:1100,y:1,c:C.h,n:'? Гарнік',d:'брат дідуся Івана',p:'Лисогірка → Ставчани',cls:'unk'},
-
   sasha:{x:240,y:2,c:C.b,n:'Бацура Олександр',d:'помер у дитинстві',p:'Ставчани'},
   viktor:{x:440,y:2,c:C.b,n:'Бацура Віктор Володимирович',d:'03.10.1966 – 28.06.2014/15',p:'Ставчани'},
   olha:{x:660,y:2,c:C.h,n:'Бацура Ольга Іванівна',m:'дів. Гарнік',d:'09.06.1971',p:'Ставчани'},
   viktorh:{x:1100,y:2,c:C.h,n:'Гарнік Віктор',d:'двоюрідний брат мами',p:'Ставчани'},
-
   bohdan:{x:560,y:3,c:C.b,n:'Бацура Богдан Вікторович',d:'25.09.2001',p:'Ставчани',cls:'me'},
-  alona:{x:880,y:3,c:C.u,n:'Бацура Альона Іванівна',m:'дів. Бурмій',d:'13.03.2001',p:'Демківка, Вінниччина'},
-  tetiana:{x:880,y:2,c:'#c98a5a',n:'Пономарьова Тетяна Олексіївна',d:'11.05.1979',p:'зараз: Поріччя',t:'мама Альони'},
+  alona:{x:780,y:3,c:C.u,n:'Бацура Альона Іванівна',m:'дів. Бурмій',d:'13.03.2001',p:'Демківка, Вінниччина',t:'її рід — нижче ↓'},
   ruslan:{x:1100,y:3,c:C.h,n:'Гарнік Руслан Вікторович',d:'троюрідний брат',p:'Ставчани'},
 };
-const COUPLES=[['volodymyr','mariia'],['hanna','ivan'],['viktor','olha'],['bohdan','alona']];
-const FAM=[
+render('tree1',P1,[['volodymyr','mariia'],['hanna','ivan'],['viktor','olha'],['bohdan','alona']],[
   {p:['serhii'],k:['mariia']},
   {p:['yakiv'],k:['kharytyna','hanna'],dash:['kharytyna']},
   {p:['pradid'],k:['ivan','ivanbro']},
@@ -106,32 +132,23 @@ const FAM=[
   {p:['ivanbro'],k:['viktorh']},
   {p:['viktor','olha'],k:['bohdan']},
   {p:['viktorh'],k:['ruslan']},
-  {p:['tetiana'],k:['alona']},
-];
-const W=180,H=92,tree=document.getElementById('tree'),svg=document.getElementById('lines');
-['Прадіди','Бабусі й дідусі','Батьки','Ми'].forEach((g,i)=>{const e=document.createElement('div');e.className='gen';e.textContent=g;e.style.top=(Y[i]+4)+'px';e.style.left='-26px';tree.appendChild(e)});
-for(const [id,o] of Object.entries(P)){
-  const e=document.createElement('div');e.className='card '+(o.cls||'');e.style.setProperty('--c',o.c);
-  e.style.left=(o.x+30)+'px';e.style.top=Y[o.y]+'px';
-  e.innerHTML=`<div class="n">${o.n}</div>${o.m?`<div class="m">${o.m}</div>`:''}<div class="d">${o.d}</div><div class="p">${o.p}</div>${o.t?`<span class="t">${o.t}</span>`:''}`;
-  tree.appendChild(e);o.el=e;
-}
-function L(x1,y1,x2,y2,dash){const l=document.createElementNS('http://www.w3.org/2000/svg','line');
-  Object.entries({x1,y1,x2,y2,stroke:'#a89880','stroke-width':1.6,'stroke-dasharray':dash?'5 4':''}).forEach(([k,v])=>l.setAttribute(k,v));svg.appendChild(l)}
-requestAnimationFrame(()=>{
-  const box=id=>{const o=P[id],e=o.el;return{l:o.x+30,r:o.x+30+W,cx:o.x+30+W/2,t:Y[o.y],b:Y[o.y]+e.offsetHeight,mid:Y[o.y]+46}};
-  COUPLES.forEach(([a,b])=>{const A=box(a),B=box(b);L(A.r,A.mid,B.l,B.mid)});
-  FAM.forEach(f=>{
-    let sx,sy;
-    if(f.p.length==2){const A=box(f.p[0]),B=box(f.p[1]);sx=(A.r+B.l)/2;sy=A.mid}
-    else{const A=box(f.p[0]);sx=A.cx;sy=A.b}
-    const kids=f.k.map(box),ty=Math.min(...kids.map(k=>k.t)),bar=ty-22;
-    const dash=k=>(f.dash||[]).includes(k);
-    L(sx,sy,sx,bar);
-    const xs=kids.map(k=>k.cx).concat(sx);L(Math.min(...xs),bar,Math.max(...xs),bar);
-    kids.forEach((k,i)=>L(k.cx,bar,k.cx,k.t,dash(f.k[i])));
-  });
-});
+],1320);
+const P2={
+  serhiip:{x:20,y:0,c:C.p,n:'Пономарьов Сергій',d:'?',p:'Ростовська обл.?',cls:'unk'},
+  vasyl:{x:240,y:0,c:C.v,n:'Власюк Василь',d:'?',p:'Демківка?',cls:'unk'},
+  oleksii:{x:20,y:1,c:C.p,n:'Пономарьов Олексій Сергійович',d:'27.09.? ',p:'с. Калитва, Ростовська обл.'},
+  halyna:{x:240,y:1,c:C.v,n:'Пономарьова Галина Василівна',m:'дів. Власюк',d:'18.01.?',p:'Демківка → Лисичанськ'},
+  tetiana:{x:130,y:2,c:C.p,n:'Пономарьова Тетяна Олексіївна',d:'11.05.1979',p:'зараз: Поріччя'},
+  ivanb:{x:350,y:2,c:C.u,n:'Бурмій Іван ?',d:'?',p:'?',cls:'unk'},
+  alona2:{x:240,y:3,c:C.u,n:'Бацура Альона Іванівна',m:'дів. Бурмій',d:'13.03.2001',p:'Демківка, Вінниччина'},
+  bohdan2:{x:460,y:3,c:C.b,n:'Бацура Богдан Вікторович',d:'25.09.2001',p:'Ставчани',t:'чоловік'},
+};
+render('tree2',P2,[['oleksii','halyna'],['tetiana','ivanb'],['alona2','bohdan2']],[
+  {p:['serhiip'],k:['oleksii']},
+  {p:['vasyl'],k:['halyna']},
+  {p:['oleksii','halyna'],k:['tetiana']},
+  {p:['tetiana','ivanb'],k:['alona2']},
+],700);
 </script>
 </body>
 </html>
