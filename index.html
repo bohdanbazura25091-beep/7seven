@@ -422,17 +422,16 @@ header.top{border-bottom:1px solid #1d1d24}
 <div class="v3 hide" id="v3"><div class="eb"><button id="v3X" class="sm" aria-label="Закрити">✕</button><span class="t" id="v3t">3D</span>
  <button id="v3N" class="sm">🌙 Вечір</button><button id="v3H" class="sm">Висота</button><button id="v3R" class="sm" aria-label="Скинути вигляд">⟲</button></div>
  <canvas id="v3c"></canvas><div class="hint" id="v3i">Тягніть пальцем — обертати, двома пальцями — наблизити</div></div>
-<div class="ed hide" id="pl"><div class="eb"><button id="plX" class="sm" aria-label="Закрити">✕</button><span class="t">План з фото чи PDF</span><button id="plOk" class="pri sm">✓ Готово</button></div>
+<div class="ed hide" id="pl"><div class="eb"><button id="plX" class="sm" aria-label="Закрити">✕</button><span class="t">Обвести по фото</span><button id="plOk" class="pri sm">✓ Готово</button></div>
  <div class="hint" id="plH"></div>
  <canvas id="plc" class="plc"></canvas>
  <div class="tb" id="plB"></div>
 </div>
 <input id="fPh" type="file" accept="image/*" multiple class="hide">
-<div class="ed hide" id="ai"><div class="eb"><button id="aiX" class="sm" aria-label="Закрити">✕</button><span class="t">Фото ескізу</span></div>
+<div class="ed hide" id="ai"><div class="eb"><button id="aiX" class="sm" aria-label="Закрити">✕</button><span class="t">З фото</span></div>
  <div class="aib" id="aiB"></div>
  <div class="tb"><button id="aiOk" class="pri hide" style="width:100%">Перенести в креслення</button></div>
 </div>
-<input id="fAi" type="file" accept="image/*" class="hide">
 <input id="fPl" type="file" accept="image/*,application/pdf,.pdf" class="hide">
 <dialog id="dlgL"><p id="dlgLt" style="margin-top:0;font-weight:700"></p><div id="dlgLf"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button id="dlgLn" class="ghost">Скасувати</button><button id="dlgLy" class="pri">OK</button></div></dialog>
 <dialog id="dlgF"><p style="margin-top:0;font-weight:700">Файли для 1С</p><p class="mut" style="margin-top:0">Натисніть на кожен файл, щоб зберегти, або збережіть усі одним архівом. Для кожної стелі — окреме замовлення в 1С зі своїм номером: перетягніть її 5 файлів у вкладку «Файли» цього замовлення.</p>
@@ -508,8 +507,7 @@ migrate();if(!S.pr)S.pr=PR0();if(!S.pr.v){S.pr.v=2;S.pr.cat=PR0().cat}save('7s_s
 let H=load('7s_hist',[]);
 const blank=()=>({id:uid(),client:{name:'',phone:'',addr:'',date:today()},rooms:[newRoom(1)],disc:0,trip:0,note:'',status:'active'});
 const SHP2=['two','Дворівнева','<rect x="5" y="7" width="30" height="26"/><rect x="12" y="14" width="16" height="12" stroke-dasharray="3 2"/>'];
-const SHP3=['ph','З фото плану','<rect x="6" y="8" width="28" height="24" rx="2"/><path d="M10 28V16h9v6h11" stroke-dasharray="3 2"/><circle cx="28" cy="14" r="2.5"/>'];
-const SHP4=['ai','Ескіз (ШІ)','<path d="M8 30 13 10l6 14 5-9 8 15"/><path d="M27 6l1.5 3.5L32 11l-3.5 1.5L27 16l-1.5-3.5L22 11l3.5-1.5z"/>'];
+const SHP3=['ph','З фото','<rect x="6" y="8" width="28" height="24" rx="2"/><path d="M10 28V16h9v6h11" stroke-dasharray="3 2"/><circle cx="28" cy="14" r="2.5"/>'];
 const SHP=[['sq','Квадрат','<rect x="7" y="9" width="26" height="22"/>'],['l','Г-подібна','<path d="M7 7h26v14H19v12H7z"/>'],['c','Коло','<circle cx="20" cy="20" r="13"/>'],['d','Креслити','<path d="M8 32 30 10l3 3-22 22H8z"/>']];
 function shapeTpl(k,d){const R=v=>Math.round(v*1e4)/1e4;
  if(k==='sq')return{pts:[[0,0],[4,0],[4,3],[0,3]],closed:true,marks:[]};
@@ -586,7 +584,7 @@ function dictUI(n,W){const f=$('#dlgLf'),ins=[...f.querySelectorAll('input[data-
   r.onend=()=>{mb.classList.remove('on');if(dictRec===r)dictRec=null};
   try{r.start()}catch(er){mb.classList.remove('on');dictRec=null}}}
 function pickShape(base){return new Promise(res=>{const d=$('#dlgL');$('#dlgLt').textContent=base?'Форма дворівневої стелі':'Чим креслити?';
- $('#dlgLf').innerHTML=`<div class="shp">${(base?SHP:[...SHP,SHP2,SHP3,SHP4]).map(([k,n,ic])=>`<button type="button" data-k2="${k}"><svg viewBox="0 0 40 40">${ic}</svg>${n}</button>`).join('')}</div>`;
+ $('#dlgLf').innerHTML=`<div class="shp">${(base?SHP:[...SHP,SHP2,SHP3]).map(([k,n,ic])=>`<button type="button" data-k2="${k}"><svg viewBox="0 0 40 40">${ic}</svg>${n}</button>`).join('')}</div>`;
  $('#dlgLy').classList.add('hide');
  const done=v=>{d.close();$('#dlgLy').classList.remove('hide');$('#dlgLn').onclick=null;$('#dlgLf').onclick=null;res(v)};
  $('#dlgLf').onclick=e=>{const b=e.target.closest('[data-k2]');if(b)done(b.dataset.k2)};$('#dlgLn').onclick=()=>done(null);
@@ -859,7 +857,7 @@ $('#rooms').addEventListener('change',e=>{if(e.target.dataset.pk&&e.target.tagNa
 $('#rooms').addEventListener('click',async e=>{
  const r=room(e.target);if(!r)return;
  const b=e.target.closest('button');if(!b)return;
- if(b.hasAttribute('data-pick')){let k=await pickShape();if(!k)return;if(k==='ph'){planOpen(r);return}if(k==='ai'){aiOpen(r);return}let two=0;if(k==='two'){two=1;k=await pickShape(1);if(!k)return}let d=0;
+ if(b.hasAttribute('data-pick')){let k=await pickShape();if(!k)return;if(k==='ph'){planOpen(r);return}let two=0;if(k==='two'){two=1;k=await pickShape(1);if(!k)return}let d=0;
    if(k==='c'){const f=await form('Кругла кімната',[{k:'d',l:'Діаметр, см (рулеткою через центр)',v:''}]);d=f&&inU(f.d);if(!(d>0))return}
    const tp=shapeTpl(k,d);if(two)tp.two=1;openEd(r,tp);if(k==='sq'||k==='l')await allLens(k==='sq');
    if(two&&k!=='d'){ED.mode='lev';ED.ct=ED.ct||'r';$$('#edM button').forEach(x=>x.classList.toggle('on',x.dataset.m==='lev'));edBars();edDraw()}return}
@@ -2257,9 +2255,9 @@ $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#goEst').onclick=()=>show('est');
 /* ---------- креслення з фото чи PDF плану (v77): підкладка, масштаб по одній стіні, обведення кутів ---------- */
 const PL={},plC=$('#plc'),PLT=new Map();let plG=null;
-function planOpen(r){PL.r=r;$('#fPl').click()}
+function planOpen(r){PL.r=r;AI.r=r;$('#fPl').click()}
 $('#fPl').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||!PL.r)return;
- try{toast('Відкриваю план…');const c=/pdf/i.test(file.type)||/\.pdf$/i.test(file.name)?await plPdf(file):await plImg(file);if(c)plStart(c)}catch(x){console.warn(x);toast('Не вдалося відкрити файл')}};
+ try{toast('Відкриваю план…');const c=/pdf/i.test(file.type)||/\.pdf$/i.test(file.name)?await plPdf(file):await plImg(file);if(!c)return;if(CL.tok&&CL.org)aiRun(c);else{plStart(c);toast('Без входу в хмару ШІ не працює — обведіть кімнату пальцем')}}catch(x){console.warn(x);toast('Не вдалося відкрити файл')}};
 function plImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
  im.onload=()=>{const k=Math.min(1,2600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c)};
  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
@@ -2348,15 +2346,14 @@ addEventListener('resize',()=>{if(PL.img)plDraw()});
 
 /* ---------- фото ескізу → ШІ (хмарна функція eskiz) → перевірка стін → креслення (v78) ---------- */
 const AI={};
-function aiOpen(r){if(!CL.tok||!CL.org){toast('Щоб ШІ прочитав ескіз, увійдіть у хмару: Налаштування → Хмара');return}AI.r=r;$('#fAi').click()}
-$('#fAi').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||!AI.r)return;
- let c;try{c=await plImg(file)}catch(x){toast('Не вдалося відкрити фото');return}
+async function aiRun(c){
  const k=Math.min(1,1568/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);s.getContext('2d').drawImage(c,0,0,s.width,s.height);
  AI.img=c;AI.rooms=null;aiShow('<div class="aiw"><div class="spin"></div><p>Читаємо ескіз… (10–40 секунд)</p></div>',false);
  try{const j=await sb('/functions/v1/eskiz',{method:'POST',body:JSON.stringify({image:s.toDataURL('image/jpeg',.85).split(',')[1],type:'image/jpeg'})});
   if($('#ai').classList.contains('hide'))return;
   AI.note=j.note||'';AI.left=j.left;AI.rooms=(j.rooms||[]).map(aiRoom).filter(Boolean);aiRender()}
- catch(x){if($('#ai').classList.contains('hide'))return;aiShow(`<div class="aiw"><p><b>Не вдалося прочитати ескіз.</b></p><p class="mut">${esc(!navigator.onLine?'Немає інтернету.':x.message==='auth'?'Увійдіть у хмару знову.':/404|not found/i.test(x.message)?'Функцію розпізнавання ще не встановлено в хмарі.':x.message)}</p></div>`,false)}};
+ catch(x){if($('#ai').classList.contains('hide'))return;aiShow(`<div class="aiw"><p><b>ШІ не прочитав ескіз.</b></p><p class="mut">${esc(!navigator.onLine?'Немає інтернету.':x.message==='auth'?'Увійдіть у хмару знову.':/404|not found/i.test(x.message)?'Розпізнавання ще не встановлено в хмарі.':x.message)}</p>${AI_HAND}</div>`,false)}}
+const AI_HAND='<button type="button" class="pri" data-ahand style="margin-top:14px">✏ Обвести пальцем</button>';
 /* відповідь ШІ: кути в см → точки в метрах, стіни з ескізу — розміри, інші з «≈» */
 function aiRoom(o,i){const C=(o.corners||[]).filter(q=>isFinite(q.x)&&isFinite(q.y)),n=C.length;if(n<3)return null;
  const R=v=>Math.round(v*100)/100,x0=Math.min(...C.map(q=>q.x)),y0=Math.min(...C.map(q=>q.y)),pts=C.map(q=>[R((q.x-x0)/100),R((q.y-y0)/100)]),len={},au={};
@@ -2366,7 +2363,7 @@ function aiRoom(o,i){const C=(o.corners||[]).filter(q=>isFinite(q.x)&&isFinite(q
 function aiGap(D){const p=D.pts,n=p.length;let x=0,y=0;for(let k=0;k<n;k++){const a=p[k],b=p[(k+1)%n],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;x+=(b[0]-a[0])/d*D.len[k];y+=(b[1]-a[1])/d*D.len[k]}return Math.hypot(x,y)}
 function aiShow(h,btn){const d=$('#ai');d.classList.remove('hide');document.body.style.overflow='hidden';$('#aiB').innerHTML=h;$('#aiOk').classList.toggle('hide',!btn)}
 function aiRender(){const L=AI.rooms||[],on=L.filter(r=>r.on).length;
- if(!L.length){aiShow(`<div class="aiw"><p><b>Кімнат на фото не знайдено.</b></p><p class="mut">${esc(AI.note)}</p><p class="mut">Спробуйте фото рівніше й ближче, або «З фото плану» — обвести пальцем.</p></div>`,false);return}
+ if(!L.length){aiShow(`<div class="aiw"><p><b>Кімнат на фото не знайдено.</b></p><p class="mut">${esc(AI.note)}</p><p class="mut">Спробуйте фото рівніше й ближче або обведіть кімнату пальцем.</p>${AI_HAND}</div>`,false);return}
  aiShow((AI.note?`<p class="ainote">${esc(AI.note)}</p>`:'')+L.map((r,i)=>{const D=r.D,n=D.pts.length,g=aiGap(D),A=Math.abs(sgnArea(D.pts))/2,P=Object.values(D.len).reduce((s,v)=>s+v,0);
   return`<div class="card air" data-ai="${i}"><div class="aih"><input type="checkbox" data-aon ${r.on?'checked':''} aria-label="Переносити це приміщення"><input class="ain" data-anm value="${esc(r.name)}" aria-label="Назва приміщення"></div>
   <div class="aip">${planSVG(D,'mini')}</div>
@@ -2374,7 +2371,7 @@ function aiRender(){const L=AI.rooms||[],on=L.filter(r=>r.on).length;
   ${g>=.01?`<p class="aibad">Контур не сходиться на ${cm(g)} ${UN()} — перевірте розміри</p>`:''}${r.note?`<p class="mut" style="margin:4px 0">${esc(r.note)}</p>`:''}
   <div class="aiws">${Array.from({length:n},(_,k)=>`<label>${LET(k)}–${LET((k+1)%n)}<span class="aiv"><input inputmode="decimal" data-aw="${k}" value="${esc(cm(D.len[k]).replace(/\s/g,''))}">${D.au&&D.au[k]?'<b title="Немає на ескізі — пораховано">≈</b>':''}</span></label>`).join('')}</div>
   <p class="mut" style="margin:6px 0 0;font-size:13px">Розміри в ${UN()}. «≈» — на ескізі не підписано, перевірте рулеткою.</p></div>`}).join('')
-  +(AI.left!=null?`<p class="mut" style="text-align:center;font-size:13px">Лишилось розпізнавань цього місяця: ${AI.left}</p>`:''),true);
+  +(AI.left!=null?`<p class="mut" style="text-align:center;font-size:13px">Лишилось розпізнавань цього місяця: ${AI.left}</p>`:'')+'<p style="text-align:center"><button type="button" class="ghost sm" data-ahand>✏ Не те? Обвести пальцем</button></p>',true);
  $('#aiOk').textContent=`Перенести в креслення (${on})`;$('#aiOk').disabled=!on}
 $('#aiB').addEventListener('change',e=>{const c=e.target.closest('[data-ai]');if(!c)return;const r=AI.rooms[+c.dataset.ai];
  if(e.target.hasAttribute('data-aon')){r.on=e.target.checked;aiRender()}
@@ -2382,6 +2379,7 @@ $('#aiB').addEventListener('change',e=>{const c=e.target.closest('[data-ai]');if
  else if(e.target.dataset.aw!=null){const k=+e.target.dataset.aw,m=inU(e.target.value);if(m>0){r.D.len[k]=Math.round(m*1e4)/1e4;if(r.D.au)delete r.D.au[k]}aiRender()}});
 function aiClose(){$('#ai').classList.add('hide');document.body.style.overflow='';AI.rooms=null;AI.img=null}
 $('#aiX').onclick=aiClose;
+$('#aiB').addEventListener('click',e=>{if(!e.target.closest('[data-ahand]'))return;const c=AI.img;aiClose();if(c)plStart(c)});
 $('#aiOk').onclick=async()=>{const L=(AI.rooms||[]).filter(r=>r.on);if(!L.length)return;const img=AI.img;let first=!(AI.r.D&&AI.r.D.pts&&AI.r.D.pts.length),r0=null;
  for(const x of L){let r;if(first){r=AI.r;first=false}else{r=newRoom(E.rooms.length+1);E.rooms.push(r)}
   const h=r.D&&r.D.h;r.name=x.name;r.mode='draw';r.D=x.D;if(h)r.D.h=h;r0=r0||r}
@@ -2408,7 +2406,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v78';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v79';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
