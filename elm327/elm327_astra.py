@@ -12,6 +12,8 @@ ELM327 — діагностика через OBD-II (перевірено лог
   python elm327_astra.py live             — живі дані (температура, оберти...)
   python elm327_astra.py live --log a.csv — те саме + запис у CSV
   python elm327_astra.py clear            — стерти коди помилок (з підтвердженням)
+  python elm327_astra.py thermo           — тест термостата (прогрів у русі)
+  python elm327_astra.py battery          — тест АКБ і генератора (покроково)
 
 Опції:
   --port COM5        порт адаптера (без нього — автопошук)
@@ -263,6 +265,8 @@ class FakeELM:
         self._out = b""
         self.t0 = time.time()
         self.cleared = False
+        self.phase = None      # для демо тесту АКБ: rest/crank/idle/load
+        self.phase_t = 0.0
 
     @property
     def in_waiting(self):
@@ -278,6 +282,17 @@ class FakeELM:
     def close(self):
         pass
 
+    def set_phase(self, phase):
+        self.phase, self.phase_t = phase, time.time()
+
+    def _volt(self):
+        dt = time.time() - self.phase_t
+        v = {"rest": 12.55, "idle": 14.15, "load": 13.85, "load2000": 14.05}.get(
+            self.phase, 13.9)
+        if self.phase == "crank":
+            v = 10.3 + min(dt, 1.5) * 0.4 if dt < 1.5 else 14.1
+        return f"{v:.1f}V"
+
     def write(self, data):
         c = data.decode().strip().upper()
         t = time.time() - self.t0
@@ -286,7 +301,7 @@ class FakeELM:
         r = {
             "ATZ": "ELM327 v1.5", "ATI": "ELM327 v1.5", "ATDPN": "A6",
             "ATDP": "AUTO, ISO 15765-4 (CAN 11/500)",
-            "ATRV": "13.9V", "ATPC": "OK",
+            "ATRV": self._volt(), "ATPC": "OK",
             "0100": "4100" + _bitmask(0x00), "0120": "4120" + _bitmask(0x20),
             "0140": "4140" + _bitmask(0x40),
             "0902": _vin_frames("DEMO0VIN000000001"),
@@ -399,17 +414,278 @@ def cmd_live(elm, args):
             print("Лог збережено:", args.log)
 
 
+# ---------------------------------------------------------------- тест термостата
+
+THERMO_OK = 80        # °C — двигун вважається прогрітим
+THERMO_HOT = 105      # °C — перегрів
+
+
+def analyze_thermo(rows):
+    """rows: список (секунд від старту, темп °C, оберти, швидкість км/год).
+    Повертає (вердикт, список рядків-пояснень)."""
+    rows = [r for r in rows if r[1] is not None]
+    if len(rows) < 3:
+        return "НЕДОСТАТНЬО ДАНИХ", ["Блок не віддав температуру."]
+    notes = []
+    t_start = rows[0][1]
+    t_max = max(r[1] for r in rows)
+    dur = rows[-1][0] / 60
+    drive = sum(1 for r in rows if (r[3] or 0) > 20) / len(rows)
+    notes.append(f"Тривалість: {dur:.0f} хв, у русі {drive * 100:.0f}% часу.")
+    notes.append(f"Температура: старт {t_start:.0f} °C, максимум {t_max:.0f} °C.")
+
+    def first_time(limit):
+        for r in rows:
+            if r[1] >= limit:
+                return r[0] / 60
+        return None
+
+    for lim in (60, THERMO_OK):
+        tm = first_time(lim)
+        notes.append(f"До {lim} °C: " + (f"{tm:.1f} хв" if tm is not None else "не дійшла"))
+
+    if t_max >= THERMO_HOT:
+        return ("ПЕРЕГРІВ", notes + [
+            f"Температура дійшла до {t_max:.0f} °C. Можливі причини: термостат "
+            "не відкривається, мало рідини/повітря в системі, помпа, вентилятор "
+            "радіатора, забитий радіатор. Не їздіть так далі."])
+
+    if t_start > 50:
+        notes.append("Увага: двигун не був холодним на старті — тест неповний. "
+                     "Повторіть після ночі стоянки.")
+
+    t80 = first_time(THERMO_OK)
+    if t80 is None:
+        if dur < 15:
+            return ("НЕДОСТАТНЬО ДАНИХ", notes + [
+                "Тест закінчився раніше, ніж двигун мав прогрітися. "
+                "Їдьте 20+ хвилин."])
+        if drive < 0.4:
+            return ("НЕВИЗНАЧЕНО", notes + [
+                "Двигун переважно стояв на холостих. Дизель узимку на холостих "
+                "може не прогрітися взагалі — повторіть тест у русі."])
+        return ("ТЕРМОСТАТ, ЙМОВІРНО, ЗАКИС ВІДКРИТИМ", notes + [
+            f"За {dur:.0f} хв у русі температура не дійшла до {THERMO_OK} °C "
+            f"(максимум {t_max:.0f} °C). Справний термостат тримає 85–95 °C."])
+
+    # після прогріву: чи падає температура в русі
+    after = [r for r in rows if r[0] / 60 >= t80]
+    peak = max(r[1] for r in after)
+    moving = [r[1] for r in after if (r[3] or 0) > 50]
+    low = min(moving) if moving else None
+    if low is not None and peak - low >= 10 and low < 78:
+        return ("ТЕРМОСТАТ, ЙМОВІРНО, ПІДТІКАЄ / НЕ ЗАКРИВАЄТЬСЯ", notes + [
+            f"Після прогріву в русі температура падала до {low:.0f} °C "
+            f"(пік {peak:.0f} °C). Справний термостат не дає їй так опускатися."])
+
+    if t80 > 25 and drive >= 0.4:
+        return ("ПІДОЗРІЛО ПОВІЛЬНИЙ ПРОГРІВ", notes + [
+            f"До {THERMO_OK} °C ішло {t80:.0f} хв. Узимку для дизеля це на межі; "
+            "якщо грубка слабка і розхід вищий — перевірте термостат."])
+
+    stable = [r[1] for r in after[-max(3, len(after) // 3):]]
+    notes.append(f"Наприкінці тесту: {min(stable):.0f}–{max(stable):.0f} °C.")
+    return ("НОРМА", notes + ["Двигун прогрівається і тримає робочу температуру."])
+
+
+def cmd_thermo(elm, args):
+    print("ТЕСТ ТЕРМОСТАТА")
+    print("Найкраще: холодний двигун (після ночі), заводите й одразу їдете")
+    print("звичайно, 20–30 хв, бажано частину — за містом 70–90 км/год.")
+    print(f"Тест сам завершиться після {args.minutes:.0f} хв. Ctrl+C — завершити раніше.\n")
+    log = args.log or f"thermo_{datetime.now():%Y%m%d_%H%M}.csv"
+    rows, t0 = [], time.time()
+    with open(log, "w", newline="", encoding="utf-8-sig") as fh:
+        w = csv.writer(fh, delimiter=";")
+        w.writerow(["сек", "темп. ОР, °C", "оберти", "швидкість", "темп. зовні, °C"])
+        try:
+            while time.time() - t0 < args.minutes * 60:
+                t = time.time() - t0
+                temp, rpm = elm.read_pid(0x05), elm.read_pid(0x0C)
+                spd, amb = elm.read_pid(0x0D), elm.read_pid(0x46)
+                rows.append((t, temp, rpm, spd))
+                w.writerow([round(t), temp, rpm, spd, amb])
+                fh.flush()
+                print(f"\r  {t / 60:5.1f} хв   ОР {temp if temp is not None else '—':>4} °C   "
+                      f"{(rpm or 0):5.0f} об/хв   {(spd or 0):3.0f} км/год   ",
+                      end="", flush=True)
+                if temp is not None and temp >= THERMO_HOT:
+                    print("\n  !!! ПЕРЕГРІВ — зупиніться і заглушіть двигун !!!")
+                    break
+                time.sleep(args.interval)
+        except KeyboardInterrupt:
+            pass
+    verdict, notes = analyze_thermo(rows)
+    print("\n\n=== РЕЗУЛЬТАТ:", verdict, "===")
+    for n in notes:
+        print(" -", n)
+    print("\nЛог:", log, "(можете надіслати мені для детального розбору)")
+
+
+# ---------------------------------------------------------------- тест АКБ
+
+def _volt_f(elm):
+    try:
+        r = elm.voltage()
+        return float(r.rstrip("Vv")) if r else None
+    except (ValueError, OSError):
+        return None
+
+
+def _measure(elm, seconds, step=0.3):
+    vals, end = [], time.time() + seconds
+    while time.time() < end:
+        v = _volt_f(elm)
+        if v is not None:
+            vals.append(v)
+        time.sleep(step)
+    return vals
+
+
+def _avg(v):
+    return sum(v) / len(v) if v else None
+
+
+def _ask(text, demo, action="Потім натисніть Enter..."):
+    input(f"{text} {action} ")
+
+
+def _phase(elm, name):
+    if hasattr(elm.ser, "set_phase"):
+        elm.ser.set_phase(name)
+
+
+def cmd_battery(elm, args):
+    print("ТЕСТ АКБ І ГЕНЕРАТОРА")
+    print("Напругу міряє адаптер на OBD-роз'ємі: можлива похибка ±0.2 В.")
+    print("Найточніше — коли авто постояло кілька годин.\n")
+    res = {}
+
+    # 1. Спокій
+    _ask("1) Двигун НЕ заведений, все вимкнено (фари, грубка), запалювання може бути ON.",
+         args.demo)
+    _phase(elm, "rest")
+    res["rest"] = _avg(_measure(elm, 3))
+
+    # 2. Пуск
+    _ask("2) Пуск: напругу заміряю 10 с.", args.demo,
+         "Натисніть Enter і ОДРАЗУ заводьте...")
+    _phase(elm, "crank")
+    vals = _measure(elm, 10, step=0.05)
+    res["crank"] = min(vals) if vals else None
+    try:
+        elm.cmd("ATE0")  # адаптер міг перезавантажитись від просадки
+        elm.cmd("ATS0")
+    except Exception:
+        pass
+
+    # 3. Холості без навантаження
+    _ask("3) Двигун працює на холостих, всі споживачі вимкнені. Зачекайте ~30 с.",
+         args.demo)
+    _phase(elm, "idle")
+    res["idle"] = _avg(_measure(elm, 5))
+
+    # 4. Холості з навантаженням
+    _ask("4) Увімкніть ближнє світло, вентилятор грубки на максимум, обігрів "
+         "заднього скла.", args.demo)
+    _phase(elm, "load")
+    time.sleep(1 if args.demo else 5)
+    res["load"] = _avg(_measure(elm, 5))
+
+    # 5. 2000 об/хв з навантаженням
+    _ask("5) Не вимикаючи споживачів, тримайте ~2000 об/хв.", args.demo)
+    _phase(elm, "load2000")
+    res["load2000"] = _avg(_measure(elm, 5))
+    print("Можна відпускати педаль і вимикати споживачі.\n")
+
+    # --- висновки
+    issues = []
+
+    def fmt(v):
+        return "—" if v is None else f"{v:.2f} В"
+
+    print("=== РЕЗУЛЬТАТИ ===")
+    rest = res["rest"]
+    if rest is None:
+        s = "немає даних"
+    elif rest >= 12.5:
+        s = "АКБ заряджена"
+    elif rest >= 12.3:
+        s = "заряджена частково"
+    elif rest >= 12.0:
+        s = "розряджена"; issues.append("АКБ розряджена — зарядіть і повторіть тест.")
+    else:
+        s = "сильно розряджена"; issues.append("АКБ сильно розряджена або несправна.")
+    print(f"  У спокої:              {fmt(rest):>9}  {s}")
+
+    crank = res["crank"]
+    if crank is None:
+        s = "не вдалося виміряти (адаптер міг вимкнутись від просадки — це вже погана ознака)"
+    elif crank >= 10.0:
+        s = "добре"
+    elif crank >= 9.6:
+        s = "задовільно, АКБ старіє"
+    else:
+        s = "слабка"; issues.append("Сильна просадка при пуску — АКБ втратила ємність "
+                                    "(або погані клеми/маса, стартер).")
+    print(f"  Мінімум при пуску:     {fmt(crank):>9}  {s}")
+
+    idle = res["idle"]
+    if idle is None:
+        s = "немає даних"
+    elif idle < 13.3:
+        s = "НЕДОЗАРЯД"; issues.append("Генератор не заряджає / слабкий: діодний міст, "
+                                        "регулятор, ремінь, клеми.")
+    elif idle <= 14.8:
+        s = "норма"
+    else:
+        s = "ПЕРЕЗАРЯД"; issues.append("Напруга завищена — несправний регулятор "
+                                        "генератора, це вбиває АКБ.")
+    print(f"  Холості:               {fmt(idle):>9}  {s}")
+
+    for key, title in (("load", "Холості + навантаження"), ("load2000", "2000 об/хв + навант.")):
+        v = res[key]
+        if v is None:
+            s = "немає даних"
+        elif v >= 13.3:
+            s = "норма"
+        elif v >= 12.8:
+            s = "на межі"
+        else:
+            s = "ГЕНЕРАТОР НЕ ВИТЯГУЄ"
+        print(f"  {title + ':':23}{fmt(v):>9}  {s}")
+    if res["load2000"] is not None and res["load2000"] < 13.0:
+        issues.append("Під навантаженням на 2000 об/хв напруга низька — генератор "
+                      "(щітки, діоди) або ремінь проковзує.")
+    elif res["load"] is not None and res["load"] < 12.8 and \
+            (res["load2000"] or 0) >= 13.3:
+        issues.append("На холостих під навантаженням просідає, на обертах норма — "
+                      "для старого генератора допустимо, але варто перевірити.")
+
+    print("\n=== ВИСНОВОК ===")
+    if not issues:
+        print("  АКБ і генератор у нормі.")
+    for i in issues:
+        print("  -", i)
+
+
 def main():
     ap = argparse.ArgumentParser(description="ELM327 OBD-II діагностика")
     ap.add_argument("action", nargs="?", default="live",
-                    choices=["ports", "info", "dtc", "live", "clear"])
+                    choices=["ports", "info", "dtc", "live", "clear",
+                             "thermo", "battery"])
     ap.add_argument("--port")
     ap.add_argument("--baud", type=int)
     ap.add_argument("--protocol", default="0")
-    ap.add_argument("--interval", type=float, default=1.0)
+    ap.add_argument("--interval", type=float, default=None,
+                    help="період опитування, с (live: 1, thermo: 5)")
+    ap.add_argument("--minutes", type=float, default=30,
+                    help="тривалість тесту термостата, хв")
     ap.add_argument("--log")
     ap.add_argument("--demo", action="store_true")
     args = ap.parse_args()
+    if args.interval is None:
+        args.interval = 5.0 if args.action == "thermo" else 1.0
 
     if args.action == "ports":
         return cmd_ports(args)
@@ -420,7 +696,8 @@ def main():
         sys.exit(str(e))
     try:
         {"info": cmd_info, "dtc": cmd_dtc, "live": cmd_live,
-         "clear": cmd_clear}[args.action](elm, args)
+         "clear": cmd_clear, "thermo": cmd_thermo,
+         "battery": cmd_battery}[args.action](elm, args)
     finally:
         elm.close()
 
