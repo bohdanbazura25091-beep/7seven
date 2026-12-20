@@ -121,6 +121,7 @@ dialog:not([open]){display:none}.nodlg dialog[open]{display:block;position:fixed
 .ed .eb .t{font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ed .ei{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px 0}
 .ed .hint{margin:8px 10px 0;padding:8px 12px;border-radius:10px;background:var(--top);color:#fff;font-size:14px;font-weight:600}
+.ed canvas.plc{flex:1;min-height:0;width:100%;touch-action:none;display:block;margin-top:8px}
 .ed svg{flex:1;width:100%;touch-action:none;display:block;background:light-dark(#fff,#14171c);margin-top:8px;user-select:none;-webkit-user-select:none}
 .ed .tb{padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;background:var(--card);border-top:1px solid var(--line)}
 .ed .tb .row{flex-wrap:nowrap;overflow-x:auto}
@@ -417,7 +418,13 @@ header.top{border-bottom:1px solid #1d1d24}
 <div class="v3 hide" id="v3"><div class="eb"><button id="v3X" class="sm" aria-label="Закрити">✕</button><span class="t" id="v3t">3D</span>
  <button id="v3N" class="sm">🌙 Вечір</button><button id="v3H" class="sm">Висота</button><button id="v3R" class="sm" aria-label="Скинути вигляд">⟲</button></div>
  <canvas id="v3c"></canvas><div class="hint" id="v3i">Тягніть пальцем — обертати, двома пальцями — наблизити</div></div>
+<div class="ed hide" id="pl"><div class="eb"><button id="plX" class="sm" aria-label="Закрити">✕</button><span class="t">План з фото чи PDF</span><button id="plOk" class="pri sm">✓ Готово</button></div>
+ <div class="hint" id="plH"></div>
+ <canvas id="plc" class="plc"></canvas>
+ <div class="tb" id="plB"></div>
+</div>
 <input id="fPh" type="file" accept="image/*" multiple class="hide">
+<input id="fPl" type="file" accept="image/*,application/pdf,.pdf" class="hide">
 <dialog id="dlgL"><p id="dlgLt" style="margin-top:0;font-weight:700"></p><div id="dlgLf"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button id="dlgLn" class="ghost">Скасувати</button><button id="dlgLy" class="pri">OK</button></div></dialog>
 <dialog id="dlgF"><p style="margin-top:0;font-weight:700">Файли для 1С</p><p class="mut" style="margin-top:0">Натисніть на кожен файл, щоб зберегти, або збережіть усі одним архівом. Для кожної стелі — окреме замовлення в 1С зі своїм номером: перетягніть її 5 файлів у вкладку «Файли» цього замовлення.</p>
  <div id="dlgFl" style="display:grid;gap:8px"></div><div class="row" style="justify-content:flex-end;margin-top:12px;flex-wrap:wrap"><button id="dlgFz">Усі одним ZIP</button><button id="dlgFx" class="pri">Готово</button></div></dialog>
@@ -492,6 +499,7 @@ migrate();if(!S.pr)S.pr=PR0();if(!S.pr.v){S.pr.v=2;S.pr.cat=PR0().cat}save('7s_s
 let H=load('7s_hist',[]);
 const blank=()=>({id:uid(),client:{name:'',phone:'',addr:'',date:today()},rooms:[newRoom(1)],disc:0,trip:0,note:'',status:'active'});
 const SHP2=['two','Дворівнева','<rect x="5" y="7" width="30" height="26"/><rect x="12" y="14" width="16" height="12" stroke-dasharray="3 2"/>'];
+const SHP3=['ph','З фото плану','<rect x="6" y="8" width="28" height="24" rx="2"/><path d="M10 28V16h9v6h11" stroke-dasharray="3 2"/><circle cx="28" cy="14" r="2.5"/>'];
 const SHP=[['sq','Квадрат','<rect x="7" y="9" width="26" height="22"/>'],['l','Г-подібна','<path d="M7 7h26v14H19v12H7z"/>'],['c','Коло','<circle cx="20" cy="20" r="13"/>'],['d','Креслити','<path d="M8 32 30 10l3 3-22 22H8z"/>']];
 function shapeTpl(k,d){const R=v=>Math.round(v*1e4)/1e4;
  if(k==='sq')return{pts:[[0,0],[4,0],[4,3],[0,3]],closed:true,marks:[]};
@@ -568,7 +576,7 @@ function dictUI(n,W){const f=$('#dlgLf'),ins=[...f.querySelectorAll('input[data-
   r.onend=()=>{mb.classList.remove('on');if(dictRec===r)dictRec=null};
   try{r.start()}catch(er){mb.classList.remove('on');dictRec=null}}}
 function pickShape(base){return new Promise(res=>{const d=$('#dlgL');$('#dlgLt').textContent=base?'Форма дворівневої стелі':'Чим креслити?';
- $('#dlgLf').innerHTML=`<div class="shp">${(base?SHP:[...SHP,SHP2]).map(([k,n,ic])=>`<button type="button" data-k2="${k}"><svg viewBox="0 0 40 40">${ic}</svg>${n}</button>`).join('')}</div>`;
+ $('#dlgLf').innerHTML=`<div class="shp">${(base?SHP:[...SHP,SHP2,SHP3]).map(([k,n,ic])=>`<button type="button" data-k2="${k}"><svg viewBox="0 0 40 40">${ic}</svg>${n}</button>`).join('')}</div>`;
  $('#dlgLy').classList.add('hide');
  const done=v=>{d.close();$('#dlgLy').classList.remove('hide');$('#dlgLn').onclick=null;$('#dlgLf').onclick=null;res(v)};
  $('#dlgLf').onclick=e=>{const b=e.target.closest('[data-k2]');if(b)done(b.dataset.k2)};$('#dlgLn').onclick=()=>done(null);
@@ -841,7 +849,7 @@ $('#rooms').addEventListener('change',e=>{if(e.target.dataset.pk&&e.target.tagNa
 $('#rooms').addEventListener('click',async e=>{
  const r=room(e.target);if(!r)return;
  const b=e.target.closest('button');if(!b)return;
- if(b.hasAttribute('data-pick')){let k=await pickShape();if(!k)return;let two=0;if(k==='two'){two=1;k=await pickShape(1);if(!k)return}let d=0;
+ if(b.hasAttribute('data-pick')){let k=await pickShape();if(!k)return;if(k==='ph'){planOpen(r);return}let two=0;if(k==='two'){two=1;k=await pickShape(1);if(!k)return}let d=0;
    if(k==='c'){const f=await form('Кругла кімната',[{k:'d',l:'Діаметр, см (рулеткою через центр)',v:''}]);d=f&&inU(f.d);if(!(d>0))return}
    const tp=shapeTpl(k,d);if(two)tp.two=1;openEd(r,tp);if(k==='sq'||k==='l')await allLens(k==='sq');
    if(two&&k!=='d'){ED.mode='lev';ED.ct=ED.ct||'r';$$('#edM button').forEach(x=>x.classList.toggle('on',x.dataset.m==='lev'));edBars();edDraw()}return}
@@ -2237,6 +2245,97 @@ function show(v){
 }
 $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#goEst').onclick=()=>show('est');
+/* ---------- креслення з фото чи PDF плану (v77): підкладка, масштаб по одній стіні, обведення кутів ---------- */
+const PL={},plC=$('#plc'),PLT=new Map();let plG=null;
+function planOpen(r){PL.r=r;$('#fPl').click()}
+$('#fPl').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||!PL.r)return;
+ try{toast('Відкриваю план…');const c=/pdf/i.test(file.type)||/\.pdf$/i.test(file.name)?await plPdf(file):await plImg(file);if(c)plStart(c)}catch(x){console.warn(x);toast('Не вдалося відкрити файл')}};
+function plImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{const k=Math.min(1,2600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c)};
+ im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+function plLib(){return window.pdfjsLib?Promise.resolve(window.pdfjsLib):new Promise((res,rej)=>{const s=document.createElement('script');s.src='pdfjs/pdf.min.js';
+ s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='pdfjs/pdf.worker.min.js';res(window.pdfjsLib)};s.onerror=()=>rej(new Error('pdfjs'));document.head.appendChild(s)})}
+async function plPdf(file){const lib=await plLib(),doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let n=1;
+ if(doc.numPages>1){const f=await form('Сторінка PDF',[{k:'p',l:`Номер сторінки з планом (1–${doc.numPages})`,v:'1'}]);if(!f)return null;n=Math.min(doc.numPages,Math.max(1,Math.round(num(f.p))||1))}
+ const pg=await doc.getPage(n),v0=pg.getViewport({scale:1}),k=Math.min(4,2600/Math.max(v0.width,v0.height)),vp=pg.getViewport({scale:k}),c=document.createElement('canvas');
+ c.width=Math.round(vp.width);c.height=Math.round(vp.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;return c}
+function plStart(img){Object.assign(PL,{img,k:0,sc:[],pts:[],polys:[],mode:'sc',ortho:true,z:1,ox:0,oy:0,first:!(PL.r.D&&PL.r.D.pts&&PL.r.D.pts.length)});
+ $('#pl').classList.remove('hide');document.body.style.overflow='hidden';plBar();requestAnimationFrame(()=>{plFit();plDraw()})}
+function plFit(){const w=plC.clientWidth,h=plC.clientHeight,I=PL.img;PL.z=Math.min(w/I.width,h/I.height)*.96;PL.ox=(w-I.width*PL.z)/2;PL.oy=(h-I.height*PL.z)/2}
+const plS=p=>[p[0]*PL.z+PL.ox,p[1]*PL.z+PL.oy],plM=px=>px*PL.k;
+function plHint(){const n=PL.polys.length;
+ if(PL.mode==='sc')return PL.sc.length===1?'Тепер торкніться другого кінця цієї стіни.':'Крок 1 з 2. Торкніться початку й кінця стіни, довжину якої знаєте: підписана на плані або виміряна рулеткою. Двома пальцями — наблизити.';
+ if(PL.pts.length)return PL.pts.length<3?'Далі — наступний кут кімнати.':'Далі кути по черзі. Торкніться першого кута (більша точка) — кімната замкнеться.';
+ return n?`Обведено: ${n}. Обведіть наступну кімнату або натисніть «Готово». Розміри з «≈» — перевірте 2–3 стіни рулеткою.`:'Крок 2 з 2. Торкайтесь кутів стелі кімнати по черзі. Торкніться першого кута — кімната замкнеться.'}
+function plBar(){$('#plH').textContent=plHint();
+ $('#plB').innerHTML=`<div class="seg" style="flex:1 1 auto"><button data-pm="sc" class="${PL.mode==='sc'?'on':''}">📏 Масштаб${PL.k?' ✓':''}</button><button data-pm="room" class="${PL.mode==='room'?'on':''}" ${PL.k?'':'disabled'}>✏ Кімната</button></div>`
+ +`<div class="row" style="flex-wrap:nowrap;gap:6px"><button class="sm ${PL.ortho?'on2':''}" data-pa="o" title="Тільки прямі кути">∟ 90°</button><button class="sm" data-pa="u">↶ Крок назад</button><button class="sm" data-pa="zo" aria-label="Зменшити">−</button><button class="sm" data-pa="zi" aria-label="Збільшити">+</button><button class="sm" data-pa="f" aria-label="Увесь план">⤢</button></div>`}
+function plDraw(){if($('#pl').classList.contains('hide'))return;const c=plC,dp=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+ if(c.width!==Math.round(w*dp)||c.height!==Math.round(h*dp)){c.width=Math.round(w*dp);c.height=Math.round(h*dp)}
+ const g=c.getContext('2d');g.setTransform(dp,0,0,dp,0,0);g.fillStyle='#8a8d93';g.fillRect(0,0,w,h);
+ g.save();g.translate(PL.ox,PL.oy);g.scale(PL.z,PL.z);g.imageSmoothingQuality='high';g.drawImage(PL.img,0,0);g.restore();
+ g.font='700 13px Manrope,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+ const lab=(x,y,t,bg)=>{const tw=g.measureText(t).width+10;g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(x-tw/2,y-10,tw,20,6):g.rect(x-tw/2,y-10,tw,20);g.fill();g.fillStyle='#fff';g.fillText(t,x,y)};
+ const len=(a,b)=>plM(Math.hypot(b[0]-a[0],b[1]-a[1]));
+ const edges=(P,cl,col)=>{for(let i=0;i<P.length-(cl?0:1);i++){const a=P[i],b=P[(i+1)%P.length],A=plS(a),B=plS(b);if(PL.k&&Math.hypot(B[0]-A[0],B[1]-A[1])>46)lab((A[0]+B[0])/2,(A[1]+B[1])/2,'≈'+cm(len(a,b)),col)}};
+ PL.polys.forEach(({P,r})=>{g.beginPath();P.forEach((p,i)=>{const q=plS(p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath();g.fillStyle='rgba(208,25,95,.18)';g.fill();g.lineWidth=3;g.strokeStyle='#d0195f';g.stroke();
+  const X=P.map(p=>plS(p)[0]),Y=P.map(p=>plS(p)[1]);edges(P,1,'rgba(208,25,95,.9)');lab((Math.min(...X)+Math.max(...X))/2,(Math.min(...Y)+Math.max(...Y))/2,r.name,'#16181d')});
+ if(PL.sc.length){const[A,B]=PL.sc.map(plS);g.lineWidth=4;g.strokeStyle='#f5a300';g.beginPath();g.moveTo(A[0],A[1]);if(B)g.lineTo(B[0],B[1]);g.stroke();
+  [A,B].forEach(q=>{if(!q)return;g.fillStyle='#f5a300';g.beginPath();g.arc(q[0],q[1],7,0,7);g.fill()});
+  if(B&&PL.k)lab((A[0]+B[0])/2,(A[1]+B[1])/2-18,'📏 '+cm(len(PL.sc[0],PL.sc[1])),'#b87800')}
+ if(PL.pts.length){const Q=PL.pts.map(plS);g.lineWidth=3;g.strokeStyle='#2563eb';g.beginPath();Q.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();edges(PL.pts,0,'rgba(37,99,235,.9)');
+  Q.forEach((q,i)=>{g.fillStyle=i?'#2563eb':'#fff';g.strokeStyle='#2563eb';g.lineWidth=3;g.beginPath();g.arc(q[0],q[1],i?6:11,0,7);g.fill();g.stroke()})}}
+function plPos(e){const b=plC.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]}
+plC.addEventListener('pointerdown',e=>{plC.setPointerCapture(e.pointerId);const p=plPos(e);PLT.set(e.pointerId,p);
+ if(PLT.size===1)plG={x:p[0],y:p[1],ox:PL.ox,oy:PL.oy,mv:false};
+ else{const[a,b]=[...PLT.values()];plG={pin:1,d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,cx:(a[0]+b[0])/2,cy:(a[1]+b[1])/2,z:PL.z,ox:PL.ox,oy:PL.oy}}});
+plC.addEventListener('pointermove',e=>{if(!PLT.has(e.pointerId)||!plG)return;const p=plPos(e);PLT.set(e.pointerId,p);
+ if(plG.pin&&PLT.size>=2){const[a,b]=[...PLT.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2,z=Math.min(40,Math.max(.02,plG.z*d/plG.d)),ix=(plG.cx-plG.ox)/plG.z,iy=(plG.cy-plG.oy)/plG.z;
+  PL.z=z;PL.ox=cx-ix*z;PL.oy=cy-iy*z;plDraw()}
+ else if(!plG.pin){const dx=p[0]-plG.x,dy=p[1]-plG.y;if(!plG.mv&&Math.hypot(dx,dy)>8)plG.mv=true;if(plG.mv){PL.ox=plG.ox+dx;PL.oy=plG.oy+dy;plDraw()}}});
+const plUp=e=>{if(!PLT.has(e.pointerId))return;const p=plPos(e);PLT.delete(e.pointerId);
+ if(plG&&!plG.pin&&!plG.mv&&e.type==='pointerup')plTap(p[0],p[1]);
+ if(!PLT.size)plG=null;else if(plG&&plG.pin){const q=[...PLT.values()][0];plG={x:q[0],y:q[1],ox:PL.ox,oy:PL.oy,mv:true}}};
+plC.addEventListener('pointerup',plUp);plC.addEventListener('pointercancel',plUp);
+plC.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=plPos(e),k=Math.exp(-e.deltaY*.0015);plZoom(k,x,y)},{passive:false});
+function plZoom(k,x,y){const z=Math.min(40,Math.max(.02,PL.z*k));PL.ox=x-(x-PL.ox)*z/PL.z;PL.oy=y-(y-PL.oy)*z/PL.z;PL.z=z;plDraw()}
+async function plTap(x,y){let p=[(x-PL.ox)/PL.z,(y-PL.oy)/PL.z];const near=(q,r)=>{const s=plS(q);return Math.hypot(s[0]-x,s[1]-y)<r};
+ if(PL.mode==='sc'){if(PL.sc.length>=2)PL.sc=[];PL.sc.push(p);plBar();plDraw();if(PL.sc.length<2)return;
+  const px=Math.hypot(PL.sc[1][0]-PL.sc[0][0],PL.sc[1][1]-PL.sc[0][1]);if(px<3){PL.sc=[];plBar();plDraw();return}
+  const f=await form('Довжина цієї стіни',[{k:'l',l:'Довжина, см (як на плані чи рулеткою)',v:''}]),m=f&&inU(f.l);
+  if(!(m>0)){PL.sc=[];plBar();plDraw();return}
+  const old=PL.k;PL.k=m/px;if(!old){PL.mode='room'}plBar();plDraw();toast(old?'Масштаб змінено':'Масштаб задано. Тепер обведіть кімнату');return}
+ const P=PL.pts;
+ if(P.length>=3&&near(P[0],24)){plClose();return}
+ let snapped=false;for(const o of PL.polys)for(const q of o.P)if(!snapped&&near(q,18)){p=[q[0],q[1]];snapped=true}
+ if(!snapped&&PL.ortho&&P.length){const a=P[P.length-1],dx=p[0]-a[0],dy=p[1]-a[1],t=Math.tan(12*Math.PI/180);if(Math.abs(dy)<=Math.abs(dx)*t)p[1]=a[1];else if(Math.abs(dx)<=Math.abs(dy)*t)p[0]=a[0]}
+ if(P.length&&near(P[P.length-1],6))return;
+ P.push(p);plBar();plDraw()}
+function plClose(){const P=PL.pts.slice(),n=P.length,t=Math.tan(12*Math.PI/180);
+ if(PL.ortho){const a=P[n-1],b=P[0],dx=b[0]-a[0],dy=b[1]-a[1];if(Math.abs(dy)<=Math.abs(dx)*t)a[1]=b[1];else if(Math.abs(dx)<=Math.abs(dy)*t)a[0]=b[0]}
+ const Q=P.filter((q,i)=>{const r=P[(i+1)%n];return Math.hypot(r[0]-q[0],r[1]-q[1])>1});if(Q.length<3){toast('Замало кутів');return}
+ const k=PL.k,X=Q.map(q=>q[0]),Y=Q.map(q=>q[1]),x0=Math.min(...X),y0=Math.min(...Y),R=v=>Math.round(v*100)/100;
+ const pts=Q.map(([x,y])=>[R((x-x0)*k),R((y-y0)*k)]),len={},au={};
+ pts.forEach((a,i)=>{const b=pts[(i+1)%pts.length];len[i]=R(Math.hypot(b[0]-a[0],b[1]-a[1]));au[i]=1});
+ let r;if(PL.first){r=PL.r;PL.first=false;r.pl1=1}else{r=newRoom(E.rooms.length+1);E.rooms.push(r)}
+ const h=r.D&&r.D.h;r.mode='draw';r.D={pts,closed:true,marks:[],len,au};if(h)r.D.h=h;
+ PL.polys.push({P:Q,r});PL.pts=[];save('7s_draft',E);plBar();plDraw();toast(`«${r.name}» — ${String(Math.round(Math.abs(sgnArea(pts))/2*100)/100).replace('.',',')} м²`)}
+$('#plB').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.pm){if(b.dataset.pm==='sc'){PL.mode='sc';PL.sc=[];PL.pts=[]}else if(PL.k)PL.mode='room';plBar();plDraw();return}
+ const a=b.dataset.pa,w=plC.clientWidth/2,h=plC.clientHeight/2;
+ if(a==='o'){PL.ortho=!PL.ortho;plBar()}
+ else if(a==='zi')plZoom(1.4,w,h);else if(a==='zo')plZoom(1/1.4,w,h);else if(a==='f'){plFit();plDraw()}
+ else if(a==='u'){if(PL.mode==='sc'){PL.sc.pop()}else if(PL.pts.length){PL.pts.pop()}else if(PL.polys.length&&await ask('Прибрати останню обведену кімнату?','Ні')){const o=PL.polys.pop();
+   if(o.r.pl1){o.r.D={pts:[],closed:false,marks:[]};delete o.r.pl1;PL.first=true}else E.rooms=E.rooms.filter(x=>x!==o.r);save('7s_draft',E)}
+  plBar();plDraw()}});
+async function plEnd(){if(PL.pts.length&&!await ask('Поточну кімнату не замкнено — її кути пропадуть. Вийти?','Ні'))return;
+ $('#pl').classList.add('hide');document.body.style.overflow='';const n=PL.polys.length;
+ if(n){const r0=PL.polys[0].r;delete r0.pl1;try{const k=Math.min(1,1600/Math.max(PL.img.width,PL.img.height)),c=document.createElement('canvas');c.width=Math.round(PL.img.width*k);c.height=Math.round(PL.img.height*k);c.getContext('2d').drawImage(PL.img,0,0,c.width,c.height);const id=uid()+uid();await phPut(id,c.toDataURL('image/jpeg',.72));(r0.ph=r0.ph||[]).push(id)}catch(x){console.warn(x)}
+  save('7s_draft',E);rRooms();toast(n>1?`Обведено приміщень: ${n}. Стіни з «≈» перевірте рулеткою`:'Готово. Стіни з «≈» перевірте рулеткою')}
+ PL.img=null;PL.polys=[]}
+$('#plOk').onclick=plEnd;$('#plX').onclick=plEnd;
+addEventListener('resize',()=>{if(PL.img)plDraw()});
+
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
 function ask(m,no){return new Promise(res=>{const d=$('#dlg');$('#dlgT').textContent=m;$('#dlgN').textContent=no||'Скасувати';
  const done=v=>{d.close();$('#dlgN').textContent='Скасувати';$('#dlgY').onclick=$('#dlgN').onclick=null;res(v)};$('#dlgY').onclick=()=>done(true);$('#dlgN').onclick=()=>done(false);
@@ -2257,7 +2356,7 @@ $('#inst').onclick=async()=>{
 };
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- оновлення програми (також у встановленій на екран) ---------- */
-const VER='7seven-v74';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v77';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
