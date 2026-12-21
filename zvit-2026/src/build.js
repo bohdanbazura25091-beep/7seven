@@ -521,6 +521,49 @@ function routeDetail(key, title, memes) {
   });
   memes.forEach((m, i) => meme(s, 5.1, 2.95 + i * 1.0, 4.4, 0.9, m[0], m[1], m[2], m[3], `${key} жарт ${i + 1}`));
 }
+// Порівняння з 2025: ті самі клієнти маршрутів, усі їхні покупки (клієнтські звіти 1С 2025 і 2026)
+{
+  const s = content("Маршрути: 2026 проти 2025", S2);
+  const cm = RT.cmp;
+  s.addChart(pres.charts.BAR, [
+    { name: "2025", labels: RTN.map(r => r[1]), values: RTN.map(r => Math.round(cm[r[0]].c25 / 1e4) / 100) },
+    { name: "2026", labels: RTN.map(r => r[1]), values: RTN.map(r => Math.round(cm[r[0]].c26 / 1e4) / 100) },
+  ], {
+    x: 0.3, y: 1.0, w: 5.2, h: 3.75, barDir: "col", barGrouping: "clustered", barGapWidthPct: 60, chartColors: [HEX.accent5, HEX.accent1],
+    showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00", dataLabelFontSize: 10, dataLabelFontFace: "+mn-lt", dataLabelColor: HEX.dk2,
+    showLegend: true, legendPos: "t", legendFontSize: 10, legendFontFace: "+mn-lt", legendColor: HEX.dk2,
+    showTitle: true, title: "Покупки клієнтів маршрутів, млн грн", titleFontSize: 12, titleColor: HEX.dk2, titleFontFace: "+mn-lt",
+    catAxisLabelColor: HEX.dk2, catAxisLabelFontSize: 10, catAxisLabelFontFace: "+mn-lt", valAxisHidden: true,
+    valGridLine: { style: "none" }, catGridLine: { style: "none" }, objectName: "Маршрути 2025 2026",
+  });
+  RTN.forEach((r, i) => {
+    const c = cm[r[0]], d = RT[r[0]], y = 1.0 + i * 1.27;
+    const via = Math.round(d.total / c.c26 * 100);
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 5.8, y, w: 3.7, h: 1.15, rectRadius: 0.08, fill: { color: C.background2 }, line: { type: "none" }, objectName: `${r[1]} порівняння картка` });
+    s.addText([
+      { text: r[1] + "  ", options: { fontSize: 11, bold: true, color: C.accent2 } },
+      { text: `+${fmt(growth(c.c26, c.c25))}%`, options: { fontSize: 20, bold: true, color: C.text1, fontFace: "Arial", breakLine: true } },
+      { text: `${fmt(c.c25 / 1e6, 2)} → ${fmt(c.c26 / 1e6, 2)} млн грн, нових клієнтів: ${c.new}`, options: { fontSize: 10, color: C.text2, breakLine: true } },
+      { text: via >= 99 ? "усе везли маршрутом" : `маршрутом везли ${via}%, решту — інакше`, options: { fontSize: 10, color: C.accent1 } },
+    ], { x: 5.95, y: y + 0.08, w: 3.45, h: 0.99, valign: "middle", margin: 0, isTextBox: true, objectName: `${r[1]} порівняння текст` });
+  });
+  s.addText("Порівнюємо тих самих клієнтів, які їздять маршрутом у 2026: усі їхні покупки за рік з клієнтських звітів 1С. Окремих звітів маршрутів за 2025 немає. Грудень 2026 — проміжний", { x: 0.5, y: 4.8, w: 9.0, h: 0.35, fontSize: 9, italic: true, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: "Примітка" });
+}
+{
+  const s = content("Маршрути: хто виріс і хто просів", S2);
+  const H = (t, al = "left") => ({ text: t, options: { bold: true, color: C.background1, fill: { color: C.text1 }, align: al } });
+  const RN = { "Франківськ": "Франківськ", "Нововолинськ": "Нововол.", "Вінниця": "Вінниця" };
+  [["Виросли", RT.up, "1E6B3A"], ["Просіли", RT.down, "9B2A1E"]].forEach(([t, list, col], i) => {
+    const rows = [[H(t), H("Маршрут"), H("2025", "right"), H("2026", "right"), H("Різниця", "right")],
+      ...list.map(m => [{ text: shortName(m[0]), options: { color: C.text1 } }, { text: RN[m[1]], options: { color: C.text2 } },
+        { text: m[2] ? fmt(m[2] / 1000) : "новий", options: { align: "right", color: C.text2 } }, { text: fmt(m[3] / 1000), options: { align: "right", color: C.text1, bold: true } },
+        { text: (m[4] > 0 ? "+" : "") + fmt(m[4] / 1000), options: { align: "right", bold: true, color: col } }])];
+    s.addTable(rows, { x: 0.5 + i * 4.6, y: 1.0, w: 4.4, colW: [1.45, 0.85, 0.65, 0.7, 0.75], fontSize: 10, fontFace: "Calibri", rowH: 0.3, border: { type: "solid", pt: 0.5, color: "E3E4E7" }, margin: [0.02, 0.06, 0.02, 0.06], valign: "middle", objectName: `${t} таблиця` });
+  });
+  s.addText("тис. грн, усі покупки клієнта за рік", { x: 0.5, y: 3.15, w: 4, h: 0.22, fontSize: 9, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Одиниці" });
+  meme(s, 0.5, 3.5, 4.4, 1.25, "rocket", C.accent6, "Шмідт і Дубовенко: торік — нуль, цього року 0,66 млн на двох", "Новенькі, а вже обганяють старожилів", "Порівняння жарт 1");
+  meme(s, 5.1, 3.5, 4.4, 1.25, "search", C.text1, "Просіли переважно великі й давні клієнти", "Найкращий момент подзвонити — до того, як вони підуть зовсім", "Порівняння жарт 2");
+}
 {
   const f = RT["Франківськ"], n = RT["Нововолинськ"];
   const g = (d, k) => (d.groups.find(x => x[0] === k) || [k, 0])[1];
