@@ -683,7 +683,7 @@ function calcRoom(r){
  if(g.A>0)lines.push({n:'Полотно «'+cv.n+'»',q:r2(aBill),u:'м²',p:cv.p,s:aBill*cv.p});
  for(const it of S.items){const q=qOf(r,it,g);if(q>0)lines.push({n:it.n,q,u:it.u,p:it.p,s:q*it.p})}
  /* комплектація світлових ліній: info — довідково окремим блоком, sum — у суму; ціни нема — 0 з поясненням, не мовчки */
- const bm=S.ll&&S.ll.bom,ll=g.LL&&bm&&bm!=='off'?llPriced(g.LL).map(x=>({n:x.n+(x.p?'':` (ціни немає: ${x.err})`),q:x.q,u:x.u,p:x.p?r2(x.p):0,s:x.s||0,ll:1,prof:x.prof})):[];
+ const bm=S.ll&&S.ll.bom,ll=g.LL&&bm&&bm!=='off'?llPriced(g.LL).map(x=>({n:x.n+(x.p||!x.err?'':` (ціни немає: ${x.err})`),q:x.q,u:x.u,p:x.p?r2(x.p):0,s:x.s||0,ll:1,prof:x.prof})):[];
  /* профіль уже входить у ціну позиції «Світлова лінія» за м.п. (рішення 21.12), тому в суму йдуть лише кутики, профіль — довідково */
  if(bm==='sum')lines.push(...ll.filter(x=>!x.prof));
  return{g,lines,ll:bm==='info'?ll:bm==='sum'?ll.filter(x=>x.prof):[],sum:lines.reduce((a,l)=>a+l.s,0)}
@@ -1291,6 +1291,8 @@ async function lineLenEdit(G,l){const D=ED.D,len=Math.hypot(l.b[0]-l.a[0],l.b[1]
    Ширину профілю задають позиціям прайсу типу «лінія» в Налаштуваннях (S.ll.widths); трек не рахується. Нічого нового в D не зберігається — усе з D.lines.
    Ціни — таблиця Supabase shop_products (її наповнює хмарна функція shop-sync із сайту-каталогу), кеш 7s_shop. var — бо polyGeo кличеться раніше, ніж цей блок виконається ---- */
 var LLCAT=null,LLC=null,LLTOT=null,SHOP=null;
+/* ціни з сайту поки вимкнені (рішення 21.12: «додамо пізніше»). true — увімкнути: кнопка в Налаштуваннях, ціни в «Деталі й нарізка» й кошторисі */
+const LLPR=false;
 const llP=n=>[n.x/1000,-n.y/1000];
 const mmT=v=>(Math.round(v*10)/10).toLocaleString('uk-UA');
 function hasLL(){return typeof LL!=='undefined'&&!!LLCAT}
@@ -1321,7 +1323,7 @@ function shopRow(key){if(!SHOP)SHOP=load('7s_shop',{at:0,rows:[]});const[t,v]=St
  return SHOP.rows.find(r=>t==='s'?r.sku===v:String(r.woo_id)===v)||null}
 const partKey=p=>p.sku?'s:'+p.sku:p.wooId?'w:'+p.wooId:'';
 /* ціна за одиницю в гривнях з урахуванням ступенів за кількістю; ніколи не 0 мовчки — тоді err */
-function shopPrice(key,qty){if(!key)return{err:'не прив’язано до товару'};const r=shopRow(key);if(!r)return{err:'немає на сайті'};
+function shopPrice(key,qty){if(!LLPR)return{err:''};if(!key)return{err:'не прив’язано до товару'};const r=shopRow(key);if(!r)return{err:'немає на сайті'};
  if(r.status&&r.status!=='publish')return{err:'немає на сайті'};if(r.stock_status==='outofstock')return{err:'немає в наявності',r};
  let p=typeof LL!=='undefined'?LL.tierPrice(r.tiers,r.regular_price??r.price,qty):null;if(p==null||!isFinite(p))p=num(r.price);if(!(p>0))return{err:'без ціни',r};
  const cur=r.currency||'UAH';if(cur!=='UAH'){const k=cur==='USD'?num(S.pr&&S.pr.rate):0;if(!(k>0))return{err:'немає курсу '+cur,r};return{p:p*k,orig:p,cur,r}}return{p,r}}
@@ -1346,7 +1348,7 @@ async function shopUpdate(){const b=$('#llUp');b.disabled=true;b.textContent='О
   const n=await shopLoad();toast(n?`Ціни оновлено: ${n} товарів`:'На сервері ще немає цін');}
  catch(e){toast('Не вдалося оновити ціни: '+(e.message||e))}
  finally{b.disabled=false;b.textContent='Оновити ціни з сайту';llSetUI()}}
-function shopAuto(){if(navigator.onLine&&shopAge()>6*36e5)shopLoad().catch(()=>{})}
+function shopAuto(){if(LLPR&&navigator.onLine&&shopAge()>6*36e5)shopLoad().catch(()=>{})}
 /* ---- вікно «Деталі й нарізка» ---- */
 const LLWARN={'missing-part':'Такого з’єднувача ще немає в каталозі (відступ пораховано приблизно)','too-short':'Вісь коротша за відступи кутиків — профіль не вміститься',splice:'Лінія довша за хлист — потрібен стик прямим з’єднувачем',overlap:'Лінії накладаються одна на одну',duplicate:'Двічі накреслений той самий відрізок'};
 function llHTML(L){if(!L)return'<p class="mut">Немає світлових ліній із заданою шириною профілю.</p>';
@@ -1360,7 +1362,7 @@ function llHTML(L){if(!L)return'<p class="mut">Немає світлових л�
   s+=`<details><summary>Розкрій по хлистах</summary><ol style="margin:6px 0;padding-left:22px">${g.bins.map(b=>`<li>${b.items.map(mmT).join(' + ')} <span class="mut">(залишок ${mmT(Math.max(0,b.left))})</span></li>`).join('')}</ol></details>`}
  if(L.warn.length)s+=`<h3 style="margin:14px 0 6px;color:#e0253a">Потрібна увага</h3><ul style="margin:0;padding-left:20px">${Object.entries(cnt).map(([t,n])=>`<li>${esc(LLWARN[t]||t)}${n>1?` — ${n}`:''}</li>`).join('')}</ul>`;
  const tot=P.reduce((a,x)=>a+(x.s||0),0);if(tot)s+=`<p style="margin:12px 0 0;font-size:16px">Разом комплектація: <b>${money(tot)}</b>${P.some(x=>!x.p)?' <small class="mut">(без позицій без ціни)</small>':''}</p>`;
- s+=`<p class="mut" style="margin:10px 0 0;font-size:13px">Довжини — точні розрахункові, від торця до торця профілю (вісь мінус відступи кутиків). ${esc(shopNote())}${LLCAT?` · каталог кутиків v${LLCAT.version}`:''}</p>`;
+ s+=`<p class="mut" style="margin:10px 0 0;font-size:13px">Довжини — точні розрахункові, від торця до торця профілю (вісь мінус відступи кутиків). ${LLPR?esc(shopNote()):''}${LLCAT?` · каталог кутиків v${LLCAT.version}`:''}</p>`;
  return s}
 /* рядки нарізки з однаковим підписом (до 0,1 мм) зливаються */
 function llRows(g){const m=new Map();for(const r of g.rows){const t=mmT(r.len);m.set(t,(m.get(t)||0)+r.qty)}return[...m]}
@@ -1375,6 +1377,7 @@ function llSetUI(){const c=$('#llWs');if(!c)return;const ws=hasLL()?[...new Set(
   :'<p class="mut">У прайсі немає позицій типу «лінія» (крім треку).</p>';
  const used=[...new Set(Object.values(llW()))].sort((a,b)=>a-b);
  $('#llPf').innerHTML=used.map(w=>`<label style="margin-top:8px">Профіль ${w} мм — ID товару на сайті<input data-llp="${w}" inputmode="numeric" value="${esc(PF[w]||'')}" placeholder="наприклад 4012"></label>`).join('');
+ ['llPf','llPr','llUp'].forEach(i=>$('#'+i).classList.toggle('hide',!LLPR));$('#llBm option[value=sum]').hidden=!LLPR;if(!LLPR&&S.ll.bom==='sum')S.ll.bom='info';
  $('#llSt').value=S.ll.stock??'';$('#llKf').value=S.ll.kerf??'';$('#llBm').value=S.ll.bom||'info';$('#llPr').textContent=shopNote()}
 function legend(D){const c={};(D.marks||[]).forEach(m=>c[m.id]=(c[m.id]||0)+1);const X=polyGeo(D).X||{};
  const a=Object.entries(c).map(([id,n])=>{const it=S.items.find(x=>x.id===id);return it?esc(it.n)+': '+n:''});
@@ -2388,7 +2391,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v81';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v82';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
