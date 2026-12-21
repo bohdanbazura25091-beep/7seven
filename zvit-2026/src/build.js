@@ -432,12 +432,51 @@ pres.addSection({ title: S2 });
   s.addText("Аналіз роботи", { placeholder: "title" });
   s.addText("Маршрути, напрямки продажів, клієнти", { placeholder: "body" });
 }
+const RT = require("./routes.json");
+const RTN = [["Франківськ", "Івано-Франківськ"], ["Нововолинськ", "Нововолинськ"], ["Вінниця", "Вінниця"]];
+const shortName = (n) => n.split(" ").slice(0, 2).join(" ");
 {
-  const s = content("Маршрути доставки", S2);
-  const routes = [["Нововолинськ", "2025: +2,28 млн грн (+203%) по товарах"], ["Івано-Франківськ", "2025: +1,77 млн грн (+25%) загалом"], ["Вінниця", "2025: +117 тис. грн (+28%)"]];
-  routes.forEach((r, i) => todo(s, 0.5 + i * 3.05, 1.15, 2.9, 2.6, r[0], ["виторг 2026, грн", "приріст до 2025, грн і %", "що найбільше везли"], `Маршрут ${r[0]}`));
-  routes.forEach((r, i) => s.addText(r[1], { x: 0.7 + i * 3.05, y: 3.9, w: 2.5, h: 0.45, fontSize: 10, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: `Довідка ${r[0]}` }));
-  s.addText("Вивантаження з 1С в Excel → зробимо графік замість скріншота", { x: 0.5, y: 4.55, w: 9.0, h: 0.3, fontSize: 11, italic: true, color: C.accent1, margin: 0, isTextBox: true, objectName: "Підказка" });
+  const tot = RTN.reduce((a, r) => a + RT[r[0]].total, 0);
+  const s = content(`Маршрути доставки: ${fmt(tot / 1e6, 2)} млн грн`, S2);
+  s.addChart(pres.charts.BAR, RTN.map(r => ({ name: r[1], labels: SHORT, values: RT[r[0]].month.map(v => Math.round(v / 1000)) })), {
+    x: 0.3, y: 1.0, w: 5.9, h: 3.9, barDir: "col", barGrouping: "clustered", barGapWidthPct: 45, chartColors: [HEX.dk1, HEX.accent1, HEX.accent5],
+    showLegend: true, legendPos: "t", legendFontSize: 10, legendFontFace: "+mn-lt", legendColor: HEX.dk2,
+    showTitle: true, title: "Виторг по місяцях, тис. грн", titleFontSize: 12, titleColor: HEX.dk2, titleFontFace: "+mn-lt",
+    catAxisLabelColor: HEX.accent2, valAxisLabelColor: HEX.accent2, catAxisLabelFontSize: 10, valAxisLabelFontSize: 9,
+    catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt", valAxisLabelFormatCode: "#,##0",
+    valGridLine: { color: "E3E4E7", size: 0.5 }, catGridLine: { style: "none" }, valAxisLineShow: false, objectName: "Графік маршрутів",
+  });
+  RTN.forEach((r, i) => {
+    const d = RT[r[0]], y = 1.0 + i * 1.3, dark = i === 0;
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 6.4, y, w: 3.1, h: 1.18, rectRadius: 0.08, fill: { color: dark ? C.text1 : C.background2 }, line: { type: "none" }, objectName: `${r[1]} картка` });
+    const sub = d.trips ? `${d.clients} клієнтів · ${d.trips} рейсів · ${fmt(d.total / d.trips / 1000)} тис. за рейс` : `${d.clients} клієнтів · відвантаження щомісяця`;
+    s.addText([
+      { text: r[1] + "   ", options: { fontSize: 11, bold: true, color: dark ? C.accent5 : C.accent2 } },
+      { text: `${fmt(d.total / tot * 100)}% маршрутів`, options: { fontSize: 10, color: dark ? C.accent5 : C.accent2, breakLine: true } },
+      { text: fmt(d.total / 1e6, 2), options: { fontSize: 24, bold: true, color: dark ? C.background1 : C.text1, fontFace: "Arial" } },
+      { text: " млн грн", options: { fontSize: 12, bold: true, color: C.accent1, breakLine: true } },
+      { text: sub, options: { fontSize: 10, color: dark ? C.background1 : C.text2 } },
+    ], { x: 6.55, y: y + 0.08, w: 2.85, h: 1.02, valign: "middle", margin: 0, isTextBox: true, objectName: `${r[1]} дані` });
+  });
+  s.addText(`Разом ${fmt(tot / REV26 * 100, 1)}% виторгу компанії. Грудень — проміжні дані. Порівняння з 2025 додамо, коли буде вивантаження за 2025`, { x: 0.5, y: 4.95, w: 9.0, h: 0.22, fontSize: 9, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
+}
+{
+  const s = content("Маршрути: головні клієнти", S2);
+  const H = (t, al = "left") => ({ text: t, options: { bold: true, color: C.background1, fill: { color: C.text1 }, align: al } });
+  RTN.forEach((r, i) => {
+    const d = RT[r[0]];
+    const rows = [[H(r[1]), H("тис. грн", "right"), H("Частка", "right")],
+      ...d.top.slice(0, 7).map(t => [{ text: shortName(t[0]), options: { color: C.text1 } }, { text: fmt(t[1] / 1000), options: { align: "right", bold: true, color: C.text1 } },
+        { text: fmt(t[1] / d.total * 100) + "%", options: { align: "right", color: C.accent1, bold: true } }])];
+    const x = 0.5 + i * 3.05;
+    s.addTable(rows, { x, y: 1.0, w: 2.9, colW: [1.5, 0.75, 0.65], fontSize: 10, fontFace: "Calibri", rowH: 0.3, border: { type: "solid", pt: 0.5, color: "E3E4E7" }, margin: [0.02, 0.06, 0.02, 0.06], valign: "middle", objectName: `Клієнти ${r[1]}` });
+    const top3 = d.top.slice(0, 3).reduce((a, t) => a + t[1], 0);
+    s.addText([
+      { text: `${fmt(top3 / d.total * 100)}%`, options: { bold: true, color: C.text1, fontSize: 18 } },
+      { text: "  виторгу дають топ-3", options: { color: C.text2, fontSize: 11 } },
+    ], { x, y: 3.55, w: 2.9, h: 0.4, margin: 0, valign: "middle", isTextBox: true, objectName: `Концентрація ${r[1]}` });
+  });
+  s.addText("Ризик: Франківськ і Вінниця тримаються на кількох клієнтах (у Вінниці один клієнт дає майже половину). Нововолинськ — найширша база. Варіант на 2027: нарощувати нових клієнтів уздовж маршрутів", { x: 0.5, y: 4.15, w: 9.0, h: 0.6, fontSize: 11, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: "Висновок" });
 }
 // ---- Клієнти
 const H8 = (t, al = "left") => ({ text: t, options: { bold: true, color: C.background1, fill: { color: C.text1 }, align: al } });
