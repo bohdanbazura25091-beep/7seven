@@ -1551,7 +1551,10 @@ function lockSolve(D,i,p,extra){const P=D.pts,n=P.length;if(!D.closed||n<3)retur
  /* ціна: зміна кутів (кут, який тягнуть, — безкоштовно; біля уступів до 30 см — дуже дорого) + невеликий зсув усіх кутів (кімната не «їде») */
  const W=P.map((q,k)=>k===i||(extra&&extra.some(e=>e.v===k))?0:(wl((k-1+n)%n)<0.3||wl(k)<0.3)?300:1).map(Math.sqrt);
  /* зсув кутів: далекі кути майже стоять (тягнеться лише «своя» сторона), сусіди — вільніше */
- const PW=Math.sqrt(40),hop=k=>{const d=Math.abs(k-i)%n;return Math.min(d,n-d)},MW=P.map((q,k)=>Math.sqrt(k===i&&p?0:[0.5,0.5,20,5000][Math.min(3,hop(k))]));
+ const PW=Math.sqrt(40),hop=k=>{const d=Math.abs(k-i)%n;return Math.min(d,n-d)};
+ /* як у програмі на ПК: рухаються лише кут і сусідній кут з боку коротших стін (шарнір), решта стоїть */
+ const sd=L[(i-1+n)%n]+L[(i-2+n)%n]<L[i]+L[(i+1)%n]?-1:1,fr=k=>k===i||k===(i+sd+n)%n;
+ const MW=P.map((q,k)=>Math.sqrt(k===i&&p?0:p&&n>3&&!lockSolve.soft?(fr(k)?0.5:1e5):[0.5,0.5,20,5000][Math.min(3,hop(k))]));
  const res=x=>{const Q=pos(x),r=[];for(let k=0;k<n;k++){const a=(k-1+n)%n;r.push(W[k]*((x[k]-x0[k])-(x[a]-x0[a])))}for(let k=0;k<n;k++){const w=MW[k];r.push(w*(Q[k][0]-P[k][0]),w*(Q[k][1]-P[k][1]))}if(p)r.push(PW*(Q[i][0]-p[0]),PW*(Q[i][1]-p[1]));return r};
  const N=n+2,jac=(f,x,f0)=>{const J=f0.map(()=>new Array(N).fill(0));for(let k=0;k<N;k++){const y=x.slice();y[k]+=1e-7;const f1=f(y);for(let c=0;c<f0.length;c++)J[c][k]=(f1[c]-f0[c])/1e-7}return J};
  let x=x0.slice();
@@ -1574,7 +1577,9 @@ function cornerLockOpen(D,i,p){const P=D.pts,n=P.length;if(D.circ||n<3)return co
  for(let k=0;k<n;k++)P[k]=[Math.round(Q[k][0]*1e4)/1e4,Math.round(Q[k][1]*1e4)/1e4];ED.guide=null}
 function cornerLock(D,i,p){const P=D.pts,n=P.length;if(D.circ||n<3)return cornerTo(D,i,p);if(!D.closed)return cornerLockOpen(D,i,p);
  /* палець потягнув далі, ніж кут дістає з такими довжинами, — кут іде за пальцем, скільки можна (без ривків) */
- let Q=lockSolve(D,i,p);if(!Q){const o=P[i];let lo=0,hi=1;for(let k=0;k<7;k++){const t=(lo+hi)/2,q=lockSolve(D,i,[o[0]+(p[0]-o[0])*t,o[1]+(p[1]-o[1])*t]);if(q){lo=t;Q=q}else hi=t}}
+ let Q=lockSolve(D,i,p);{const mi=v=>v?Math.hypot(v[i][0]-p[0],v[i][1]-p[1]):1e9,lp=cornerLock.lp&&cornerLock.lp.i===i&&cornerLock.lp.D===D?cornerLock.lp.p:P[i],st=Math.hypot(p[0]-lp[0],p[1]-lp[1]);cornerLock.lp={i,D,p:p.slice()};
+  /* кут іде по своїй дузі; лише коли шарнір зовсім не пускає (уступ тощо) — м'якший спосіб, як у v85 */
+  if(!Q||Math.hypot(Q[i][0]-P[i][0],Q[i][1]-P[i][1])<st*.1){lockSolve.soft=1;const q=lockSolve(D,i,p);lockSolve.soft=0;if(q&&mi(q)<mi(Q)-st*.3)Q=q}}if(!Q){const o=P[i];let lo=0,hi=1;for(let k=0;k<7;k++){const t=(lo+hi)/2,q=lockSolve(D,i,[o[0]+(p[0]-o[0])*t,o[1]+(p[1]-o[1])*t]);if(q){lo=t;Q=q}else hi=t}}
  if(!Q)return;
  const jump=Math.max(...Q.map((v,k)=>k===i?0:Math.hypot(v[0]-P[k][0],v[1]-P[k][1])));if(jump>Math.max(0.15,Math.hypot(p[0]-P[i][0],p[1]-P[i][1])*4))return;
  lockApply(D,Q);ED.guide=null}
@@ -2429,7 +2434,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v85';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v86';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
