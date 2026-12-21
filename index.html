@@ -335,15 +335,6 @@ header.top{border-bottom:1px solid #1d1d24}
   <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sVoice"> Голосове введення розмірів (кнопка 🎤 біля полів у см)</label>
   <p class="mut" style="margin:6px 0 0">Кошторис за замовчуванням вимкнено (режим замірника): немає вкладки «Кошторис» і цін, а креслення, розміри й кнопка «Передати у виробництво» — на вкладці «Лист заміру». Увімкніть, якщо рахуєте ціну для клієнта.</p>
  </div>
- <div class="card" id="llCard">
-  <h2>Світлові лінії</h2>
-  <p class="mut" style="margin:0 0 6px">Програма сама підбирає 3D-кутики з каталогу, рахує нарізку профілю (кожен кутик забирає частину довжини лінії) і скільки хлистів замовити. У кресленні: вкладка «Світло» → лінія, кнопка «🧩 Деталі й нарізка».</p>
-  <div id="llWs"></div><div id="llPf"></div>
-  <div class="g2" style="margin-top:8px"><label>Довжина хлиста, мм<input id="llSt" inputmode="decimal" placeholder="2000"></label><label>Пропил, мм<input id="llKf" inputmode="decimal" placeholder="3"></label></div>
-  <label style="margin-top:8px">Комплектація в кошторисі<select id="llBm"><option value="info">Показувати довідково (не в сумі)</option><option value="sum">Кутики додавати до суми (профіль — у ціні лінії)</option><option value="off">Не показувати</option></select></label>
-  <p class="mut" id="llPr" style="margin:10px 0"></p>
-  <button id="llUp" type="button">Оновити ціни з сайту</button>
- </div>
  <button class="card prL" id="prOpen" type="button"><span><b>Прайс</b><small id="prSum"></small></span><span aria-hidden="true">›</span></button>
  <div class="card">
   <h2>Фірма</h2>
@@ -369,9 +360,18 @@ header.top{border-bottom:1px solid #1d1d24}
  </div>
  <div class="card">
   <h2>Роботи й матеріали</h2>
-  <p class="mut adv">Формула рахує кількість сама. Змінні: <b>A</b> — площа, <b>D</b> — периметр, <b>E</b> — внутрішні кути, <b>F</b> — зовнішні кути, <b>N</b> — усі кути, <b>V</b> — обвід вирізів (колони, труби), м, <b>T</b> — довжина переходу між рівнями, м, <b>G</b> — довжина гардинних ніш, м, <b>Z</b> — площа загардинного полотна, м², <b>TR</b> — повороти треку, <b>TZ</b> — кінці треку (заглушки), шт. Функції: RoundUp, Round, Max, Min. Приклади: <code>RoundUp(D/2.5)*2.5</code> — профіль планками по 2,5 м; <code>Max(E+F-4;0)</code> — кути понад чотири. Порожньо — кількість вводите вручну.<br>Тип <b>«стіна»</b> — профіль, який призначаєте окремим стінам на кресленні (тіньовий, парящий, ніша під карниз): його метраж рахується сам, а <b>D</b> тоді — лише стіни зі стандартним профілем, <b>P</b> — увесь периметр. Тип <b>«лінія»</b> — світлові лінії, треки, що креслите на плані.</p>
+  <p class="mut adv">Формула рахує кількість сама. Змінні: <b>A</b> — площа, <b>D</b> — периметр, <b>E</b> — внутрішні кути, <b>F</b> — зовнішні кути, <b>N</b> — усі кути, <b>V</b> — обвід вирізів (колони, труби), м, <b>T</b> — довжина переходу між рівнями, м, <b>G</b> — довжина гардинних ніш, м, <b>Z</b> — площа загардинного полотна, м², <b>TR</b> — повороти треку, <b>TZ</b> — кінці треку (заглушки), шт, <b>LS</b> — хлистів профілю світлових ліній, шт, <b>LM</b> — нарізка світлових ліній, м. Функції: RoundUp, Round, Max, Min. Приклади: <code>RoundUp(D/2.5)*2.5</code> — профіль планками по 2,5 м; <code>Max(E+F-4;0)</code> — кути понад чотири. Порожньо — кількість вводите вручну.<br>Тип <b>«стіна»</b> — профіль, який призначаєте окремим стінам на кресленні (тіньовий, парящий, ніша під карниз): його метраж рахується сам, а <b>D</b> тоді — лише стіни зі стандартним профілем, <b>P</b> — увесь периметр. Тип <b>«лінія»</b> — світлові лінії, треки, що креслите на плані.</p>
   <div id="pItems"></div>
   <button id="addItem" class="sm">+ Позиція</button>
+ </div>
+ <div class="card" id="llCard">
+  <h2>Світлові лінії</h2>
+  <p class="mut" style="margin:0 0 6px">Програма сама підбирає 3D-кутики з каталогу, рахує нарізку профілю (кожен кутик забирає частину довжини лінії) і скільки хлистів замовити. У кресленні: вкладка «Світло» → лінія, кнопка «🧩 Деталі й нарізка».</p>
+  <div id="llWs"></div><div id="llPf"></div>
+  <div class="g2" style="margin-top:8px"><label>Довжина хлиста, мм<input id="llSt" inputmode="decimal" placeholder="2000"></label><label>Пропил, мм<input id="llKf" inputmode="decimal" placeholder="3"></label></div>
+  <label style="margin-top:8px">Комплектація в кошторисі<select id="llBm"><option value="info">Показувати довідково (не в сумі)</option><option value="sum">Кутики додавати до суми (профіль — у ціні лінії)</option><option value="off">Не показувати</option></select></label>
+  <p class="mut" id="llPr" style="margin:10px 0"></p>
+  <button id="llUp" type="button">Оновити ціни з сайту</button>
  </div>
  <div class="card adv">
   <h2>Прайс з Аркулятора</h2>
@@ -2391,7 +2391,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v82';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v83';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
