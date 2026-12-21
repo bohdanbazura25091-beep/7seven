@@ -549,7 +549,7 @@ const FR_SHIFT = [["Бігун Марін", 414477, 12918, 878156, 674766], ["Б
     ], { x: 5.65, y: y + 0.06, w: 3.75, h: h - 0.12, valign: "middle", margin: 0, isTextBox: true, objectName: name + " текст" });
   };
   card(1.0, 1.0, "Нововолинськ", `+${fmt(growth(nv.total, RT_HIST["Нововолинськ"][1]))}%`, [`${fmt(RT_HIST["Нововолинськ"][1] / 1e6, 2)} → ${fmt(nv.total / 1e6, 2)} млн грн маршрутом`, `усі покупки клієнтів маршруту +${fmt(growth(cm["Нововолинськ"].c26, cm["Нововолинськ"].c25))}%`], "Нововолинськ 2025", false);
-  card(2.1, 1.55, "Івано-Франківськ", `${fmt(growth(fr.total, RT_HIST["Франківськ"][1]))}%`, [`${fmt(RT_HIST["Франківськ"][1] / 1e6, 2)} → ${fmt(fr.total / 1e6, 2)} млн грн маршрутом`, `${FR_SHIFT.length} клієнтів (Бігун, Барган, Віксич, Крецу, Колібаба) майже перестали брати маршрутом: −${fmt((sh25 - sh26) / 1e6, 2)} млн, хоча купують у нас далі (${fmt(shAll26 / 1e6, 2)} млн за рік)`, `без них маршрут +${fmt(growth(frEx26, frEx25))}%`], "Франківськ 2025", true);
+  card(2.1, 1.55, "Івано-Франківськ", `${fmt(growth(fr.total, RT_HIST["Франківськ"][1]))}%`, [`${fmt(RT_HIST["Франківськ"][1] / 1e6, 2)} → ${fmt(fr.total / 1e6, 2)} млн грн маршрутом`, `${FR_SHIFT.length} клієнтів (Бігун, Барган, Віксич, Крецу, Колібаба) тепер забирають через Чернівецький філіал: −${fmt((sh25 - sh26) / 1e6, 2)} млн з маршруту, але не з компанії (${fmt(shAll26 / 1e6, 2)} млн за рік)`, `без них маршрут +${fmt(growth(frEx26, frEx25))}%`], "Франківськ 2025", true);
   card(3.75, 1.0, "Вінниця", `+${fmt(growth(cm["Вінниця"].c26, cm["Вінниця"].c25))}%`, [`клієнти маршруту: ${fmt(cm["Вінниця"].c25 / 1e6, 2)} → ${fmt(cm["Вінниця"].c26 / 1e6, 2)} млн грн`, "файл 2026 — усі покупки, тому з «що везли» 2025 не порівнюємо"], "Вінниця 2025", false);
   s.addText("2024–2025 — звіт 1С «Продажі ОПТ МАРШРУТИ» з презентації за 2025 рік. Грудень 2026 — проміжний", { x: 0.5, y: 4.85, w: 4.9, h: 0.3, fontSize: 9, italic: true, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: "Примітка" });
 }
@@ -594,7 +594,7 @@ const FR_SHIFT = [["Бігун Марін", 414477, 12918, 878156, 674766], ["Б
       { text: fmt(d.total / 1e6, 2), options: { align: "right", color: C.text1 } },
       { text: [{ text: `${fmt(min / 1e6, 2)} млн`, options: { bold: true, color: C.text1, breakLine: true } }, { text: `+${fmt(growth(min, d.total))}%`, options: { color: C.accent2, fontSize: 9 } }], options: { align: "center" } },
       { text: [{ text: `${fmt(goal / 1e6, 2)} млн`, options: { bold: true, color: C.accent1, breakLine: true } }, { text: `${tgtAct[k]} клієнтів × ${fmt(perCM(d) / 1000, 1)} тис./міс, +${fmt(growth(goal, d.total))}%`, options: { color: C.accent2, fontSize: 9 } }], options: { align: "center" } },
-      { text: k === "Франківськ" ? [{ text: `+${fmt(FR_SHIFT.reduce((a, r) => a + r[1] - r[2], 0) / 1e6, 2)} млн грн`, options: { bold: true, color: C.text1, breakLine: true } }, { text: `повернути на маршрут ${FR_SHIFT.length} клієнтів; ще +${fmt(extra[k][1] / 1000)} тис. — вставка`, options: { color: C.accent2, fontSize: 9 } }] : [{ text: `+${fmt(extra[k][1] / 1000)} тис. грн`, options: { bold: true, color: C.text1, breakLine: true } }, { text: "гардини до частки Франківська", options: { color: C.accent2, fontSize: 9 } }], options: { align: "center" } },
+      { text: k === "Франківськ" ? [{ text: `+${fmt(extra[k][1] / 1000)} тис. грн`, options: { bold: true, color: C.text1, breakLine: true } }, { text: "вставки на профіль, як у Нововолинську", options: { color: C.accent2, fontSize: 9 } }] : [{ text: `+${fmt(extra[k][1] / 1000)} тис. грн`, options: { bold: true, color: C.text1, breakLine: true } }, { text: "гардини до частки Франківська", options: { color: C.accent2, fontSize: 9 } }], options: { align: "center" } },
     ]);
   });
   s.addTable(rows, { x: 0.5, y: 1.0, w: 9.0, colW: [1.6, 1.0, 2.0, 2.4, 2.0], fontSize: 11, fontFace: "Calibri", rowH: [0.45, 0.62, 0.62], border: { type: "solid", pt: 0.5, color: "E3E4E7" }, margin: [0.03, 0.08, 0.03, 0.08], valign: "middle", objectName: "Цілі маршрутів" });
@@ -679,7 +679,7 @@ const CHV25 = [0,0,0,0,0,0,0,0,0,1253,3095,4807], CHV26 = [2497,4621,6094,5330,4
     { name: "2025", labels: SHORT, values: CHV25 },
     { name: "2026", labels: SHORT, values: CHV26 },
   ], {
-    x: 0.5, y: 1.05, w: 6.1, h: 3.9, barDir: "col", barGrouping: "clustered", barGapWidthPct: 60, chartColors: [HEX.accent5, HEX.accent1],
+    x: 0.5, y: 1.05, w: 6.1, h: 3.6, barDir: "col", barGrouping: "clustered", barGapWidthPct: 60, chartColors: [HEX.accent5, HEX.accent1],
     showLegend: true, legendPos: "t", legendFontSize: 10, legendFontFace: "+mn-lt", legendColor: HEX.dk2,
     showTitle: true, title: "Квадратура по місяцях, м²", titleFontSize: 11, titleColor: HEX.dk2, titleFontFace: "+mn-lt",
     catAxisLabelColor: HEX.accent2, valAxisLabelColor: HEX.accent2, catAxisLabelFontSize: 10, valAxisLabelFontSize: 9,
@@ -698,7 +698,10 @@ const CHV25 = [0,0,0,0,0,0,0,0,0,1253,3095,4807], CHV26 = [2497,4621,6094,5330,4
     s.addText(it[0], { x: 6.9, y, w: 2.6, h: 0.45, fontSize: 22, bold: true, color: C.text1, margin: 0, isTextBox: true, objectName: `Чернівці факт ${i + 1} число` });
     s.addText(it[1], { x: 6.9, y: y + 0.45, w: 2.6, h: 0.45, fontSize: 11, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: `Чернівці факт ${i + 1} підпис` });
   });
-  s.addText("Структура 2026: Premium 69%, Classic 31%; мат 65%, сатин 26%, лак 9%. Грудень — станом на 21.12", { x: 0.5, y: 4.95, w: 6.2, h: 0.22, fontSize: 9, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
+  s.addText([
+    { text: `Через філіал тепер беруть ${FR_SHIFT.length} клієнтів з маршруту Франківськ — ${fmt(FR_SHIFT.reduce((a, r) => a + r[4], 0) / 1e6, 2)} млн грн покупок за рік`, options: { bold: true, color: C.text1, fontSize: 10, breakLine: true } },
+    { text: "Структура 2026: Premium 69%, Classic 31%; мат 65%, сатин 26%, лак 9%. Грудень — станом на 21.12", options: { italic: true, color: C.accent2, fontSize: 9 } },
+  ], { x: 0.5, y: 4.7, w: 6.2, h: 0.45, margin: 0, valign: "top", isTextBox: true, objectName: "Примітка" });
 }
 {
   const s = content("Навчання дилерів", S2);
