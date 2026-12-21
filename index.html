@@ -335,15 +335,6 @@ header.top{border-bottom:1px solid #1d1d24}
   <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sVoice"> Голосове введення розмірів (кнопка 🎤 біля полів у см)</label>
   <p class="mut" style="margin:6px 0 0">Кошторис за замовчуванням вимкнено (режим замірника): немає вкладки «Кошторис» і цін, а креслення, розміри й кнопка «Передати у виробництво» — на вкладці «Лист заміру». Увімкніть, якщо рахуєте ціну для клієнта.</p>
  </div>
- <div class="card" id="llCard">
-  <h2>Світлові лінії</h2>
-  <p class="mut" style="margin:0 0 6px">Програма сама підбирає 3D-кутики з каталогу, рахує нарізку профілю (кожен кутик забирає частину довжини лінії) і скільки хлистів замовити. У кресленні: вкладка «Світло» → лінія, кнопка «🧩 Деталі й нарізка».</p>
-  <div id="llWs"></div><div id="llPf"></div>
-  <div class="g2" style="margin-top:8px"><label>Довжина хлиста, мм<input id="llSt" inputmode="decimal" placeholder="2000"></label><label>Пропил, мм<input id="llKf" inputmode="decimal" placeholder="3"></label></div>
-  <label style="margin-top:8px">Комплектація в кошторисі<select id="llBm"><option value="info">Показувати довідково (не в сумі)</option><option value="sum">Кутики додавати до суми (профіль — у ціні лінії)</option><option value="off">Не показувати</option></select></label>
-  <p class="mut" id="llPr" style="margin:10px 0"></p>
-  <button id="llUp" type="button">Оновити ціни з сайту</button>
- </div>
  <button class="card prL" id="prOpen" type="button"><span><b>Прайс</b><small id="prSum"></small></span><span aria-hidden="true">›</span></button>
  <div class="card">
   <h2>Фірма</h2>
@@ -369,9 +360,18 @@ header.top{border-bottom:1px solid #1d1d24}
  </div>
  <div class="card">
   <h2>Роботи й матеріали</h2>
-  <p class="mut adv">Формула рахує кількість сама. Змінні: <b>A</b> — площа, <b>D</b> — периметр, <b>E</b> — внутрішні кути, <b>F</b> — зовнішні кути, <b>N</b> — усі кути, <b>V</b> — обвід вирізів (колони, труби), м, <b>T</b> — довжина переходу між рівнями, м, <b>G</b> — довжина гардинних ніш, м, <b>Z</b> — площа загардинного полотна, м², <b>TR</b> — повороти треку, <b>TZ</b> — кінці треку (заглушки), шт. Функції: RoundUp, Round, Max, Min. Приклади: <code>RoundUp(D/2.5)*2.5</code> — профіль планками по 2,5 м; <code>Max(E+F-4;0)</code> — кути понад чотири. Порожньо — кількість вводите вручну.<br>Тип <b>«стіна»</b> — профіль, який призначаєте окремим стінам на кресленні (тіньовий, парящий, ніша під карниз): його метраж рахується сам, а <b>D</b> тоді — лише стіни зі стандартним профілем, <b>P</b> — увесь периметр. Тип <b>«лінія»</b> — світлові лінії, треки, що креслите на плані.</p>
+  <p class="mut adv">Формула рахує кількість сама. Змінні: <b>A</b> — площа, <b>D</b> — периметр, <b>E</b> — внутрішні кути, <b>F</b> — зовнішні кути, <b>N</b> — усі кути, <b>V</b> — обвід вирізів (колони, труби), м, <b>T</b> — довжина переходу між рівнями, м, <b>G</b> — довжина гардинних ніш, м, <b>Z</b> — площа загардинного полотна, м², <b>TR</b> — повороти треку, <b>TZ</b> — кінці треку (заглушки), шт, <b>LS</b> — хлистів профілю світлових ліній, шт, <b>LM</b> — нарізка світлових ліній, м. Функції: RoundUp, Round, Max, Min. Приклади: <code>RoundUp(D/2.5)*2.5</code> — профіль планками по 2,5 м; <code>Max(E+F-4;0)</code> — кути понад чотири. Порожньо — кількість вводите вручну.<br>Тип <b>«стіна»</b> — профіль, який призначаєте окремим стінам на кресленні (тіньовий, парящий, ніша під карниз): його метраж рахується сам, а <b>D</b> тоді — лише стіни зі стандартним профілем, <b>P</b> — увесь периметр. Тип <b>«лінія»</b> — світлові лінії, треки, що креслите на плані.</p>
   <div id="pItems"></div>
   <button id="addItem" class="sm">+ Позиція</button>
+ </div>
+ <div class="card" id="llCard">
+  <h2>Світлові лінії</h2>
+  <p class="mut" style="margin:0 0 6px">Програма сама підбирає 3D-кутики з каталогу, рахує нарізку профілю (кожен кутик забирає частину довжини лінії) і скільки хлистів замовити. У кресленні: вкладка «Світло» → лінія, кнопка «🧩 Деталі й нарізка».</p>
+  <div id="llWs"></div><div id="llPf"></div>
+  <div class="g2" style="margin-top:8px"><label>Довжина хлиста, мм<input id="llSt" inputmode="decimal" placeholder="2000"></label><label>Пропил, мм<input id="llKf" inputmode="decimal" placeholder="3"></label></div>
+  <label style="margin-top:8px">Комплектація в кошторисі<select id="llBm"><option value="info">Показувати довідково (не в сумі)</option><option value="sum">Кутики додавати до суми (профіль — у ціні лінії)</option><option value="off">Не показувати</option></select></label>
+  <p class="mut" id="llPr" style="margin:10px 0"></p>
+  <button id="llUp" type="button">Оновити ціни з сайту</button>
  </div>
  <div class="card adv">
   <h2>Прайс з Аркулятора</h2>
@@ -1536,7 +1536,31 @@ function cornerTo(D,i,p){const P=D.pts,n=P.length,u=U(),c=v=>Math.round(v*100)/1
  if(D.diag&&D.diag.some(d=>d.a===i||d.b===i))D.diag=D.diag.filter(d=>d.a!==i&&d.b!==i);delete D.circ}
 /* 🔒 Сторони: тягнемо кут, а довжини всіх стін (і діагоналі) лишаються як були — змінюються лише кути.
    Протилежний кут стоїть на місці, решта підлаштовується (ітераційно). Якщо палець задалеко — кут зупиняється на межі. */
-function cornerLock(D,i,p){const P=D.pts,n=P.length;if(D.circ||n<3)return cornerTo(D,i,p);
+/* 🔒 Сторони: довжини стін (і діагоналі) — точно, а кути змінюються якомога менше: шукаємо напрямки стін, що найменше міняють кути
+   (кут, який тягнуть, — вільний; кути біля коротких стін-уступів до 30 см — у 30 разів «твердіші», щоб уступ не перекошувався).
+   Розв'язок — послідовне квадратичне програмування (умови: контур замкнений, кут i у точці p, діагоналі, extra). Повертає нові точки або null */
+function solveLin(A,b){const n=b.length,M=A.map((r,k)=>[...r,b[k]]);for(let c=0;c<n;c++){let m=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[m][c]))m=r;if(Math.abs(M[m][c])<1e-12)return null;
+  [M[c],M[m]]=[M[m],M[c]];for(let r=0;r<n;r++){if(r===c)continue;const f=M[r][c]/M[c][c];if(f)for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}}return M.map((r,k)=>r[n]/r[k])}
+function lockSolve(D,i,p,extra){const P=D.pts,n=P.length;if(!D.closed||n<3)return null;
+ const L=P.map((q,k)=>{const j=(k+1)%n;return D.len[k]!=null?D.len[k]:Math.hypot(P[j][0]-q[0],P[j][1]-q[1])}),wl=k=>Math.hypot(P[(k+1)%n][0]-P[k][0],P[(k+1)%n][1]-P[k][1]);
+ /* змінні: напрямки стін θ0..θn-1 і положення кута 0 (x,y) */
+ const x0=[...P.map((q,k)=>Math.atan2(P[(k+1)%n][1]-q[1],P[(k+1)%n][0]-q[0])),P[0][0],P[0][1]];
+ const pos=x=>{const Q=new Array(n);let c=[x[n],x[n+1]];for(let k=0;k<n;k++){Q[k]=c;c=[c[0]+L[k]*Math.cos(x[k]),c[1]+L[k]*Math.sin(x[k])]}Q.end=c;return Q};
+ const DG=(D.diag||[]).map(d=>[d.a,d.b,d.L]).concat(extra||[]);
+ const g=x=>{const Q=pos(x),r=[Q.end[0]-x[n],Q.end[1]-x[n+1]];if(p)r.push(Q[i][0]-p[0],Q[i][1]-p[1]);for(const[a,b,l]of DG)r.push(Math.hypot(Q[b][0]-Q[a][0],Q[b][1]-Q[a][1])-l);return r};
+ /* ціна: зміна кутів (кут, який тягнуть, — безкоштовно; біля уступів до 30 см — дуже дорого) + невеликий зсув усіх кутів (кімната не «їде») */
+ const W=P.map((q,k)=>k===i||(extra&&extra.some(e=>e.v===k))?0:(wl((k-1+n)%n)<0.3||wl(k)<0.3)?300:1).map(Math.sqrt),mu=Math.sqrt(5);
+ const res=x=>{const Q=pos(x),r=[];for(let k=0;k<n;k++){const a=(k-1+n)%n;r.push(W[k]*((x[k]-x0[k])-(x[a]-x0[a])))}for(let k=0;k<n;k++)r.push(mu*(Q[k][0]-P[k][0]),mu*(Q[k][1]-P[k][1]));return r};
+ const N=n+2,jac=(f,x,f0)=>{const J=f0.map(()=>new Array(N).fill(0));for(let k=0;k<N;k++){const y=x.slice();y[k]+=1e-7;const f1=f(y);for(let c=0;c<f0.length;c++)J[c][k]=(f1[c]-f0[c])/1e-7}return J};
+ let x=x0.slice();
+ for(let it=0;it<30;it++){const r=g(x),m=r.length,R=res(x),Jr=jac(res,x,R),J=jac(g,x,r);
+  const A=[],b=[];for(let k=0;k<N;k++){const row=new Array(N).fill(0);let gr=0;for(let c=0;c<R.length;c++){const v=Jr[c][k];if(!v)continue;gr+=v*R[c];for(let q=0;q<N;q++)row[q]+=v*Jr[c][q]}row[k]+=1e-9;A.push([...row,...J.map(rw=>rw[k])]);b.push(-gr)}
+  for(let c=0;c<m;c++){A.push([...J[c],...new Array(m).fill(0)]);b.push(-r[c])}
+  const z=solveLin(A,b);if(!z)return null;let st=0;for(let k=0;k<N;k++){x[k]+=z[k];st=Math.max(st,Math.abs(z[k]))}if(st>1.5)return null;if(st<1e-9)break}
+ if(Math.max(...g(x).map(Math.abs))>5e-4)return null;return pos(x)}
+function lockApply(D,Q){for(let k=0;k<Q.length;k++)D.pts[k]=[Math.round(Q[k][0]*1e4)/1e4,Math.round(Q[k][1]*1e4)/1e4]}
+/* відкритий контур — старий простий спосіб */
+function cornerLockOpen(D,i,p){const P=D.pts,n=P.length;if(D.circ||n<3)return cornerTo(D,i,p);
  const sg=D.closed?n:n-1,C=[];for(let k=0;k<sg;k++){const j=(k+1)%n;C.push([k,j,D.len[k]!=null?D.len[k]:Math.hypot(P[j][0]-P[k][0],P[j][1]-P[k][1])])}
  for(const d of D.diag||[])C.push([d.a,d.b,d.L]);
  const an=D.closed?(i+(n>>1))%n:(i<n/2?n-1:0),Q=P.map(v=>v.slice());
@@ -1546,6 +1570,16 @@ function cornerLock(D,i,p){const P=D.pts,n=P.length;if(D.circ||n<3)return corner
    A[0]+=dx*e*wa/w;A[1]+=dy*e*wa/w;B[0]-=dx*e*wb/w;B[1]-=dy*e*wb/w}}
  if(C.some(([a,b,L])=>Math.abs(Math.hypot(Q[b][0]-Q[a][0],Q[b][1]-Q[a][1])-L)>Math.max(.002,L*.002)))return;
  for(let k=0;k<n;k++)P[k]=[Math.round(Q[k][0]*1e4)/1e4,Math.round(Q[k][1]*1e4)/1e4];ED.guide=null}
+function cornerLock(D,i,p){const P=D.pts,n=P.length;if(D.circ||n<3)return cornerTo(D,i,p);if(!D.closed)return cornerLockOpen(D,i,p);
+ /* палець потягнув далі, ніж кут дістає з такими довжинами, — кут іде за пальцем, скільки можна (без ривків) */
+ let Q=lockSolve(D,i,p);if(!Q){const o=P[i];let lo=0,hi=1;for(let k=0;k<7;k++){const t=(lo+hi)/2,q=lockSolve(D,i,[o[0]+(p[0]-o[0])*t,o[1]+(p[1]-o[1])*t]);if(q){lo=t;Q=q}else hi=t}}
+ if(!Q)return;
+ const jump=Math.max(...Q.map((v,k)=>k===i?0:Math.hypot(v[0]-P[k][0],v[1]-P[k][1])));if(jump>Math.max(0.15,Math.hypot(p[0]-P[i][0],p[1]-P[i][1])*4))return;
+ lockApply(D,Q);ED.guide=null}
+/* кут i — g градусів, довжини всіх стін не міняються (інші кути підлаштовуються якомога менше) */
+function cornerAngLock(D,i,g){const P=D.pts,n=P.length,pa=(i-1+n)%n,pb=(i+1)%n,la=Math.hypot(P[pa][0]-P[i][0],P[pa][1]-P[i][1]),lb=Math.hypot(P[pb][0]-P[i][0],P[pb][1]-P[i][1]);
+ const th=(g>180?360-g:g)*Math.PI/180,e=[pa,pb,Math.sqrt(la*la+lb*lb-2*la*lb*Math.cos(th))];e.v=i;
+ const Q=lockSolve(D,i,null,[e]);if(!Q)return false;lockApply(D,Q);return true}
 function guideSVG(u){const G=ED.guide;if(!G)return'';const{x,y,w,h}=ED.vb,q=G.q;let s='';
  if(G.gy!=null)s+=`<line x1="${x}" y1="${q[1]}" x2="${x+w}" y2="${q[1]}" stroke="#e0253a" stroke-width="${u*.06}" stroke-dasharray="${u*.3} ${u*.25}"/>`;
  if(G.gx!=null)s+=`<line x1="${q[0]}" y1="${y}" x2="${q[0]}" y2="${y+h}" stroke="#e0253a" stroke-width="${u*.06}" stroke-dasharray="${u*.3} ${u*.25}"/>`;return s}
@@ -1791,7 +1825,9 @@ async function tap(p){
  const lb=sideLabels(D,u).find(l=>Math.abs(l.x-p[0])<u*(l.t.length*.31+.6)&&Math.abs(l.y-p[1])<u*1);
  if(lb)return wallDlg(lb.i);
  if(D.closed){const i=hitV(p,u);if(i<0)return;const a=angles(D).find(x=>x.i===i);if(!a)return;
-  const g0=(Math.round(a.ang*10)/10).toLocaleString('uk-UA'),f=await form(`Кут ${LET(i)}, градусів`,[{k:'g',l:'Кут у кімнаті (90 — прямий, 270 — зовнішній)',v:g0},...(i?[{k:'a0',t:'check',l:`Зробити цей кут точкою A (зараз ${LET(i)})`}]:[])]);
+  const g0=(Math.round(a.ang*10)/10).toLocaleString('uk-UA'),r9=a.ang>180?270:90,f=await form(`Кут ${LET(i)}, градусів`,[{k:'g',l:'Кут у кімнаті (90 — прямий, 270 — зовнішній)',v:g0},...(Math.abs(a.ang-r9)>0.05?[{k:'r90',t:'check',l:`Зробити ${r9}° — довжини стін не зміняться`}]:[]),...(i?[{k:'a0',t:'check',l:`Зробити цей кут точкою A (зараз ${LET(i)})`}]:[])]);
+  /* «Зробити 90°»: довжини всіх стін ті самі, решта кутів підлаштовується якомога менше (як у 🔒 Сторони) */
+  if(f&&f.r90){const old=D.pts.map(v=>v.slice());push();if(cornerAngLock(D,i,r9)){D.diag=(D.diag||[]).filter(d=>d.v!==i);toast(`Кут ${LET(i)} — ${r9}°, стіни ті самі`)}else{D.pts=old;toast('З такими довжинами стін цей кут не стане '+r9+'°')}return edDraw()}
   if(f&&f.a0&&String(f.g).trim()===g0){push();setStart(D,i);toast(`Кут ${LET(i)} тепер A`);return edDraw()}
   if(f&&f.a0){setTimeout(()=>{push();setStart(D,i);edDraw()},0)}
   const g=f&&num(f.g);if(!g||g<=0||g>=360||Math.abs(g-180)<0.01)return;push();
@@ -2391,7 +2427,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v82';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v84';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
@@ -2401,7 +2437,7 @@ $('#updChk').onclick=async()=>{if(!location.protocol.startsWith('http'))return t
 chkUpd();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chkUpd()});
 
 rClient();rSet();rRooms();
-window.__7s={get ED(){return ED},angles,sideLabels,U,polyGeo,get E(){return E},calcRoom,get S(){return S},llCalc,geo,vars,calcAll,openEd,edBars,edDraw,rDoc};
+window.__7s={get ED(){return ED},angles,sideLabels,U,polyGeo,get E(){return E},calcRoom,cornerLock,cornerAngLock,get S(){return S},llCalc,geo,vars,calcAll,openEd,edBars,edDraw,rDoc};
 })();
 </script>
 </body>
