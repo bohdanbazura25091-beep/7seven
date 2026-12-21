@@ -1,0 +1,701 @@
+{
+ "version": 1,
+ "minAngle": 20,
+ "parts": [
+  {
+   "name": "№1 Кут  45°Alteza 35мм 3D",
+   "code": "1",
+   "wooId": "3929",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 64.5
+    },
+    {
+     "angle": 45,
+     "width": 35,
+     "offset": 64.5
+    }
+   ]
+  },
+  {
+   "name": "№2 Кут  60° Alteza 35мм 3D",
+   "code": "2",
+   "wooId": "3931",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 49.1
+    },
+    {
+     "angle": 60,
+     "width": 35,
+     "offset": 49.1
+    }
+   ]
+  },
+  {
+   "name": "№3 Кут  90° Alteza 35мм 3D",
+   "code": "3",
+   "wooId": "3933",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 32.6
+    },
+    {
+     "angle": 90,
+     "width": 35,
+     "offset": 32.6
+    }
+   ]
+  },
+  {
+   "name": "№4 Кут 120° Alteza 35мм 3D",
+   "code": "4",
+   "wooId": "3935",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 23
+    },
+    {
+     "angle": 120,
+     "width": 35,
+     "offset": 23
+    }
+   ]
+  },
+  {
+   "name": "№6 Кут Т подібне перехрестя 90° Alteza 35мм 3D",
+   "code": "6",
+   "wooId": "3938",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 32.6
+    },
+    {
+     "angle": 90,
+     "width": 35,
+     "offset": 32.6
+    },
+    {
+     "angle": 180,
+     "width": 35,
+     "offset": 32.6
+    }
+   ]
+  },
+  {
+   "name": "№7 Кут  Перехрестя  90° Alteza  35мм 3D",
+   "code": "7",
+   "wooId": "3939",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 32.6
+    },
+    {
+     "angle": 90,
+     "width": 35,
+     "offset": 32.6
+    },
+    {
+     "angle": 180,
+     "width": 35,
+     "offset": 32.6
+    },
+    {
+     "angle": 270,
+     "width": 35,
+     "offset": 32.6
+    }
+   ]
+  },
+  {
+   "name": "№8 Кут  Перехрестя 60° Alteza  35мм 3D",
+   "code": "8",
+   "wooId": "3942",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 49.1
+    },
+    {
+     "angle": 60,
+     "width": 35,
+     "offset": 49.1
+    },
+    {
+     "angle": 180,
+     "width": 35,
+     "offset": 49.1
+    },
+    {
+     "angle": 240,
+     "width": 35,
+     "offset": 49.1
+    }
+   ]
+  },
+  {
+   "name": "№9 Кут Перехрестя 45° Alteza  35мм 3D",
+   "code": "9",
+   "wooId": "3944",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 64.5
+    },
+    {
+     "angle": 45,
+     "width": 35,
+     "offset": 64.5
+    },
+    {
+     "angle": 180,
+     "width": 35,
+     "offset": 64.5
+    },
+    {
+     "angle": 225,
+     "width": 35,
+     "offset": 64.5
+    }
+   ]
+  },
+  {
+   "name": "№10 Кут перехрестя  120°  Alteza 35мм 3D",
+   "code": "10",
+   "wooId": "3946",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 23
+    },
+    {
+     "angle": 120,
+     "width": 35,
+     "offset": 23
+    },
+    {
+     "angle": 240,
+     "width": 35,
+     "offset": 23
+    }
+   ]
+  },
+  {
+   "name": "№11 Кут  Відгалуження  Ліворуч 60° Alteza 35мм 3D",
+   "code": "11",
+   "wooId": "3948",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 23
+    },
+    {
+     "angle": 240,
+     "width": 35,
+     "offset": 49.1
+    },
+    {
+     "angle": 180,
+     "width": 35,
+     "offset": 49.1
+    }
+   ]
+  },
+  {
+   "name": "№12 Кут  Відгалуження  праворуч 60° Alteza 35мм 3D",
+   "code": "12",
+   "wooId": "3950",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 23
+    },
+    {
+     "angle": 120,
+     "width": 35,
+     "offset": 49.1
+    },
+    {
+     "angle": 180,
+     "width": 35,
+     "offset": 49.1
+    }
+   ]
+  },
+  {
+   "name": "№13 Кут Відгалуження  Ліворуч 45° Alteza 35мм 3D",
+   "code": "13",
+   "wooId": "3952",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 19.4
+    },
+    {
+     "angle": 225,
+     "width": 35,
+     "offset": 64.5
+    },
+    {
+     "angle": 180,
+     "width": 35,
+     "offset": 64.5
+    }
+   ]
+  },
+  {
+   "name": "№14 Кут Відгалуження  праворуч 45° Alteza 35мм 3D",
+   "code": "14",
+   "wooId": "3954",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 19.4
+    },
+    {
+     "angle": 135,
+     "width": 35,
+     "offset": 64.5
+    },
+    {
+     "angle": 180,
+     "width": 35,
+     "offset": 64.5
+    }
+   ]
+  },
+  {
+   "name": "Algiz",
+   "code": "",
+   "wooId": "",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 49.1
+    },
+    {
+     "angle": 60,
+     "width": 35,
+     "offset": 49.1
+    },
+    {
+     "angle": 180,
+     "width": 35,
+     "offset": 30
+    },
+    {
+     "angle": 300,
+     "width": 35,
+     "offset": 49.1
+    }
+   ]
+  },
+  {
+   "name": "K-shape",
+   "code": "",
+   "wooId": "",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 49.1
+    },
+    {
+     "angle": 60,
+     "width": 35,
+     "offset": 49.1
+    },
+    {
+     "angle": 120,
+     "width": 35,
+     "offset": 49.1
+    },
+    {
+     "angle": 180,
+     "width": 35,
+     "offset": 49.1
+    }
+   ]
+  },
+  {
+   "name": "Кут 30°",
+   "code": "",
+   "wooId": "",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 94.3
+    },
+    {
+     "angle": 30,
+     "width": 35,
+     "offset": 94.3
+    }
+   ]
+  },
+  {
+   "name": "Кут 20°",
+   "code": "",
+   "wooId": "",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 138
+    },
+    {
+     "angle": 20,
+     "width": 35,
+     "offset": 138
+    }
+   ]
+  },
+  {
+   "name": "№17 кут 90° 20 мм",
+   "code": "",
+   "wooId": "",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 20,
+     "offset": 32.6
+    },
+    {
+     "angle": 90,
+     "width": 20,
+     "offset": 32.6
+    }
+   ]
+  },
+  {
+   "name": "№18 перехрестя 90° 20 мм",
+   "code": "",
+   "wooId": "",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 20,
+     "offset": 25.6
+    },
+    {
+     "angle": 90,
+     "width": 20,
+     "offset": 25.6
+    },
+    {
+     "angle": 180,
+     "width": 20,
+     "offset": 25.6
+    },
+    {
+     "angle": 270,
+     "width": 20,
+     "offset": 25.6
+    }
+   ]
+  },
+  {
+   "name": "№15 кут 90° 50 мм",
+   "code": "",
+   "wooId": "",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 50,
+     "offset": 39.6
+    },
+    {
+     "angle": 90,
+     "width": 50,
+     "offset": 39.6
+    }
+   ]
+  },
+  {
+   "name": "№16 перехрестя 90° 50 мм",
+   "code": "",
+   "wooId": "",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 50,
+     "offset": 39.6
+    },
+    {
+     "angle": 90,
+     "width": 50,
+     "offset": 39.6
+    },
+    {
+     "angle": 180,
+     "width": 50,
+     "offset": 39.6
+    },
+    {
+     "angle": 270,
+     "width": 50,
+     "offset": 39.6
+    }
+   ]
+  },
+  {
+   "name": "№19 кут 45° 50 мм",
+   "code": "",
+   "wooId": "",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 50,
+     "offset": 82
+    },
+    {
+     "angle": 45,
+     "width": 50,
+     "offset": 82
+    }
+   ]
+  },
+  {
+   "name": "№20 Т-подібне 90° 50мм",
+   "code": "",
+   "wooId": "",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 50,
+     "offset": 39.6
+    },
+    {
+     "angle": 90,
+     "width": 50,
+     "offset": 39.6
+    },
+    {
+     "angle": 180,
+     "width": 50,
+     "offset": 39.6
+    }
+   ]
+  },
+  {
+   "name": "кут 45° 20 мм",
+   "code": "",
+   "wooId": "",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 20,
+     "offset": 47.6
+    },
+    {
+     "angle": 45,
+     "width": 20,
+     "offset": 47.6
+    }
+   ]
+  },
+  {
+   "name": "перехрестя 45° 20 мм",
+   "code": "",
+   "wooId": "",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 20,
+     "offset": 47.5
+    },
+    {
+     "angle": 45,
+     "width": 20,
+     "offset": 47.5
+    },
+    {
+     "angle": 180,
+     "width": 20,
+     "offset": 47.5
+    },
+    {
+     "angle": 225,
+     "width": 20,
+     "offset": 47.5
+    }
+   ]
+  },
+  {
+   "name": "перехрестя 60° 20 мм",
+   "code": "",
+   "wooId": "",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 20,
+     "offset": 36.5
+    },
+    {
+     "angle": 60,
+     "width": 20,
+     "offset": 36.5
+    },
+    {
+     "angle": 180,
+     "width": 20,
+     "offset": 36.5
+    },
+    {
+     "angle": 240,
+     "width": 20,
+     "offset": 36.5
+    }
+   ]
+  },
+  {
+   "name": "кут 120° 50 мм",
+   "code": "",
+   "wooId": "",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 50,
+     "offset": 28
+    },
+    {
+     "angle": 120,
+     "width": 50,
+     "offset": 28
+    }
+   ]
+  },
+  {
+   "name": "Прямий з'єднувач 35 мм, відступи 0",
+   "code": "",
+   "wooId": "",
+   "mirror": true,
+   "note": "Добавлено по словам автора. Для профилей 20 и 50 мм добавить самому.",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 0
+    },
+    {
+     "angle": 180,
+     "width": 35,
+     "offset": 0
+    }
+   ]
+  },
+  {
+   "name": "Прямий з'єднувач 35 мм, відступи 2,5",
+   "code": "",
+   "wooId": "",
+   "mirror": true,
+   "note": "Добавлено по словам автора. Для профилей 20 и 50 мм добавить самому.",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 2.5
+    },
+    {
+     "angle": 180,
+     "width": 35,
+     "offset": 2.5
+    }
+   ]
+  },
+  {
+   "name": "№5 Кут 135° Alteza 35мм 3D",
+   "code": "",
+   "wooId": "3937",
+   "mirror": false,
+   "note": "",
+   "rays": [
+    {
+     "angle": 0,
+     "width": 35,
+     "offset": 19.4
+    },
+    {
+     "angle": 135,
+     "width": 35,
+     "offset": 19.4
+    }
+   ]
+  }
+ ]
+}
