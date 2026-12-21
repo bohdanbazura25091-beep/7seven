@@ -40,7 +40,11 @@ const PROF25 = [26580,24197,31795,28992,28993,26991,36259,43473,46250,42497,2735
 const INS25  = [26103,30491,35614,27987,29473,29009,49249,39247,48858,44814,53883,42045];
 
 const AREA_YEARS = [[2016,68094],[2017,115760],[2018,163829],[2019,175270],[2020,202242],[2021,256086],[2022,181837],[2023,285518],[2024,334035],[2025,440014]];
-const REV_YEARS = [[2020,11984348],[2021,18979511],[2022,31962157],[2023,42740641],[2024,52217554],[2025,71939254]];
+const REV_YEARS = [[2020,11984348],[2021,18979511],[2022,31962157],[2023,42740641],[2024,52217554],[2025,71933400]];
+// клієнти і виторг по місяцях — з 1С (клієнти_і_виторг_25/26_рік.xlsx), див. clients.json
+const CL = require("./clients.json");
+const REV25 = CL.rev25.reduce((a, b) => a + b, 0), REV26 = CL.rev26.reduce((a, b) => a + b, 0);
+const REV25_11 = CL.rev25.slice(0, 11).reduce((a, b) => a + b, 0), REV26_11 = CL.rev26.slice(0, 11).reduce((a, b) => a + b, 0);
 
 // Додаткові позиції у планах (план, факт) по місяцях (індекс 0..11)
 const EXTRA = [
@@ -332,15 +336,48 @@ pres.addSection({ title: S1 });
 // 8. Revenue by years
 {
   const s = content("Приріст виторгу по роках", S1);
-  s.addChart(pres.charts.BAR, [{ name: "Виторг, млн грн", labels: REV_YEARS.map(r => String(r[0])), values: REV_YEARS.map(r => +(r[1] / 1e6).toFixed(1)) }], {
-    x: 0.5, y: 1.05, w: 5.6, h: 3.9, barDir: "col", barGapWidthPct: 45, chartColors: [HEX.dk1],
+  const labels = [...REV_YEARS.map(r => String(r[0])), "2026*"];
+  const vals = [...REV_YEARS.map(r => +(r[1] / 1e6).toFixed(1)), +(REV26 / 1e6).toFixed(1)];
+  s.addChart(pres.charts.BAR, [{ name: "Виторг, млн грн", labels, values: vals }], {
+    x: 0.5, y: 1.05, w: 6.4, h: 3.9, barDir: "col", barGapWidthPct: 45, chartColors: [...Array(6).fill(HEX.accent5), HEX.accent1],
     showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 10, dataLabelColor: HEX.dk2, dataLabelFontFace: "+mn-lt", dataLabelFormatCode: "0.0",
     showLegend: false, showTitle: true, title: "Виторг, млн грн", titleFontSize: 12, titleColor: HEX.dk2, titleFontFace: "+mn-lt",
     catAxisLabelColor: HEX.accent2, catAxisLabelFontSize: 10, catAxisLabelFontFace: "+mn-lt",
     valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" }, objectName: "Графік виторгу",
   });
-  todo(s, 6.4, 1.15, 3.1, 2.6, "Виторг 2026 року", ["сума за рік, грн", "приріст до 2025 у % і грн", "стовпчик 2026 на графіку"], "Виторг 2026");
-  s.addText("2025 рік: 71,9 млн грн, +37,8% до 2024", { x: 6.4, y: 4.0, w: 3.1, h: 0.5, fontSize: 11, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: "Довідка 2025" });
+  stat(s, 7.2, 1.15, 2.3, 1.75, "+" + fmt(growth(REV26, REV25), 1), "%", "до 2025 року", `+${fmt((REV26 - REV25) / 1e6, 1)} млн грн, без кінця грудня`, "Ріст виторгу", true);
+  stat(s, 7.2, 3.1, 2.3, 1.75, "+" + fmt(growth(REV26_11, REV25_11), 1), "%", "січень–листопад", "до того ж періоду 2025 року", "Ріст за 11 місяців");
+  s.addText("* 2026 — станом на 21.12", { x: 0.5, y: 4.95, w: 5, h: 0.22, fontSize: 9, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
+}
+
+// 8b. Revenue by months
+{
+  const s = content("Виторг по місяцях: 2026 проти 2025", S1);
+  s.addChart(pres.charts.BAR, [
+    { name: "2025", labels: SHORT, values: CL.rev25.map(v => +(v / 1e6).toFixed(2)) },
+    { name: "2026", labels: SHORT, values: CL.rev26.map(v => +(v / 1e6).toFixed(2)) },
+  ], {
+    x: 0.5, y: 1.05, w: 6.1, h: 3.9, barDir: "col", barGrouping: "clustered", barGapWidthPct: 60, chartColors: [HEX.accent5, HEX.accent1],
+    showLegend: true, legendPos: "t", legendFontSize: 10, legendFontFace: "+mn-lt", legendColor: HEX.dk2,
+    showTitle: true, title: "млн грн", titleFontSize: 11, titleColor: HEX.accent2, titleFontFace: "+mn-lt",
+    catAxisLabelColor: HEX.accent2, valAxisLabelColor: HEX.accent2, catAxisLabelFontSize: 10, valAxisLabelFontSize: 9,
+    catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt", valAxisLabelFormatCode: "0",
+    valGridLine: { color: "E3E4E7", size: 0.5 }, catGridLine: { style: "none" }, valAxisLineShow: false, objectName: "Графік виторгу по місяцях",
+  });
+  const g = CL.rev26.slice(0, 11).map((v, i) => [growth(v, CL.rev25[i]), i]).sort((a, b) => b[0] - a[0]);
+  const best = CL.rev26.slice(0, 11).reduce((m, v, i, a) => v > a[m] ? i : m, 0);
+  const items = [
+    [fmt(CL.rev26[best] / 1e6, 1) + " млн", `найбільший місяць — ${MONTHS[best].toLowerCase()}`],
+    [`${CL.rev26.slice(0, 11).filter((v, i) => v > CL.rev25[i]).length} з 11`, "місяців виторг вищий, ніж у 2025"],
+    ["+" + fmt(g[0][0], 0) + "%", `найбільший ріст — ${MONTHS[g[0][1]].toLowerCase()}`],
+    [fmt(REV26_11 / 11 / 1e6, 1) + " млн", `середній місяць 2026 (у 2025 — ${fmt(REV25_11 / 11 / 1e6, 1)} млн)`],
+  ];
+  items.forEach((it, i) => {
+    const y = 1.1 + i * 0.95;
+    s.addText(it[0], { x: 6.9, y, w: 2.6, h: 0.45, fontSize: 22, bold: true, color: C.text1, margin: 0, isTextBox: true, objectName: `Факт ${i + 1} число` });
+    s.addText(it[1], { x: 6.9, y: y + 0.45, w: 2.6, h: 0.4, fontSize: 11, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: `Факт ${i + 1} підпис` });
+  });
+  s.addText("Грудень 2026 — станом на 21.12", { x: 0.5, y: 4.95, w: 6, h: 0.22, fontSize: 9, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
 }
 
 // 9. Comparison table 2023–2026
@@ -358,10 +395,10 @@ pres.addSection({ title: S1 });
     r("Квадратура, м²", [285518, 334035, 440014], fmt(area2026toDate) + "*", "+" + fmt(growth(area2026toDate, 440014), 1) + "%*"),
     r("Профіль, пог. м", [262039, 362562, 391500], null),
     r("Вставка, пог. м", [286554, 374579, 452400], null),
-    r("Виторг, грн", [42740641, 52217554, 71939254], null),
+    r("Виторг, грн", [42740641, 52217554, REV25], fmt(REV26) + "*", "+" + fmt(growth(REV26, REV25), 1) + "%*"),
   ];
   s.addTable(rows, { x: 0.5, y: 1.2, w: 9.0, colW: [1.9, 1.35, 1.35, 1.35, 1.55, 1.5], fontSize: 13, fontFace: "Calibri", rowH: 0.5, border: { type: "solid", pt: 0.5, color: "D9DADD" }, margin: [0.02, 0.1, 0.02, 0.1], valign: "middle", objectName: "Таблиця порівняння" });
-  s.addText("* станом на 21.12. Профіль, вставку й виторг за повний 2026 рік внесемо в січні.", { x: 0.5, y: 4.0, w: 9.0, h: 0.3, fontSize: 11, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
+  s.addText("* станом на 21.12. Профіль і вставку за повний 2026 рік внесемо в січні.", { x: 0.5, y: 4.0, w: 9.0, h: 0.3, fontSize: 11, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
 }
 
 // 10. Extra product plans heatmap
@@ -413,16 +450,133 @@ pres.addSection({ title: S2 });
   todo(s, 5.1, 1.15, 4.4, 1.6, "Власне виробництво: заглушки", ["кількість і сума (2025: 7 222 шт, 779,6 тис. грн)"], "Заглушки");
   todo(s, 5.1, 2.95, 4.4, 1.6, "Демпферний трек", ["2025: 1 272 м, 860 тис. грн"], "Трек");
 }
+// Чернівці — з 1С (Чернівці_25/26_рік_квадратура.xlsx); виробництво запущене в жовтні 2025
+const CHV25 = [0,0,0,0,0,0,0,0,0,1253,3095,4807], CHV26 = [2497,4621,6094,5330,4680,5529,6706,6486,8601,7536,6588,5131];
 {
-  const s = content("Чернівецьке виробництво і навчання дилерів", S2);
-  todo(s, 0.5, 1.15, 4.4, 3.4, "Філіал Чернівці", ["обсяги за 2026 рік", "як зросла потужність (це був план на 2026)"], "Чернівці");
-  todo(s, 5.1, 1.15, 4.4, 3.4, "Навчання дилерів", ["кількість навчань у 2026", "2025: 2 навчання і 1 підвищення кваліфікації"], "Навчання");
+  const s = content("Чернівецьке виробництво: перший повний рік", S2);
+  s.addChart(pres.charts.BAR, [
+    { name: "2025", labels: SHORT, values: CHV25 },
+    { name: "2026", labels: SHORT, values: CHV26 },
+  ], {
+    x: 0.5, y: 1.05, w: 6.1, h: 3.9, barDir: "col", barGrouping: "clustered", barGapWidthPct: 60, chartColors: [HEX.accent5, HEX.accent1],
+    showLegend: true, legendPos: "t", legendFontSize: 10, legendFontFace: "+mn-lt", legendColor: HEX.dk2,
+    showTitle: true, title: "Квадратура по місяцях, м²", titleFontSize: 11, titleColor: HEX.dk2, titleFontFace: "+mn-lt",
+    catAxisLabelColor: HEX.accent2, valAxisLabelColor: HEX.accent2, catAxisLabelFontSize: 10, valAxisLabelFontSize: 9,
+    catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt", valAxisLabelFormatCode: "#,##0",
+    valGridLine: { color: "E3E4E7", size: 0.5 }, catGridLine: { style: "none" }, valAxisLineShow: false, objectName: "Графік Чернівці",
+  });
+  const t26 = 69798 /* точна сума з 1С */, avg26 = CHV26.slice(0, 11).reduce((a, b) => a + b, 0) / 11;
+  const items = [
+    [fmt(t26) + " м²", "за 2026 рік (у 2025, за жовтень–грудень, — 9 155 м²)"],
+    [fmt(Math.round(avg26)) + " м²", "середній місяць 2026 (січень–листопад)"],
+    [fmt(8601) + " м²", "рекорд — вересень"],
+    ["×" + fmt((CHV26[9] + CHV26[10]) / (CHV25[9] + CHV25[10]), 1), "жовтень–листопад 2026 до жовтня–листопада 2025"],
+  ];
+  items.forEach((it, i) => {
+    const y = 1.1 + i * 0.95;
+    s.addText(it[0], { x: 6.9, y, w: 2.6, h: 0.45, fontSize: 22, bold: true, color: C.text1, margin: 0, isTextBox: true, objectName: `Чернівці факт ${i + 1} число` });
+    s.addText(it[1], { x: 6.9, y: y + 0.45, w: 2.6, h: 0.45, fontSize: 11, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: `Чернівці факт ${i + 1} підпис` });
+  });
+  s.addText("Структура 2026: Premium 69%, Classic 31%; мат 65%, сатин 26%, лак 9%. Грудень — станом на 21.12", { x: 0.5, y: 4.95, w: 6.2, h: 0.22, fontSize: 9, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
 }
 {
-  const s = content("Клієнти", S2);
-  todo(s, 0.5, 1.15, 2.9, 3.4, "Нові потужні клієнти", ["ім'я, сума за рік", "2025: 9 клієнтів від 105 тис. грн"], "Нові клієнти");
-  todo(s, 3.55, 1.15, 2.9, 3.4, "Втрачені клієнти", ["ім'я, сума, причина", "кого вдалося повернути зі списку 2025"], "Втрачені");
-  todo(s, 6.6, 1.15, 2.9, 3.4, "Топ-30 клієнтів", ["2026 проти 2025", "хто виріс, хто впав"], "Топ-30");
+  const s = content("Навчання дилерів", S2);
+  todo(s, 0.5, 1.15, 9.0, 3.4, "Навчання дилерів", ["кількість навчань у 2026", "2025: 2 навчання і 1 підвищення кваліфікації"], "Навчання");
+}
+// ---- Клієнти
+const H8 = (t, al = "left") => ({ text: t, options: { bold: true, color: C.background1, fill: { color: C.text1 }, align: al } });
+const chg = (a, b) => {
+  if (!b || b < 20000) return { text: "новий", options: { align: "center", bold: true, color: "1E6B3A", fill: { color: "D6EFDD" } } };
+  const p = Math.round(growth(a, b));
+  const c = p >= 0 ? { fill: "D6EFDD", color: "1E6B3A" } : p > -25 ? { fill: "FBEBC4", color: "7A5600" } : { fill: "F6D3CE", color: "9B2A1E" };
+  return { text: (p > 0 ? "+" : "") + p + "%", options: { align: "center", bold: true, fill: { color: c.fill }, color: c.color } };
+};
+const tbl = { fontSize: 9, fontFace: "Calibri", border: { type: "solid", pt: 0.5, color: "E3E4E7" }, margin: [0.01, 0.05, 0.01, 0.05], valign: "middle" };
+{
+  const s = content("Клієнти: великих стає більше", S2);
+  const T = CL.tiers, keys = ["100000", "300000", "500000", "1000000"], lab = ["від 100 тис.", "від 300 тис.", "від 500 тис.", "від 1 млн"];
+  s.addChart(pres.charts.BAR, [
+    { name: "2025", labels: lab, values: keys.map(k => T[k][0]) },
+    { name: "2026", labels: lab, values: keys.map(k => T[k][1]) },
+  ], {
+    x: 0.5, y: 1.05, w: 5.6, h: 3.9, barDir: "col", barGrouping: "clustered", barGapWidthPct: 50, chartColors: [HEX.accent5, HEX.accent1],
+    showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 10, dataLabelColor: HEX.dk2, dataLabelFontFace: "+mn-lt",
+    showLegend: true, legendPos: "t", legendFontSize: 10, legendFontFace: "+mn-lt", legendColor: HEX.dk2,
+    showTitle: true, title: "Скільки клієнтів купили на суму за рік, грн", titleFontSize: 11, titleColor: HEX.dk2, titleFontFace: "+mn-lt",
+    catAxisLabelColor: HEX.accent2, catAxisLabelFontSize: 10, catAxisLabelFontFace: "+mn-lt",
+    valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" }, objectName: "Графік рівнів клієнтів",
+  });
+  const top30_26 = CL.top30.reduce((a, r) => a + r[1], 0);
+  const mini = (y, val, label, name, dark) => {
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 6.4, y, w: 3.1, h: 1.15, rectRadius: 0.08, fill: { color: dark ? C.text1 : C.background2 }, line: { type: "none" }, objectName: name + " картка" });
+    s.addText(val, { x: 6.6, y: y + 0.12, w: 2.7, h: 0.55, fontSize: 28, bold: true, color: dark ? C.background1 : C.text1, fontFace: "Arial", margin: 0, valign: "middle", isTextBox: true, objectName: name + " число" });
+    s.addText(label, { x: 6.6, y: y + 0.68, w: 2.7, h: 0.38, fontSize: 11, color: dark ? C.accent5 : C.text2, margin: 0, valign: "top", isTextBox: true, objectName: name + " підпис" });
+  };
+  mini(1.1, `${T["1000000"][0]} → ${T["1000000"][1]}`, "клієнтів купили більш ніж на 1 млн грн", "Мільйонники", true);
+  mini(2.4, String(CL.new.length), `нових клієнтів від 100 тис. грн, разом ${fmt(CL.new.reduce((a, r) => a + r[1], 0) / 1e6, 1)} млн`, "Нові");
+  mini(3.7, fmt(top30_26 / 1e6, 1) + " млн", `дав топ-30 клієнтів — ${fmt(top30_26 / REV26 * 100, 0)}% виторгу`, "Топ-30");
+  s.addText("Без роздрібних продажів «Власноруч» і Пром — їх рахуємо окремо", { x: 0.5, y: 4.95, w: 6, h: 0.22, fontSize: 9, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
+}
+{
+  const s = content("Топ-30 клієнтів 2026 року", S2);
+  [0, 15].forEach((off, k) => {
+    const rows = [[H8("#", "center"), H8("Клієнт"), H8("2026, грн", "right"), H8("2025, грн", "right"), H8("Зміна", "center")]];
+    CL.top30.slice(off, off + 15).forEach((r, i) => rows.push([
+      { text: String(off + i + 1), options: { align: "center", color: C.accent2 } },
+      { text: r[0], options: { color: C.text1, bold: true } },
+      { text: fmt(r[1]), options: { align: "right", color: C.text1 } },
+      { text: r[2] ? fmt(r[2]) : "—", options: { align: "right", color: C.text2 } },
+      chg(r[1], r[2]),
+    ]));
+    s.addTable(rows, { ...tbl, fontSize: 8, margin: [0.01, 0.04, 0.01, 0.04], x: 0.5 + k * 4.6, y: 1.0, w: 4.4, colW: [0.25, 2.12, 0.75, 0.75, 0.53], rowH: 0.215, objectName: `Топ-30 частина ${k + 1}` });
+  });
+  s.addText("Зміна — до суми цього клієнта за 2025 рік. Грудень 2026 — станом на 21.12", { x: 0.5, y: 4.75, w: 8, h: 0.25, fontSize: 9, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
+}
+{
+  const s = content("Нові потужні клієнти 2026 року", S2);
+  const half = Math.ceil(CL.new.length / 2);
+  [0, half].forEach((off, k) => {
+    const rows = [[H8("Клієнт"), H8("2026, грн", "right"), H8("Перша покупка", "center")]];
+    CL.new.slice(off, off + half).forEach(r => rows.push([
+      { text: r[0], options: { color: C.text1, bold: true } },
+      { text: fmt(r[1]), options: { align: "right", color: C.text1 } },
+      { text: MONTHS[r[2]].toLowerCase(), options: { align: "center", color: C.text2 } },
+    ]));
+    s.addTable(rows, { ...tbl, x: 0.5 + k * 4.6, y: 1.0, w: 4.4, colW: [2.3, 1.1, 1.0], rowH: 0.24, objectName: `Нові клієнти частина ${k + 1}` });
+  });
+  s.addText(`${CL.new.length} клієнтів, які у 2026 купили на 100+ тис. грн, а у 2025 майже не купували (до 20 тис.). Разом ${fmt(CL.new.reduce((a, r) => a + r[1], 0) / 1e6, 2)} млн грн`,
+    { x: 0.5, y: 4.62, w: 8, h: 0.4, fontSize: 10, color: C.text2, margin: 0, valign: "top", isTextBox: true, objectName: "Пояснення" });
+}
+{
+  const s = content("Втрачені клієнти", S2);
+  const L = CL.lost.slice(0, 15);
+  const rows = [[H8("Клієнт"), H8("2025, грн", "right"), H8("2026, грн", "right"), H8("Причина (заповнити)")]];
+  L.forEach(r => rows.push([
+    { text: r[0], options: { color: C.text1, bold: true } },
+    { text: fmt(r[1]), options: { align: "right", color: C.text2 } },
+    { text: r[2] ? fmt(r[2]) : "0", options: { align: "right", color: "9B2A1E", bold: true } },
+    { text: "", options: { fill: { color: C.background2 } } },
+  ]));
+  s.addTable(rows, { ...tbl, x: 0.5, y: 1.0, w: 9.0, colW: [2.6, 1.1, 1.1, 4.2], rowH: 0.225, objectName: "Втрачені клієнти" });
+  const a = CL.lost.reduce((x, r) => x + r[1], 0), b = CL.lost.reduce((x, r) => x + r[2], 0);
+  s.addText(`Купували у 2025 на 80+ тис. грн, а у 2026 — менше чверті від цього. Таких ${CL.lost.length}: у 2025 вони дали ${fmt(a / 1e6, 2)} млн грн, у 2026 — ${fmt(b / 1e6, 2)} млн. Показано 15 найбільших.`,
+    { x: 0.5, y: 4.7, w: 8, h: 0.4, fontSize: 10, color: C.text2, margin: 0, valign: "top", isTextBox: true, objectName: "Пояснення" });
+}
+{
+  const s = content("Хто найбільше виріс і хто просів", S2);
+  [["Найбільший ріст", CL.grow], ["Найбільше просіли (ще працюють)", CL.drop]].forEach(([t, arr], k) => {
+    const x = 0.5 + k * 4.6;
+    s.addText(t, { x, y: 1.0, w: 4.4, h: 0.35, fontSize: 14, bold: true, color: k ? "9B2A1E" : "1E6B3A", margin: 0, isTextBox: true, objectName: `${t} заголовок` });
+    const rows = [[H8("Клієнт"), H8("2025", "right"), H8("2026", "right"), H8("Різниця", "right")]];
+    arr.forEach(r => rows.push([
+      { text: r[0], options: { color: C.text1, bold: true } },
+      { text: fmt(r[1]), options: { align: "right", color: C.text2 } },
+      { text: fmt(r[2]), options: { align: "right", color: C.text1 } },
+      { text: (r[2] > r[1] ? "+" : "") + fmt(r[2] - r[1]), options: { align: "right", bold: true, color: r[2] > r[1] ? "1E6B3A" : "9B2A1E" } },
+    ]));
+    s.addTable(rows, { ...tbl, x, y: 1.45, w: 4.4, colW: [1.9, 0.8, 0.8, 0.9], rowH: 0.3, objectName: `${t} таблиця` });
+  });
+  s.addText("Ріст — серед клієнтів, що купували у 2025 на 100+ тис. грн; суми в грн", { x: 0.5, y: 4.75, w: 8, h: 0.25, fontSize: 9, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
 }
 
 // =====================================================================
