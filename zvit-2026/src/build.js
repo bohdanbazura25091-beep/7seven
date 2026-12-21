@@ -632,7 +632,7 @@ pres.addSection({ title: S3 });
   const s = pres.addSlide({ masterName: "SECTION_DARK", sectionTitle: S3 });
   s.addText("03", { x: 0.6, y: 2.05, w: 0.9, h: 0.9, fontSize: 36, bold: true, color: C.accent1, margin: 0, valign: "middle", isTextBox: true, objectName: "Номер розділу" });
   s.addText("Покращення 2026 року", { placeholder: "title" });
-  s.addText("Що з плану на 2026 рік ми зробили", { placeholder: "body" });
+  s.addText("Що з плану на 2026 рік ми зробили, рекламації і слабкі сторони", { placeholder: "body" });
 }
 {
   const s = content("План на 2026 рік: що виконали", S3);
@@ -655,6 +655,103 @@ pres.addSection({ title: S3 });
   todo(s, 0.5, 1.15, 9.0, 3.4, "Що нового зробили за рік", ["нові відділи, люди, посади", "автоматизація, звіти, 1С", "склад, логістика, обладнання", "нові продукти й напрямки (тіньовий профіль XL, гардина F9, брус ПВХ, скошений/круглий профіль — вже є в планах)"], "Покращення");
 }
 
+// ---- Рекламації (Google Sheet "Рекламації 2026", січень–листопад, без подяк)
+const RK = require("./rekl.json");
+const RKM = (k) => RK.months[k].slice(0, 11);
+const rkMonth = Array.from({ length: 11 }, (_, i) => Object.keys(RK.months).reduce((a, k) => a + RK.months[k][i], 0));
+const rkRate = rkMonth.map((v, i) => v / AREA[i][1] * 1000);
+const rkRateAll = RK.tot / areaJanNov26 * 1000;
+const RKN = { "Цех": "Цех (полотно)", "Пласт": "Пласт (профіль, вставка, гарпун)", "Пакування": "Пакування / комплектація", "Офіс": "Офіс (конструктор, менеджер)", "Доставка": "Доставка, НП, наложка", "Постачальники": "Брак постачальників", "Клієнт": "Помилка клієнта", "Чернівці": "Чернівці (відвантаження)", "Інше": "Інше" };
+{
+  const s = content(`Рекламації 2026: ${RK.tot} за 11 місяців`, S3);
+  const cats = RK.cats.slice().reverse();
+  s.addChart(pres.charts.BAR, [{ name: "Рекламації", labels: cats.map(c => RKN[c[0]]), values: cats.map(c => c[1]) }], {
+    x: 0.3, y: 1.0, w: 5.9, h: 3.95, barDir: "bar", barGapWidthPct: 45,
+    chartColors: cats.map(c => ["Цех", "Пласт", "Пакування"].includes(c[0]) ? HEX.accent1 : HEX.accent5),
+    showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 10, dataLabelFontFace: "+mn-lt", dataLabelColor: HEX.dk2,
+    catAxisLabelColor: HEX.dk2, catAxisLabelFontSize: 10, catAxisLabelFontFace: "+mn-lt", valAxisHidden: true,
+    valGridLine: { style: "none" }, catGridLine: { style: "none" }, showLegend: false, objectName: "Рекламації за зонами",
+  });
+  const top3 = RK.cats.slice(0, 3).reduce((a, c) => a + c[1], 0);
+  const items = [
+    [`${Math.round(RK.tot / 11)}`, "рекламацій на місяць у середньому"],
+    [fmt(rkRateAll, 2), "рекламації на 1 000 м² квадратури"],
+    [`${Math.round(top3 / RK.tot * 100)}%`, "припадає на цех, Пласт і пакування"],
+    [`${RK.cats[0][1]}`, `рекламацій по цеху — ${Math.round(RK.cats[0][1] / RK.tot * 100)}%, найбільша зона`],
+  ];
+  items.forEach((it, i) => {
+    const y = 1.05 + i * 0.95;
+    s.addText(it[0], { x: 6.6, y, w: 2.9, h: 0.45, fontSize: 22, bold: true, color: C.text1, margin: 0, isTextBox: true, objectName: `Рекламації факт ${i + 1} число` });
+    s.addText(it[1], { x: 6.6, y: y + 0.45, w: 2.9, h: 0.4, fontSize: 11, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: `Рекламації факт ${i + 1} підпис` });
+  });
+  s.addText("Без 9 подяк від клієнтів. Грудень ще не заповнений", { x: 0.5, y: 4.95, w: 6, h: 0.22, fontSize: 9, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
+}
+{
+  const s = content("Рекламації по місяцях", S3);
+  const grp = [["Цех", RKM("Цех")], ["Пласт", RKM("Пласт")], ["Пакування", RKM("Пакування")],
+    ["Інші зони", Array.from({ length: 11 }, (_, i) => ["Офіс", "Доставка", "Постачальники", "Клієнт", "Чернівці", "Інше"].reduce((a, k) => a + RK.months[k][i], 0))]];
+  s.addChart(pres.charts.BAR, grp.map(g => ({ name: g[0], labels: SHORT.slice(0, 11), values: g[1] })), {
+    x: 0.3, y: 1.0, w: 6.1, h: 3.95, barDir: "col", barGrouping: "stacked", barGapWidthPct: 50,
+    chartColors: [HEX.dk1, HEX.accent6, HEX.accent1, HEX.accent5],
+    showLegend: true, legendPos: "t", legendFontSize: 10, legendFontFace: "+mn-lt", legendColor: HEX.dk2,
+    catAxisLabelColor: HEX.accent2, valAxisLabelColor: HEX.accent2, catAxisLabelFontSize: 10, valAxisLabelFontSize: 9,
+    catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt",
+    valGridLine: { color: "E3E4E7", size: 0.5 }, catGridLine: { style: "none" }, valAxisLineShow: false, objectName: "Рекламації по місяцях",
+  });
+  const lo = rkRate.indexOf(Math.min(...rkRate)), hi = rkRate.indexOf(Math.max(...rkRate));
+  const ceh = RKM("Цех"), pak = RKM("Пакування");
+  const items = [
+    [`${fmt(rkRate[lo], 2)} → ${fmt(rkRate[hi], 2)}`, `на 1 000 м²: найкраще ${MONTHS[lo].toLowerCase()}, найгірше ${MONTHS[hi].toLowerCase()}`],
+    [`${ceh.slice(0, 3).reduce((a, b) => a + b)} → ${ceh.slice(8, 11).reduce((a, b) => a + b)}`, "рекламацій по цеху: січ–бер проти вер–лис"],
+    [`${pak.slice(0, 3).reduce((a, b) => a + b)} → ${pak.slice(8, 11).reduce((a, b) => a + b)}`, "по пакуванню: січ–бер проти вер–лис, ріст через стажерів"],
+    [`${fmt(rkRate[10], 2)}`, `на 1 000 м² у листопаді: восени рівень знову росте`],
+  ];
+  items.forEach((it, i) => {
+    const y = 1.05 + i * 0.95;
+    s.addText(it[0], { x: 6.7, y, w: 2.8, h: 0.45, fontSize: 22, bold: true, color: C.text1, margin: 0, isTextBox: true, objectName: `Динаміка ${i + 1} число` });
+    s.addText(it[1], { x: 6.7, y: y + 0.45, w: 2.8, h: 0.4, fontSize: 11, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: `Динаміка ${i + 1} підпис` });
+  });
+}
+{
+  const s = content("Слабкі сторони: де найчастіше помиляємось", S3);
+  const n = Object.fromEntries(RK.cats);
+  const H = (t, al = "left") => ({ text: t, options: { bold: true, color: C.background1, fill: { color: C.text1 }, align: al } });
+  const rows = [[H("Зона"), H("Рекл.", "center"), H("Що саме повторюється")],
+    ["Цех (полотно)", n["Цех"], "дирки й порізи в полотні (62), невірно врізали кути / розкрій (35), перепай і недопай (22), полоси, плями, клей, брудна стеля"],
+    ["Пласт", n["Пласт"], "ПВХ-профіль кривий або вузький, гарпун м'який і випадає, брак чорного гарпуна, вставка жовтіє чи різного відтінку в партіях, недокомплект (бігунки до гардини)"],
+    ["Пакування", n["Пакування"], "не доклали комплектуючі, пересорт (кільця, платформи, шпателі, кути), переплутані розкрої; 17 випадків зі стажерами"],
+    ["Офіс", n["Офіс"], "помилки конструктора (30) і менеджера (29): невірно зрозуміли клієнта, не та фактура чи колір"],
+    ["Доставка", n["Доставка"], "невірна адреса НП (12), не поставили наложку, не закрили доставку, пошкодження в дорозі"],
+    ["Постачальники", n["Постачальники"], "блоки живлення, світильники, трек, полотно з полосами"],
+  ].map((r, i) => i === 0 ? r : [
+    { text: r[0], options: { bold: true, color: C.text1 } },
+    { text: String(r[1]), options: { align: "center", bold: true, color: C.accent1 } },
+    { text: r[2], options: { color: C.text2 } }]);
+  s.addTable(rows, { x: 0.5, y: 1.0, w: 9.0, colW: [1.45, 0.7, 6.85], fontSize: 10, fontFace: "Calibri", rowH: [0.3, 0.5, 0.62, 0.5, 0.5, 0.42, 0.42], border: { type: "solid", pt: 0.5, color: "E3E4E7" }, margin: [0.03, 0.08, 0.03, 0.08], valign: "middle", objectName: "Таблиця слабких сторін" });
+  s.addText("Відповідальний «Чернівці» — 50 рекламацій (8,7%), здебільшого «не відправили / не те відправили». На 1 000 м² у філіалі рекламацій не більше, ніж загалом", { x: 0.5, y: 4.6, w: 9.0, h: 0.45, fontSize: 10, italic: true, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: "Примітка Чернівці" });
+}
+{
+  const s = content("Що покращити у 2027: варіанти", S3);
+  const cards = [
+    ["Цех: контроль якості", ["огляд кожної стелі на світловому столі (ВТК)", "чек-лист кутів і розкрою для складних стель", "заміна ножів і перевірка станків за графіком"]],
+    ["Пласт: якість кожної партії", ["вхідний контроль сировини і кольору", "еталон відтінку вставки, маркування партій", "тест гарпуна на профілі перед відвантаженням"]],
+    ["Пакування: без недокладень", ["сканування штрихкодів при комплектації", "фото посилки перед закриттям", "наставник і перевірка замовлень стажера"]],
+    ["Офіс: замовлення без помилок", ["підтвердження креслення і специфікації з клієнтом", "шаблони складних замовлень", "навчання конструкторів і менеджерів"]],
+    ["Доставка і НП", ["перевірка адреси й наложки до відправки", "інтеграція 1С з Новою Поштою", "чек-лист відвантаження для Чернівців"]],
+    ["Система роботи з рекламаціями", ["щомісячний розбір по відділах", "відділ заповнювати з січня у кожному рядку", "ціль 2027: ≤ 1,0 на 1 000 м² (зараз " + fmt(rkRateAll, 2) + ")"]],
+  ];
+  const w = 2.9, h = 1.85;
+  cards.forEach((c, i) => {
+    const x = 0.5 + (i % 3) * (w + 0.15), y = 1.0 + Math.floor(i / 3) * (h + 0.15);
+    const hl = i === 5;
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.08, fill: { color: hl ? C.text1 : C.background2 }, line: { type: "none" }, objectName: `Варіант ${i + 1} картка` });
+    s.addText([
+      { text: c[0], options: { fontSize: 13, bold: true, color: hl ? C.background1 : C.text1, breakLine: true } },
+      ...c[1].map((t, j) => ({ text: t, options: { fontSize: 11, color: hl ? C.accent5 : C.text2, bullet: { indent: 10 }, paraSpaceBefore: 4, breakLine: j < c[1].length - 1 } })),
+    ], { x: x + 0.15, y: y + 0.12, w: w - 0.3, h: h - 0.24, valign: "top", margin: 0, isTextBox: true, objectName: `Варіант ${i + 1} текст` });
+  });
+}
+
 // =====================================================================
 // Section 4
 const S4 = "Плани на 2027 рік";
@@ -668,7 +765,7 @@ pres.addSection({ title: S4 });
 {
   const s = content("План на 2027 рік для збільшення продажу", S4);
   todo(s, 0.5, 1.15, 4.4, 3.4, "Цілі в цифрах", ["квадратура, профіль, вставка на 2027", "цільовий виторг", "середній місячний план (у 2026: квадратура 29–59 тис. м²)"], "Цілі");
-  todo(s, 5.1, 1.15, 4.4, 3.4, "Кроки", ["люди і відділи", "виробництво та маршрути", "продукти, акції, навчання"], "Кроки");
+  todo(s, 5.1, 1.15, 4.4, 3.4, "Кроки", ["люди і відділи", "виробництво та маршрути", "продукти, акції, навчання", "якість: варіанти з аналізу рекламацій"], "Кроки");
 }
 {
   const s = pres.addSlide({ masterName: "TITLE_DARK", sectionTitle: S4 });
