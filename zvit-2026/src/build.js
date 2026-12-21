@@ -30,8 +30,11 @@ const SHORT = ["Січ","Лют","Бер","Кві","Тра","Чер","Лип","�
 // [plan, fact] ; null = ще немає даних ; Грудень площа — проміжний
 // факт квадратури — з 1С (квадратура_26.xlsx), план — з таблиці планів
 const AREA = [[32000,25305],[29000,30246],[41000,42882],[40500,35434],[44500,40147],[44500,47310],[59000,48553],[50000,47056],[49000,50051],[48000,44310],[45000,40489],[45000,30316]];
-const PROF = [[32000,16514],[29000,17073],[41000,46826],[43335,23691],[47615,34833],[47615,53688],[67850,58443],[57500,65983],[56350,68688],[55200,46475.6],null,null];
-const INS  = [[36800,29798],[33350,25591],[41000,55554],[46575,34769],[51175,39249],[51175,44049],[67850,49702],[57599,44075],[56350,62267],null,null,null];
+const PROF = [[32000,16514],[29000,17073],[41000,46876],[43335,23621],[47615,34754],[47615,53688],[67850,58442],[57500,65812],[56350,68688],[55200,46476],null,null];
+// факт за весь рік (профіль.xlsx / вставка.xlsx з 1С, грудень на 21.12)
+const PROF_F = [16514, 17073, 46876, 23621, 34754, 53688, 58442, 65812, 68688, 46476, 66506, 24456];
+const INS_F = [29798, 25591, 55554, 34699, 39266, 44049, 49702, 44019, 62267, 42477, 41496, 29807];
+const INS  = [[36800,29798],[33350,25591],[41000,55554],[46575,34699],[51175,39266],[51175,44049],[67850,49702],[57599,44019],[56350,62267],null,null,null];
 const DEC_PARTIAL = true; // грудень 2026 ще триває (станом на 21.12)
 
 // 2025 помісячний факт (зі звіту 2025)
@@ -145,6 +148,8 @@ const areaJanNov26 = sumRange(AREA, areaFull, 1), areaJanNov25 = sumRange(AREA25
 const profN = lastIdx(PROF) + 1, insN = lastIdx(INS) + 1;
 const prof26 = sumRange(PROF, profN, 1), prof25 = sumRange(PROF25, profN);
 const ins26 = sumRange(INS, insN, 1), ins25 = sumRange(INS25, insN);
+const profY = sumRange(PROF_F, 12), insY = sumRange(INS_F, 12);
+const profJN26 = sumRange(PROF_F, 11), profJN25 = sumRange(PROF25, 11), insJN26 = sumRange(INS_F, 11), insJN25 = sumRange(INS25, 11);
 const growth = (a, b) => ((a / b - 1) * 100);
 const fulfil = (arr, n) => (sumRange(arr, n, 1) / sumRange(arr, n, 0)) * 100;
 
@@ -188,10 +193,10 @@ pres.addSection({ title: S1 });
   const s = content("Результати 2026 року", S1);
   stat(s, 0.5, 1.2, 2.85, 2.2, fmt(Math.round(area2026toDate / 1000)), "тис. м²", "стель зробили",
     `Станом на 21.12, грудень ще триває. Січень–листопад: ${fmt(Math.round(areaJanNov26 / 1000))} тис. м², +${fmt(growth(areaJanNov26, areaJanNov25), 1)}% до того ж періоду 2025`, "Квадратура", true);
-  stat(s, 3.575, 1.2, 2.85, 2.2, fmt(Math.round(prof26 / 1000)), "км", "профілю ПВХ продали",
-    `Січень–жовтень. +${fmt(growth(prof26, prof25), 1)}% до січня–жовтня 2025. Річну суму додамо в приріст`, "Профіль");
-  stat(s, 6.65, 1.2, 2.85, 2.2, fmt(Math.round(ins26 / 1000)), "км", "вставки продали",
-    `Січень–вересень. +${fmt(growth(ins26, ins25), 1)}% до січня–вересня 2025. Річну суму додамо в приріст`, "Вставка");
+  stat(s, 3.575, 1.2, 2.85, 2.2, fmt(Math.round(profY / 1000)), "км", "профілю ПВХ продали",
+    `За рік на 21.12. Січень–листопад: +${fmt(growth(profJN26, profJN25), 1)}% до того ж періоду 2025`, "Профіль");
+  stat(s, 6.65, 1.2, 2.85, 2.2, fmt(Math.round(insY / 1000)), "км", "вставки продали",
+    `За рік на 21.12. Січень–листопад: +${fmt(growth(insJN26, insJN25), 1)}% до того ж періоду 2025`, "Вставка");
   s.addText([
     { text: "Вже зараз за квадратурою 2026 рік більший за весь 2025-й: ", options: { color: C.text2 } },
     { text: `${fmt(area2026toDate)} м² проти ${fmt(440014)} м²`, options: { bold: true, color: C.text1 } },
@@ -213,8 +218,9 @@ pres.addSection({ title: S1 });
     [AREA, PROF, INS].forEach((arr) => {
       const r = arr[i];
       const partial = DEC_PARTIAL && i === 11;
+      const fx = arr === PROF ? PROF_F[i] : arr === INS ? INS_F[i] : null;
       if (!r) {
-        row.push({ text: "—", options: { color: C.accent5, align: "right" } }, { text: "—", options: { color: C.accent5, align: "right" } }, { text: "—", options: { color: C.accent5, align: "center" } });
+        row.push({ text: "—", options: { color: C.accent5, align: "right" } }, { text: fx ? fmt(fx) + (partial ? "*" : "") : "—", options: { color: fx ? C.text1 : C.accent5, align: "right" } }, { text: "—", options: { color: C.accent5, align: "center" } });
         row[row.length - 3].options.fill = row[row.length - 2].options.fill = row[row.length - 1].options.fill = { color: "F7F7F8" };
       } else {
         const p = pct(r[1], r[0]);
@@ -297,10 +303,10 @@ pres.addSection({ title: S1 });
 {
   const s = content("Профіль і вставка: 2026 проти 2025", S1);
   const mk = (title, arr26, arr25, x, name) => {
-    const n = lastIdx(arr26) + 1;
+    const n = 12;
     s.addChart(pres.charts.LINE, [
       { name: "2025", labels: SHORT.slice(0, n), values: arr25.slice(0, n) },
-      { name: "2026", labels: SHORT.slice(0, n), values: arr26.slice(0, n).map(r => Math.round(r[1])) },
+      { name: "2026", labels: SHORT.slice(0, n), values: arr26.slice(0, n) },
     ], {
       x, y: 1.05, w: 4.35, h: 3.5, showTitle: true, title, titleFontSize: 13, titleColor: HEX.dk1, titleFontFace: "+mn-lt",
       chartColors: [HEX.accent5, HEX.accent1], lineSize: 2.5, lineDataSymbol: "circle", lineDataSymbolSize: 6,
@@ -310,9 +316,9 @@ pres.addSection({ title: S1 });
       valGridLine: { color: "E3E4E7", size: 0.5 }, catGridLine: { style: "none" }, valAxisLineShow: false, objectName: name,
     });
   };
-  mk("Профіль ПВХ, пог. м (січ–жов)", PROF, PROF25, 0.5, "Графік профілю");
-  mk("Вставка, пог. м (січ–вер)", INS, INS25, 5.15, "Графік вставки");
-  s.addText(`Профіль: перше півріччя слабке (січень ${pct(PROF[0][1], PROF[0][0])}%, квітень ${pct(PROF[3][1], PROF[3][0])}% плану), з червня по вересень план перевиконували. Вставка: найкращий місяць березень — ${pct(INS[2][1], INS[2][0])}% плану.`,
+  mk("Профіль ПВХ, пог. м", PROF_F, PROF25, 0.5, "Графік профілю");
+  mk("Вставка, пог. м", INS_F, INS25, 5.15, "Графік вставки");
+  s.addText(`Профіль: ${fmt(Math.round(profY / 1000))} км за рік, січень–листопад +${fmt(growth(profJN26, profJN25), 1)}% до 2025; з червня майже щомісяця вище минулого року. Вставка: ${fmt(Math.round(insY / 1000))} км, січень–листопад +${fmt(growth(insJN26, insJN25), 1)}%. План з жовтня/листопада замінили на інші позиції, тому тут — приріст. Грудень на 21.12.`,
     { x: 0.5, y: 4.6, w: 9.0, h: 0.5, fontSize: 11, color: C.text2, margin: 0, valign: "top", isTextBox: true, objectName: "Висновок" });
 }
 
@@ -449,7 +455,7 @@ const shortName = (n) => n.split(" ").slice(0, 2).join(" ");
   RTN.forEach((r, i) => {
     const d = RT[r[0]], y = 1.0 + i * 1.3, dark = i === 0;
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 6.4, y, w: 3.1, h: 1.18, rectRadius: 0.08, fill: { color: dark ? C.text1 : C.background2 }, line: { type: "none" }, objectName: `${r[1]} картка` });
-    const sub = d.trips ? `${d.clients} клієнтів · ${d.trips} рейсів · ${fmt(d.total / d.trips / 1000)} тис. за рейс` : `${d.clients} клієнтів · відвантаження щомісяця`;
+    const sub = d.trips ? `${d.clients} клієнтів · ${d.trips} рейсів · ${fmt(d.total / d.trips / 1000)} тис. за рейс` : `${d.clients} клієнтів · ${d.days} днів з відвантаженням`;
     s.addText([
       { text: r[1] + "   ", options: { fontSize: 11, bold: true, color: dark ? C.accent5 : C.accent2 } },
       { text: `${fmt(d.total / tot * 100)}% маршрутів`, options: { fontSize: 10, color: dark ? C.accent5 : C.accent2, breakLine: true } },
