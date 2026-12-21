@@ -455,7 +455,7 @@ const shortName = (n) => n.split(" ").slice(0, 2).join(" ");
   RTN.forEach((r, i) => {
     const d = RT[r[0]], y = 1.0 + i * 1.3, dark = i === 0;
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 6.4, y, w: 3.1, h: 1.18, rectRadius: 0.08, fill: { color: dark ? C.text1 : C.background2 }, line: { type: "none" }, objectName: `${r[1]} картка` });
-    const sub = d.trips ? `${d.clients} клієнтів · ${d.trips} рейсів · ${fmt(d.total / d.trips / 1000)} тис. за рейс` : `${d.clients} клієнтів · ${d.days} днів з відвантаженням`;
+    const sub = d.trips ? `${d.clients} клієнтів · ${d.realTrips} рейсів · ${fmt(d.avgReal / 1000)} тис. за рейс` : `${d.clients} клієнтів · ${d.days} днів з відвантаженням`;
     s.addText([
       { text: r[1] + "   ", options: { fontSize: 11, bold: true, color: dark ? C.accent5 : C.accent2 } },
       { text: `${fmt(d.total / tot * 100)}% маршрутів`, options: { fontSize: 10, color: dark ? C.accent5 : C.accent2, breakLine: true } },
@@ -464,7 +464,7 @@ const shortName = (n) => n.split(" ").slice(0, 2).join(" ");
       { text: sub, options: { fontSize: 10, color: dark ? C.background1 : C.text2 } },
     ], { x: 6.55, y: y + 0.08, w: 2.85, h: 1.02, valign: "middle", margin: 0, isTextBox: true, objectName: `${r[1]} дані` });
   });
-  s.addText(`Разом ${fmt(tot / REV26 * 100, 1)}% виторгу компанії. Грудень — проміжні дані. Порівняння з 2025 додамо, коли буде вивантаження за 2025`, { x: 0.5, y: 4.95, w: 9.0, h: 0.22, fontSize: 9, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
+  s.addText(`Разом ${fmt(tot / REV26 * 100, 1)}% виторгу компанії. Рейс — день відвантаження від 10 тис. грн. Грудень — проміжні дані`, { x: 0.5, y: 4.95, w: 9.0, h: 0.22, fontSize: 9, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
 }
 {
   const s = content("Маршрути: головні клієнти", S2);
@@ -484,6 +484,80 @@ const shortName = (n) => n.split(" ").slice(0, 2).join(" ");
   });
   s.addText("Ризик: Франківськ і Вінниця тримаються на кількох клієнтах (у Вінниці один клієнт дає майже половину). Нововолинськ — найширша база. Варіант на 2027: нарощувати нових клієнтів уздовж маршрутів", { x: 0.5, y: 4.15, w: 9.0, h: 0.6, fontSize: 11, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: "Висновок" });
 }
+// картка з іконкою і саркастичним підписом
+const ICON = (n) => path.join(__dirname, "icons", n + ".png");
+function meme(slide, x, y, w, h, icon, circle, head, punch, name) {
+  slide.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.08, fill: { color: C.background2 }, line: { type: "none" }, objectName: name + " картка" });
+  const d = Math.min(0.9, h - 0.4);
+  slide.addShape(pres.shapes.OVAL, { x: x + 0.2, y: y + (h - d) / 2, w: d, h: d, fill: { color: circle }, line: { type: "none" }, objectName: name + " коло" });
+  slide.addImage({ path: ICON(icon), x: x + 0.2 + d * 0.25, y: y + (h - d) / 2 + d * 0.25, w: d * 0.5, h: d * 0.5, altText: name, objectName: name + " іконка" });
+  slide.addText([
+    { text: head, options: { fontSize: 12, bold: true, color: C.text1, breakLine: true } },
+    { text: punch, options: { fontSize: 11, italic: true, color: C.accent1, paraSpaceBefore: 4 } },
+  ], { x: x + d + 0.4, y: y + 0.1, w: w - d - 0.55, h: h - 0.2, valign: "middle", margin: 0, isTextBox: true, objectName: name + " текст" });
+}
+function routeDetail(key, title, memes) {
+  const d = RT[key];
+  const s = content(title, S2);
+  const g = d.groups.slice().reverse();
+  s.addChart(pres.charts.BAR, [{ name: "Частка", labels: g.map(x => x[0]), values: g.map(x => Math.round(x[1] / d.total * 1000) / 10) }], {
+    x: 0.3, y: 1.0, w: 4.5, h: 3.95, barDir: "bar", barGapWidthPct: 45, chartColors: g.map(x => ["Полотно", "Профіль"].includes(x[0]) ? HEX.accent1 : HEX.accent5),
+    showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: '0.0"%"', dataLabelFontSize: 10, dataLabelFontFace: "+mn-lt", dataLabelColor: HEX.dk2,
+    showTitle: true, title: "Що везли: частка виторгу", titleFontSize: 12, titleColor: HEX.dk2, titleFontFace: "+mn-lt",
+    catAxisLabelColor: HEX.dk2, catAxisLabelFontSize: 10, catAxisLabelFontFace: "+mn-lt", valAxisHidden: true,
+    valGridLine: { style: "none" }, catGridLine: { style: "none" }, showLegend: false, objectName: "Що везли",
+  });
+  const act = d.active.slice(0, 11);
+  const st = [
+    [`${d.realTrips}`, `рейсів за рік, у середньому ${fmt(d.avgReal / 1000)} тис. грн`],
+    [`${fmt(d.cptReal, 1)}`, "клієнта в одному рейсі"],
+    [`${Math.min(...act)}–${Math.max(...act)}`, "активних клієнтів на місяць (січ–лис)"],
+    [`+${fmt(growth(d.H2, d.H1))}%`, "друге півріччя до першого"],
+  ];
+  st.forEach((it, i) => {
+    const x = 5.1 + (i % 2) * 2.25, y = 1.0 + Math.floor(i / 2) * 0.95;
+    s.addText(it[0], { x, y, w: 2.1, h: 0.42, fontSize: 22, bold: true, color: C.text1, margin: 0, isTextBox: true, objectName: `${key} показник ${i + 1}` });
+    s.addText(it[1], { x, y: y + 0.42, w: 2.1, h: 0.42, fontSize: 10, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: `${key} підпис ${i + 1}` });
+  });
+  memes.forEach((m, i) => meme(s, 5.1, 2.95 + i * 1.0, 4.4, 0.9, m[0], m[1], m[2], m[3], `${key} жарт ${i + 1}`));
+}
+{
+  const f = RT["Франківськ"], n = RT["Нововолинськ"];
+  const g = (d, k) => (d.groups.find(x => x[0] === k) || [k, 0])[1];
+  routeDetail("Франківськ", "Івано-Франківськ: детально", [
+    ["crown", C.accent6, `Один клієнт — ${fmt(f.top[0][1] / f.total * 100)}% маршруту`, "Якщо він піде у відпустку, у відпустку піде і маршрут"],
+    ["search", C.text1, `${f.one} клієнтів брали 1–2 рази, ще ${f.smallDays} днів — до 10 тис. грн`, "Бус не таксі, але дуже старається ним бути"],
+  ]);
+  routeDetail("Нововолинськ", "Нововолинськ: детально", [
+    ["clock", C.accent6, `${Math.min(...n.realPerMonth.slice(0, 11))}–${Math.max(...n.realPerMonth)} рейси щомісяця, ${fmt(n.cptReal, 1)} клієнта в кожному`, "Ходить як годинник. Аж підозріло стабільно"],
+    ["curtain", C.text1, `Гардини — ${fmt(g(n, "Гардини") / n.total * 100)}% виторгу, у Франківську — ${fmt(g(f, "Гардини") / f.total * 100)}%`, "Нововолинськ, схоже, шторам не довіряє"],
+  ]);
+  // Цілі на 2027 — розрахунок
+  const s = content("Маршрути: цілі на 2027 (розрахунок)", S2);
+  const H = (t, al = "left") => ({ text: t, options: { bold: true, color: C.background1, fill: { color: C.text1 }, align: al, valign: "middle" } });
+  const perCM = (d) => d.total / d.active.reduce((a, b) => a + b, 0); // виторг на одного активного клієнта в місяць
+  const tgtAct = { "Франківськ": 18, "Нововолинськ": 24 };
+  const extra = { "Франківськ": ["вставка", g(f, "Профіль") * (g(n, "Вставка") / g(n, "Профіль")) - g(f, "Вставка")], "Нововолинськ": ["гардини", n.total * (g(f, "Гардини") / f.total) - g(n, "Гардини")] };
+  const rows = [[H("Маршрут"), H("2026, млн", "right"), H("Мінімум: темп 2-го півріччя", "center"), H("Ціль: активні клієнти щомісяця", "center"), H("Резерв у товарі", "center")]];
+  RTN.slice(0, 2).forEach(([k, nm]) => {
+    const d = RT[k], min = d.H2 * 2, goal = perCM(d) * tgtAct[k] * 12;
+    rows.push([
+      { text: nm, options: { bold: true, color: C.text1 } },
+      { text: fmt(d.total / 1e6, 2), options: { align: "right", color: C.text1 } },
+      { text: [{ text: `${fmt(min / 1e6, 2)} млн`, options: { bold: true, color: C.text1, breakLine: true } }, { text: `+${fmt(growth(min, d.total))}%`, options: { color: C.accent2, fontSize: 9 } }], options: { align: "center" } },
+      { text: [{ text: `${fmt(goal / 1e6, 2)} млн`, options: { bold: true, color: C.accent1, breakLine: true } }, { text: `${tgtAct[k]} клієнтів × ${fmt(perCM(d) / 1000, 1)} тис./міс, +${fmt(growth(goal, d.total))}%`, options: { color: C.accent2, fontSize: 9 } }], options: { align: "center" } },
+      { text: [{ text: `+${fmt(extra[k][1] / 1000)} тис. грн`, options: { bold: true, color: C.text1, breakLine: true } }, { text: k === "Франківськ" ? "вставки на профіль, як у Нововолинську" : "гардини до частки Франківська", options: { color: C.accent2, fontSize: 9 } }], options: { align: "center" } },
+    ]);
+  });
+  s.addTable(rows, { x: 0.5, y: 1.0, w: 9.0, colW: [1.6, 1.0, 2.0, 2.4, 2.0], fontSize: 11, fontFace: "Calibri", rowH: [0.45, 0.62, 0.62], border: { type: "solid", pt: 0.5, color: "E3E4E7" }, margin: [0.03, 0.08, 0.03, 0.08], valign: "middle", objectName: "Цілі маршрутів" });
+  s.addText([
+    { text: "Мінімум", options: { bold: true, color: C.text1 } }, { text: " — якщо весь 2027 працювати як у липні–грудні 2026.  ", options: { color: C.text2 } },
+    { text: "Ціль", options: { bold: true, color: C.accent1 } }, { text: " — тримати стільки активних клієнтів щомісяця, скільки було в найкращі місяці (жовтень–листопад), з тим самим середнім чеком.", options: { color: C.text2 } },
+  ], { x: 0.5, y: 2.85, w: 9.0, h: 0.5, fontSize: 11, margin: 0, valign: "top", isTextBox: true, objectName: "Пояснення" });
+  meme(s, 0.5, 3.55, 4.4, 1.25, "snow", C.accent6, `Січень–лютий: ${Math.min(f.active[0], f.active[1])}–${Math.max(f.active[0], f.active[1])} активних клієнтів у Франківську проти ${f.active[10]} у листопаді`, "План на зиму: не дати клієнтам впасти в сплячку разом з ведмедями", "Цілі жарт 1");
+  meme(s, 5.1, 3.55, 4.4, 1.25, "target", C.text1, `${f.one + n.one} клієнтів на двох маршрутах брали лише 1–2 рази`, "Вони вже знають дорогу до нас. Лишилось нагадати", "Цілі жарт 2");
+}
+
 // ---- Клієнти
 const H8 = (t, al = "left") => ({ text: t, options: { bold: true, color: C.background1, fill: { color: C.text1 }, align: al } });
 const chg = (a, b) => {
