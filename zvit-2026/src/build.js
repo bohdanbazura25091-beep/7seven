@@ -1,0 +1,486 @@
+const pptxgen = require("pptxgenjs");
+const path = require("path");
+const { applyTheme } = require("./apply_theme.js");
+
+const OUT = process.argv[2] || "deck.pptx";
+const LOGO_DARK = path.join(__dirname, "logo_color_light.png"); // для світлих слайдів
+const LOGO_WHITE = path.join(__dirname, "logo_color_dark.png"); // для темних слайдів
+
+// ---------- Theme ----------
+const THEME = {
+  name: "7Seven 2026",
+  headFontFace: "Arial",
+  bodyFontFace: "Calibri",
+  colors: {
+    dk1: "09080D", lt1: "FFFFFF", dk2: "3A3D42", lt2: "F2F2F3",
+    accent1: "E8174F", // фірмовий рожевий
+    accent2: "6B6F76", // gray
+    accent3: "2E7D4F", // good
+    accent4: "C0392B", // bad
+    accent5: "B9BCC2",
+    accent6: "6A3394",
+    hlink: "E8174F", folHlink: "6B6F76",
+  },
+};
+const HEX = THEME.colors;
+
+// ---------- Data (from "Виконання планів 2026 рік.xlsx") ----------
+const MONTHS = ["Січень","Лютий","Березень","Квітень","Травень","Червень","Липень","Серпень","Вересень","Жовтень","Листопад","Грудень"];
+const SHORT = ["Січ","Лют","Бер","Кві","Тра","Чер","Лип","Сер","Вер","Жов","Лис","Гру"];
+// [plan, fact] ; null = ще немає даних ; Грудень площа — проміжний
+// факт квадратури — з 1С (квадратура_26.xlsx), план — з таблиці планів
+const AREA = [[32000,25305],[29000,30246],[41000,42882],[40500,35434],[44500,40147],[44500,47310],[59000,48553],[50000,47056],[49000,50051],[48000,44310],[45000,40489],[45000,30316]];
+const PROF = [[32000,16514],[29000,17073],[41000,46826],[43335,23691],[47615,34833],[47615,53688],[67850,58443],[57500,65983],[56350,68688],[55200,46475.6],null,null];
+const INS  = [[36800,29798],[33350,25591],[41000,55554],[46575,34769],[51175,39249],[51175,44049],[67850,49702],[57599,44075],[56350,62267],null,null,null];
+const DEC_PARTIAL = true; // грудень 2026 ще триває (станом на 21.12)
+
+// 2025 помісячний факт (зі звіту 2025)
+const AREA25 = [27020,25104,32225,29049,35800,34643,46008,43574,46250,42497,37893,39973];
+const PROF25 = [26580,24197,31795,28992,28993,26991,36259,43473,46250,42497,27350,34945];
+const INS25  = [26103,30491,35614,27987,29473,29009,49249,39247,48858,44814,53883,42045];
+
+const AREA_YEARS = [[2016,68094],[2017,115760],[2018,163829],[2019,175270],[2020,202242],[2021,256086],[2022,181837],[2023,285518],[2024,334035],[2025,440014]];
+const REV_YEARS = [[2020,11984348],[2021,18979511],[2022,31962157],[2023,42740641],[2024,52217554],[2025,71939254]];
+
+// Додаткові позиції у планах (план, факт) по місяцях (індекс 0..11)
+const EXTRA = [
+  ["Профіль тіньовий XL", {5:[3000,340],6:[3000,322.5],7:[3000,460],8:[3000,1492.5],9:[2500,2765],10:[3000,773]}],
+  ["Гардина ПВХ F9",      {8:[1300,1311],9:[1300,666],10:[1300,965],11:[1300,302]}],
+  ["Платформи",           {2:[11000,11872],5:[12000,9737]}],
+  ["Малан",               {3:[120000,76983],4:[120000,88676]}],
+  ["Клей Cosmofen",       {1:[900,578],2:[900,734],3:[900,547]}],
+  ["3Д елементи / кути",  {0:[450,428],1:[450,452]}],
+  ["Кути XL",             {6:[100,17],7:[100,70]}],
+  ["Профіль ПВХ XL",      {4:[5000,935]}],
+  ["Скошений / круглий",  {10:[200,160],11:[230,55]}],
+  ["Брус ПВХ",            {11:[1500,62.5]}],
+  ["Бочкові світильники", {0:[200,11]}],
+];
+
+// ---------- helpers ----------
+const fmt = (n, d = 0) => n.toLocaleString("uk-UA", { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\u00a0/g, " ");
+const pct = (f, p) => Math.round((f / p) * 100);
+const sumRange = (arr, n, idx) => arr.slice(0, n).reduce((s, r) => s + (Array.isArray(r) ? r[idx] : r), 0);
+const lastIdx = (arr) => arr.reduce((m, r, i) => (r ? i : m), -1);
+
+const pres = new pptxgen();
+pres.layout = "LAYOUT_16x9"; // 10 x 5.625
+pres.author = "7-Seven";
+pres.company = "7-Seven";
+pres.title = "Звітність 2026 року компанії 7-Seven";
+pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
+const C = pres.SchemeColor;
+
+// ---------- Layouts ----------
+pres.defineSlideMaster({
+  title: "TITLE_DARK",
+  background: { color: C.text1 },
+  objects: [
+    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 2.75, w: 8.8, h: 0.9, fontSize: 40, bold: true, color: C.background1, align: "center", valign: "middle" }, text: "" } },
+    { placeholder: { options: { name: "body", type: "body", x: 0.6, y: 3.65, w: 8.8, h: 0.5, fontSize: 18, color: C.accent5, align: "center", valign: "top" }, text: "" } },
+  ],
+});
+pres.defineSlideMaster({
+  title: "SECTION_DARK",
+  background: { color: C.text1 },
+  objects: [
+    { placeholder: { options: { name: "title", type: "title", x: 1.6, y: 2.05, w: 7.8, h: 0.9, fontSize: 36, bold: true, color: C.background1, align: "left", valign: "middle" }, text: "" } },
+    { placeholder: { options: { name: "body", type: "body", x: 1.6, y: 2.95, w: 7.8, h: 0.6, fontSize: 16, color: C.accent5, align: "left", valign: "top" }, text: "" } },
+  ],
+  slideNumber: { x: 9.2, y: 5.2, w: 0.5, h: 0.3, fontSize: 10, color: C.accent5, align: "right" },
+});
+pres.defineSlideMaster({
+  title: "CONTENT",
+  background: { color: C.background1 },
+  objects: [
+    { image: { path: LOGO_DARK, x: 8.5, y: 5.16, w: 1.0, h: 0.294 } },
+    { placeholder: { options: { name: "title", type: "title", x: 0.5, y: 0.3, w: 9.0, h: 0.6, fontSize: 26, bold: true, color: C.text1, align: "left", valign: "middle", margin: 0 }, text: "" } },
+  ],
+  slideNumber: { x: 0.5, y: 5.2, w: 0.5, h: 0.3, fontSize: 10, color: C.accent2, align: "left" },
+});
+
+const content = (title, section) => {
+  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: section });
+  s.addText(title, { placeholder: "title" });
+  return s;
+};
+
+// Placeholder card for data to be added in January
+function todo(slide, x, y, w, h, heading, items, name) {
+  slide.addShape(pres.shapes.ROUNDED_RECTANGLE, {
+    x, y, w, h, rectRadius: 0.08, fill: { color: C.background2 },
+    line: { color: C.accent5, width: 1.25, dashType: "dash" }, objectName: name + " рамка",
+  });
+  slide.addText([
+    { text: "ДОДАМО В СІЧНІ", options: { fontSize: 10, bold: true, color: C.accent1, charSpacing: 1.5, breakLine: true } },
+    { text: heading, options: { fontSize: 15, bold: true, color: C.text1, breakLine: true, paraSpaceBefore: 4 } },
+    ...items.map((t, i) => ({ text: t, options: { fontSize: 12, color: C.text2, bullet: true, paraSpaceBefore: 3, breakLine: i < items.length - 1 } })),
+  ], { x: x + 0.2, y: y + 0.15, w: w - 0.4, h: h - 0.3, valign: "top", isTextBox: true, objectName: name + " текст" });
+}
+
+// big stat card
+function stat(slide, x, y, w, h, value, unit, label, sub, name, dark = false) {
+  slide.addShape(pres.shapes.ROUNDED_RECTANGLE, {
+    x, y, w, h, rectRadius: 0.08, fill: { color: dark ? C.text1 : C.background2 }, line: { type: "none" }, objectName: name + " картка",
+  });
+  slide.addText([
+    { text: value, options: { fontSize: 34, bold: true, color: dark ? C.background1 : C.text1, fontFace: "Arial" } },
+    { text: " " + unit, options: { fontSize: 14, bold: true, color: C.accent1 } },
+  ], { x: x + 0.2, y: y + 0.2, w: w - 0.4, h: 0.65, valign: "middle", margin: 0, isTextBox: true, objectName: name + " число" });
+  slide.addText(label, { x: x + 0.2, y: y + 0.9, w: w - 0.4, h: 0.35, fontSize: 13, bold: true, color: dark ? C.background1 : C.text1, margin: 0, valign: "top", isTextBox: true, objectName: name + " підпис" });
+  slide.addText(sub, { x: x + 0.2, y: y + 1.25, w: w - 0.4, h: h - 1.35, fontSize: 11, color: dark ? C.accent5 : C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: name + " примітка" });
+}
+
+const pctColors = (p) => p >= 100 ? { fill: "D6EFDD", color: "1E6B3A" } : p >= 85 ? { fill: "FBEBC4", color: "7A5600" } : { fill: "F6D3CE", color: "9B2A1E" };
+
+// ---------- computed ----------
+const areaN = AREA.length; // incl. partial Dec
+const areaFull = 11; // Jan–Nov complete
+const area2026toDate = sumRange(AREA, areaN, 1);
+const areaJanNov26 = sumRange(AREA, areaFull, 1), areaJanNov25 = sumRange(AREA25, areaFull);
+const profN = lastIdx(PROF) + 1, insN = lastIdx(INS) + 1;
+const prof26 = sumRange(PROF, profN, 1), prof25 = sumRange(PROF25, profN);
+const ins26 = sumRange(INS, insN, 1), ins25 = sumRange(INS25, insN);
+const growth = (a, b) => ((a / b - 1) * 100);
+const fulfil = (arr, n) => (sumRange(arr, n, 1) / sumRange(arr, n, 0)) * 100;
+
+// =====================================================================
+// 1. Title
+pres.addSection({ title: "Титул" });
+{
+  const s = pres.addSlide({ masterName: "TITLE_DARK", sectionTitle: "Титул" });
+  s.addImage({ path: LOGO_WHITE, x: 2.7, y: 0.85, w: 4.6, h: 1.35, objectName: "Логотип 7Seven" });
+  s.addText([{ text: "Звітність " }, { text: "2026", options: { color: C.accent1 } }, { text: " року" }], { placeholder: "title" });
+  s.addText("компанії 7-Seven", { placeholder: "body" });
+  s.addNotes("Титульний слайд річного звіту за 2026 рік.");
+}
+
+// 2. Contents
+{
+  const s = content("Зміст", "Титул");
+  const items = [["01", "Результати року", "обсяги, виконання планів, динаміка"], ["02", "Аналіз роботи", "маршрути, продажі, клієнти"], ["03", "Покращення роботи", "що зробили у 2026 році"], ["04", "Плани на 2027 рік", "цілі та кроки"]];
+  items.forEach((it, i) => {
+    const x = 0.5 + i * 2.3, y = 1.5;
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w: 2.0, h: 2.9, rectRadius: 0.08, fill: { color: i === 0 ? C.text1 : C.background2 }, line: { type: "none" }, objectName: `Розділ ${i + 1} картка` });
+    s.addText(it[0], { x: x + 0.2, y: y + 0.25, w: 1.6, h: 0.8, fontSize: 40, bold: true, color: C.accent1, margin: 0, isTextBox: true, objectName: `Розділ ${i + 1} номер` });
+    s.addText(it[1], { x: x + 0.2, y: y + 1.25, w: 1.6, h: 0.75, fontSize: 16, bold: true, color: i === 0 ? C.background1 : C.text1, margin: 0, valign: "top", isTextBox: true, objectName: `Розділ ${i + 1} назва` });
+    s.addText(it[2], { x: x + 0.2, y: y + 2.0, w: 1.6, h: 0.7, fontSize: 11, color: i === 0 ? C.accent5 : C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: `Розділ ${i + 1} опис` });
+  });
+}
+
+// =====================================================================
+// Section 1
+const S1 = "Результати року";
+pres.addSection({ title: S1 });
+{
+  const s = pres.addSlide({ masterName: "SECTION_DARK", sectionTitle: S1 });
+  s.addText("01", { x: 0.6, y: 2.05, w: 0.9, h: 0.9, fontSize: 36, bold: true, color: C.accent1, margin: 0, valign: "middle", isTextBox: true, objectName: "Номер розділу" });
+  s.addText("Результати 2026 року", { placeholder: "title" });
+  s.addText("Обсяги, виконання планів і динаміка за роками", { placeholder: "body" });
+}
+
+// 3. Headline results
+{
+  const s = content("Результати 2026 року", S1);
+  stat(s, 0.5, 1.2, 2.85, 2.2, fmt(Math.round(area2026toDate / 1000)), "тис. м²", "стель зробили",
+    `Станом на 21.12, грудень ще триває. Січень–листопад: ${fmt(Math.round(areaJanNov26 / 1000))} тис. м², +${fmt(growth(areaJanNov26, areaJanNov25), 1)}% до того ж періоду 2025`, "Квадратура", true);
+  stat(s, 3.575, 1.2, 2.85, 2.2, fmt(Math.round(prof26 / 1000)), "км", "профілю ПВХ продали",
+    `Січень–жовтень. +${fmt(growth(prof26, prof25), 1)}% до січня–жовтня 2025. Листопад і грудень додамо`, "Профіль");
+  stat(s, 6.65, 1.2, 2.85, 2.2, fmt(Math.round(ins26 / 1000)), "км", "вставки продали",
+    `Січень–вересень. +${fmt(growth(ins26, ins25), 1)}% до січня–вересня 2025. Жовтень–грудень додамо`, "Вставка");
+  s.addText([
+    { text: "Вже зараз за квадратурою 2026 рік більший за весь 2025-й: ", options: { color: C.text2 } },
+    { text: `${fmt(area2026toDate)} м² проти ${fmt(440014)} м²`, options: { bold: true, color: C.text1 } },
+  ], { x: 0.5, y: 3.7, w: 9.0, h: 0.5, fontSize: 14, margin: 0, valign: "middle", isTextBox: true, objectName: "Висновок" });
+  s.addText("Підсумкові річні цифри оновимо після закриття грудня.", { x: 0.5, y: 4.2, w: 9.0, h: 0.35, fontSize: 11, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
+}
+
+// 4. Monthly plan table
+{
+  const s = content("Виконання місячних планів", S1);
+  const hdr = (t, o = {}) => ({ text: t, options: { bold: true, color: C.background1, fill: { color: C.text1 }, align: "center", ...o } });
+  const sub = (t) => ({ text: t, options: { bold: true, color: C.text2, fill: { color: C.background2 }, align: "center" } });
+  const rows = [
+    [hdr("", { rowspan: 2 }), hdr("Квадратура, м²", { colspan: 3 }), hdr("Профіль, пог. м", { colspan: 3 }), hdr("Вставка, пог. м", { colspan: 3 })],
+    [sub("План"), sub("Факт"), sub("%"), sub("План"), sub("Факт"), sub("%"), sub("План"), sub("Факт"), sub("%")],
+  ];
+  MONTHS.forEach((m, i) => {
+    const row = [{ text: m, options: { bold: true, color: C.text1, align: "left" } }];
+    [AREA, PROF, INS].forEach((arr) => {
+      const r = arr[i];
+      const partial = DEC_PARTIAL && i === 11;
+      if (!r) {
+        row.push({ text: "—", options: { color: C.accent5, align: "right" } }, { text: "—", options: { color: C.accent5, align: "right" } }, { text: "січень", options: { color: C.accent1, italic: true, align: "center" } });
+      } else {
+        const p = pct(r[1], r[0]);
+        const pc = partial ? { fill: "EDEDEF", color: "6B6F76" } : pctColors(p);
+        row.push({ text: fmt(r[0]), options: { align: "right", color: C.text2 } }, { text: fmt(Math.round(r[1])) + (partial ? "*" : ""), options: { align: "right", color: C.text1 } },
+          { text: p + "%", options: { align: "center", bold: true, fill: { color: pc.fill }, color: pc.color } });
+      }
+    });
+    rows.push(row);
+  });
+  s.addTable(rows, {
+    x: 0.5, y: 1.05, w: 9.0, colW: [1.0, 0.86, 0.86, 0.95, 0.86, 0.86, 0.95, 0.86, 0.86, 0.95].map(v => v * 9.0 / 9.01),
+    fontSize: 9, fontFace: "Calibri", rowH: 0.24, border: { type: "solid", pt: 0.5, color: "D9DADD" }, margin: [0.01, 0.05, 0.01, 0.05], valign: "middle", objectName: "Таблиця планів",
+  });
+  s.addText([
+    { text: "* грудень станом на 21.12, місяць ще триває     ", options: { color: C.accent2 } },
+    { text: " ≥100% ", options: { color: "1E6B3A", bold: true, highlight: "D6EFDD" } }, { text: "  " },
+    { text: " 85–99% ", options: { color: "7A5600", bold: true, highlight: "FBEBC4" } }, { text: "  " },
+    { text: " <85% ", options: { color: "9B2A1E", bold: true, highlight: "F6D3CE" } },
+  ], { x: 0.5, y: 4.75, w: 7.5, h: 0.25, fontSize: 9, margin: 0, isTextBox: true, objectName: "Легенда" });
+}
+
+// 5. Area plan vs fact chart
+{
+  const s = content("Квадратура: план і факт по місяцях", S1);
+  s.addChart(pres.charts.BAR, [
+    { name: "План", labels: SHORT, values: AREA.map(r => r[0]) },
+    { name: "Факт", labels: SHORT, values: AREA.map(r => r[1]) },
+  ], {
+    x: 0.5, y: 1.05, w: 6.1, h: 3.9, barDir: "col", barGrouping: "clustered", barGapWidthPct: 60,
+    chartColors: [HEX.accent5, HEX.dk1], showLegend: true, legendPos: "t", legendFontSize: 10, legendFontFace: "+mn-lt", legendColor: HEX.dk2,
+    catAxisLabelColor: HEX.accent2, valAxisLabelColor: HEX.accent2, catAxisLabelFontSize: 10, valAxisLabelFontSize: 9,
+    catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt", valAxisLabelFormatCode: "#,##0",
+    valGridLine: { color: "E3E4E7", size: 0.5 }, catGridLine: { style: "none" }, valAxisLineShow: false,
+    objectName: "Графік квадратури",
+  });
+  const best = AREA.slice(0, 11).map((r, i) => [pct(r[1], r[0]), i]).sort((a, b) => b[0] - a[0]);
+  const hit = AREA.slice(0, 11).filter(r => r[1] >= r[0]).length;
+  const items = [
+    [`${fmt(fulfil(AREA, 11), 1)}%`, "виконання річного плану за січень–листопад"],
+    [`${hit} з 11`, "місяців план виконано на 100%+"],
+    [`${MONTHS[best[0][1]]}`, `найкращий місяць: ${best[0][0]}% плану`],
+    [`${MONTHS[best[best.length - 1][1]]}`, `найслабший місяць: ${best[best.length - 1][0]}% плану`],
+  ];
+  items.forEach((it, i) => {
+    const y = 1.1 + i * 0.95;
+    s.addText(it[0], { x: 6.9, y, w: 2.6, h: 0.45, fontSize: 22, bold: true, color: C.text1, margin: 0, isTextBox: true, objectName: `Факт ${i + 1} число` });
+    s.addText(it[1], { x: 6.9, y: y + 0.45, w: 2.6, h: 0.4, fontSize: 11, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: `Факт ${i + 1} підпис` });
+  });
+  s.addText("Грудень — проміжні дані на 21.12", { x: 0.5, y: 4.95, w: 6, h: 0.22, fontSize: 9, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
+}
+
+// 5b. Структура квадратури (1С)
+{
+  const s = content("Структура квадратури 2026 року", S1);
+  s.addChart(pres.charts.DOUGHNUT, [{ name: "Фактура", labels: ["Мат", "Сатин", "Лак"], values: [338283, 86788, 56086] }], {
+    x: 0.4, y: 1.0, w: 3.3, h: 3.4, holeSize: 58, chartColors: [HEX.dk1, HEX.accent1, HEX.accent6, HEX.accent5],
+    showPercent: true, showValue: false, showLabel: false, dataLabelColor: "FFFFFF", dataLabelFontSize: 10, dataLabelFontFace: "+mn-lt",
+    showLegend: true, legendPos: "b", legendFontSize: 10, legendFontFace: "+mn-lt", legendColor: HEX.dk2,
+    showTitle: true, title: "За фактурою", titleFontSize: 12, titleColor: HEX.dk2, titleFontFace: "+mn-lt", objectName: "Діаграма фактур",
+  });
+  s.addChart(pres.charts.BAR, [
+    { name: "Premium", labels: SHORT, values: [14979,18945,28981,22506,25355,28790,30424,29948,33692,28383,24448,18975] },
+    { name: "Classic", labels: SHORT, values: [10261,11233,13861,12891,14754,18410,17950,17024,16311,15879,16009,11200] },
+  ], {
+    x: 3.9, y: 1.0, w: 5.6, h: 3.4, barDir: "col", barGrouping: "stacked", barGapWidthPct: 50, chartColors: [HEX.dk1, HEX.accent1],
+    showLegend: true, legendPos: "b", legendFontSize: 10, legendFontFace: "+mn-lt", legendColor: HEX.dk2,
+    showTitle: true, title: "Premium і Classic по місяцях, м²", titleFontSize: 12, titleColor: HEX.dk2, titleFontFace: "+mn-lt",
+    catAxisLabelColor: HEX.accent2, valAxisLabelColor: HEX.accent2, catAxisLabelFontSize: 9, valAxisLabelFontSize: 9,
+    catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt", valAxisLabelFormatCode: "#,##0",
+    valGridLine: { color: "E3E4E7", size: 0.5 }, catGridLine: { style: "none" }, valAxisLineShow: false, objectName: "Графік Premium Classic",
+  });
+  s.addText([
+    { text: "Premium 63%, Classic 37% площі. ", options: { bold: true, color: C.text1 } },
+    { text: "Найбільші позиції: Premium МАТТ M 303 — 192 тис. м² (40%), Classic МАТТ M 303 — 135 тис. м² (28%), Premium S 303 — 52 тис. м² (11%). Відріз — 7% площі.", options: { color: C.text2 } },
+  ], { x: 0.5, y: 4.5, w: 9.0, h: 0.55, fontSize: 11, margin: 0, valign: "top", isTextBox: true, objectName: "Висновок" });
+}
+
+// 6. Profile & insert dynamics vs 2025
+{
+  const s = content("Профіль і вставка: 2026 проти 2025", S1);
+  const mk = (title, arr26, arr25, x, name) => {
+    const n = lastIdx(arr26) + 1;
+    s.addChart(pres.charts.LINE, [
+      { name: "2025", labels: SHORT.slice(0, n), values: arr25.slice(0, n) },
+      { name: "2026", labels: SHORT.slice(0, n), values: arr26.slice(0, n).map(r => Math.round(r[1])) },
+    ], {
+      x, y: 1.05, w: 4.35, h: 3.5, showTitle: true, title, titleFontSize: 13, titleColor: HEX.dk1, titleFontFace: "+mn-lt",
+      chartColors: [HEX.accent5, HEX.accent1], lineSize: 2.5, lineDataSymbol: "circle", lineDataSymbolSize: 6,
+      showLegend: true, legendPos: "t", legendFontSize: 10, legendFontFace: "+mn-lt", legendColor: HEX.dk2,
+      catAxisLabelColor: HEX.accent2, valAxisLabelColor: HEX.accent2, catAxisLabelFontSize: 9, valAxisLabelFontSize: 9,
+      catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt", valAxisLabelFormatCode: "#,##0",
+      valGridLine: { color: "E3E4E7", size: 0.5 }, catGridLine: { style: "none" }, valAxisLineShow: false, objectName: name,
+    });
+  };
+  mk("Профіль ПВХ, пог. м (січ–жов)", PROF, PROF25, 0.5, "Графік профілю");
+  mk("Вставка, пог. м (січ–вер)", INS, INS25, 5.15, "Графік вставки");
+  s.addText(`Профіль: перше півріччя слабке (січень ${pct(PROF[0][1], PROF[0][0])}%, квітень ${pct(PROF[3][1], PROF[3][0])}% плану), з червня по вересень план перевиконували. Вставка: найкращий місяць березень — ${pct(INS[2][1], INS[2][0])}% плану.`,
+    { x: 0.5, y: 4.6, w: 9.0, h: 0.5, fontSize: 11, color: C.text2, margin: 0, valign: "top", isTextBox: true, objectName: "Висновок" });
+}
+
+// 7. Area by years
+{
+  const s = content("Приріст квадратури по роках", S1);
+  const labels = [...AREA_YEARS.map(r => String(r[0])), "2026*"];
+  const vals = [...AREA_YEARS.map(r => r[1]), area2026toDate];
+  s.addChart(pres.charts.BAR, [{ name: "Площа, м²", labels, values: vals }], {
+    x: 0.5, y: 1.05, w: 6.4, h: 3.9, barDir: "col", barGapWidthPct: 45,
+    chartColors: [...Array(10).fill(HEX.accent5), HEX.accent1], invertedColors: [HEX.accent5],
+    showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 8, dataLabelColor: HEX.dk2, dataLabelFontFace: "+mn-lt", dataLabelFormatCode: "#,##0",
+    showLegend: false, catAxisLabelColor: HEX.accent2, catAxisLabelFontSize: 10, catAxisLabelFontFace: "+mn-lt",
+    valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" }, objectName: "Графік площі по роках",
+  });
+  stat(s, 7.2, 1.15, 2.3, 1.75, "×" + fmt(area2026toDate / AREA_YEARS[0][1], 1), "", "з 2016 року", "площа зросла у стільки разів", "Ріст з 2016");
+  stat(s, 7.2, 3.1, 2.3, 1.75, "+" + fmt(growth(area2026toDate, 440014), 1), "%", "до 2025 року", "вже зараз, без кінця грудня", "Ріст до 2025", true);
+  s.addText("* 2026 — станом на 21.12", { x: 0.5, y: 4.95, w: 5, h: 0.22, fontSize: 9, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
+}
+
+// 8. Revenue by years
+{
+  const s = content("Приріст виторгу по роках", S1);
+  s.addChart(pres.charts.BAR, [{ name: "Виторг, млн грн", labels: REV_YEARS.map(r => String(r[0])), values: REV_YEARS.map(r => +(r[1] / 1e6).toFixed(1)) }], {
+    x: 0.5, y: 1.05, w: 5.6, h: 3.9, barDir: "col", barGapWidthPct: 45, chartColors: [HEX.dk1],
+    showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 10, dataLabelColor: HEX.dk2, dataLabelFontFace: "+mn-lt", dataLabelFormatCode: "0.0",
+    showLegend: false, showTitle: true, title: "Виторг, млн грн", titleFontSize: 12, titleColor: HEX.dk2, titleFontFace: "+mn-lt",
+    catAxisLabelColor: HEX.accent2, catAxisLabelFontSize: 10, catAxisLabelFontFace: "+mn-lt",
+    valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" }, objectName: "Графік виторгу",
+  });
+  todo(s, 6.4, 1.15, 3.1, 2.6, "Виторг 2026 року", ["сума за рік, грн", "приріст до 2025 у % і грн", "стовпчик 2026 на графіку"], "Виторг 2026");
+  s.addText("2025 рік: 71,9 млн грн, +37,8% до 2024", { x: 6.4, y: 4.0, w: 3.1, h: 0.5, fontSize: 11, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: "Довідка 2025" });
+}
+
+// 9. Comparison table 2023–2026
+{
+  const s = content("Порівняння з попередніми роками", S1);
+  const H = (t) => ({ text: t, options: { bold: true, color: C.background1, fill: { color: C.text1 }, align: "center" } });
+  const r = (label, vals, v26, unit) => [
+    { text: label, options: { bold: true, color: C.text1 } },
+    ...vals.map(v => ({ text: fmt(Math.round(v)), options: { align: "right", color: C.text2 } })),
+    v26 ? { text: v26, options: { align: "right", bold: true, color: C.text1, fill: { color: "FBEBC4" } } } : { text: "січень", options: { align: "center", italic: true, color: C.accent1, fill: { color: C.background2 } } },
+    v26 ? { text: unit, options: { align: "center", color: C.text2 } } : { text: "—", options: { align: "center", color: C.accent5 } },
+  ];
+  const rows = [
+    [H("Показник"), H("2023"), H("2024"), H("2025"), H("2026"), H("2026 до 2025")],
+    r("Квадратура, м²", [285518, 334035, 440014], fmt(area2026toDate) + "*", "+" + fmt(growth(area2026toDate, 440014), 1) + "%*"),
+    r("Профіль, пог. м", [262039, 362562, 391500], null),
+    r("Вставка, пог. м", [286554, 374579, 452400], null),
+    r("Виторг, грн", [42740641, 52217554, 71939254], null),
+  ];
+  s.addTable(rows, { x: 0.5, y: 1.2, w: 9.0, colW: [1.9, 1.35, 1.35, 1.35, 1.55, 1.5], fontSize: 13, fontFace: "Calibri", rowH: 0.5, border: { type: "solid", pt: 0.5, color: "D9DADD" }, margin: [0.02, 0.1, 0.02, 0.1], valign: "middle", objectName: "Таблиця порівняння" });
+  s.addText("* станом на 21.12. Профіль, вставку й виторг за повний 2026 рік внесемо в січні.", { x: 0.5, y: 4.0, w: 9.0, h: 0.3, fontSize: 11, italic: true, color: C.accent2, margin: 0, isTextBox: true, objectName: "Примітка" });
+}
+
+// 10. Extra product plans heatmap
+{
+  const s = content("Додаткові позиції в планах 2026 року", S1);
+  const rows = [[{ text: "Позиція", options: { bold: true, color: C.background1, fill: { color: C.text1 } } }, ...SHORT.map(m => ({ text: m, options: { bold: true, color: C.background1, fill: { color: C.text1 }, align: "center" } }))]];
+  EXTRA.forEach(([name, data]) => {
+    const row = [{ text: name, options: { bold: true, color: C.text1 } }];
+    for (let i = 0; i < 12; i++) {
+      const d = data[i];
+      if (!d) { row.push({ text: "", options: {} }); continue; }
+      const p = pct(d[1], d[0]);
+      const partial = DEC_PARTIAL && i === 11;
+      const pc = partial ? { fill: "EDEDEF", color: "6B6F76" } : pctColors(p);
+      row.push({ text: p + "%" + (partial ? "*" : ""), options: { align: "center", bold: true, fill: { color: pc.fill }, color: pc.color } });
+    }
+    rows.push(row);
+  });
+  s.addTable(rows, { x: 0.5, y: 1.0, w: 9.0, colW: [1.8, ...Array(12).fill(0.6)], fontSize: 9, fontFace: "Calibri", rowH: 0.29, border: { type: "solid", pt: 0.5, color: "E3E4E7" }, margin: [0.01, 0.04, 0.01, 0.04], valign: "middle", objectName: "Теплова карта позицій" });
+  s.addText("Відсоток виконання плану в місяці, коли позиція була в плані. Найважче йшли нові позиції: тіньовий профіль XL, бочкові світильники, профіль ПВХ XL. * грудень станом на 21.12",
+    { x: 0.5, y: 4.65, w: 8.2, h: 0.45, fontSize: 10, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: "Пояснення" });
+}
+
+// =====================================================================
+// Section 2
+const S2 = "Аналіз роботи";
+pres.addSection({ title: S2 });
+{
+  const s = pres.addSlide({ masterName: "SECTION_DARK", sectionTitle: S2 });
+  s.addText("02", { x: 0.6, y: 2.05, w: 0.9, h: 0.9, fontSize: 36, bold: true, color: C.accent1, margin: 0, valign: "middle", isTextBox: true, objectName: "Номер розділу" });
+  s.addText("Аналіз роботи", { placeholder: "title" });
+  s.addText("Маршрути, напрямки продажів, клієнти", { placeholder: "body" });
+}
+{
+  const s = content("Маршрути доставки", S2);
+  const routes = [["Нововолинськ", "2025: +2,28 млн грн (+203%) по товарах"], ["Івано-Франківськ", "2025: +1,77 млн грн (+25%) загалом"], ["Вінниця", "2025: +117 тис. грн (+28%)"]];
+  routes.forEach((r, i) => todo(s, 0.5 + i * 3.05, 1.15, 2.9, 2.6, r[0], ["виторг 2026, грн", "приріст до 2025, грн і %", "що найбільше везли"], `Маршрут ${r[0]}`));
+  routes.forEach((r, i) => s.addText(r[1], { x: 0.7 + i * 3.05, y: 3.9, w: 2.5, h: 0.45, fontSize: 10, color: C.accent2, margin: 0, valign: "top", isTextBox: true, objectName: `Довідка ${r[0]}` }));
+  s.addText("Вивантаження з 1С в Excel → зробимо графік замість скріншота", { x: 0.5, y: 4.55, w: 9.0, h: 0.3, fontSize: 11, italic: true, color: C.accent1, margin: 0, isTextBox: true, objectName: "Підказка" });
+}
+{
+  const s = content("Напрямки продажів", S2);
+  todo(s, 0.5, 1.15, 2.9, 3.4, "Маркетплейси", ["Пром: виторг і приріст", "Розетка: виторг і приріст", "2025: Пром +182%, Розетка +3 131%"], "Маркетплейси");
+  todo(s, 3.55, 1.15, 2.9, 3.4, "Власноруч", ["продажі за 2026 рік", "порівняння з 2025 (перший рік запуску)"], "Власноруч");
+  todo(s, 6.6, 1.15, 2.9, 3.4, "Товари з Temu", ["продажі за 2026 рік", "топ позицій"], "Temu");
+}
+{
+  const s = content("Продажі товарів", S2);
+  todo(s, 0.5, 1.15, 4.4, 3.4, "Топ товарів 2026", ["назва, кількість, сума", "порівняння з топом 2025", "2025: №1 — профіль ПВХ стандарт білий 2.5, 4,8 млн грн"], "Топ товарів");
+  todo(s, 5.1, 1.15, 4.4, 1.6, "Власне виробництво: заглушки", ["кількість і сума (2025: 7 222 шт, 779,6 тис. грн)"], "Заглушки");
+  todo(s, 5.1, 2.95, 4.4, 1.6, "Демпферний трек", ["2025: 1 272 м, 860 тис. грн"], "Трек");
+}
+{
+  const s = content("Чернівецьке виробництво, відділ 3D, навчання", S2);
+  todo(s, 0.5, 1.15, 2.9, 3.4, "Філіал Чернівці", ["обсяги за 2026 рік", "як зросла потужність (це був план на 2026)"], "Чернівці");
+  todo(s, 3.55, 1.15, 2.9, 3.4, "Відділ 3D", ["що виготовили, кількість", "нові елементи для монтажників"], "3D");
+  todo(s, 6.6, 1.15, 2.9, 3.4, "Навчання дилерів", ["кількість навчань у 2026", "2025: 2 навчання і 1 підвищення кваліфікації"], "Навчання");
+}
+{
+  const s = content("Клієнти", S2);
+  todo(s, 0.5, 1.15, 2.9, 3.4, "Нові потужні клієнти", ["ім'я, сума за рік", "2025: 9 клієнтів від 105 тис. грн"], "Нові клієнти");
+  todo(s, 3.55, 1.15, 2.9, 3.4, "Втрачені клієнти", ["ім'я, сума, причина", "кого вдалося повернути зі списку 2025"], "Втрачені");
+  todo(s, 6.6, 1.15, 2.9, 3.4, "Топ-30 клієнтів", ["2026 проти 2025", "хто виріс, хто впав"], "Топ-30");
+}
+
+// =====================================================================
+// Section 3
+const S3 = "Покращення роботи";
+pres.addSection({ title: S3 });
+{
+  const s = pres.addSlide({ masterName: "SECTION_DARK", sectionTitle: S3 });
+  s.addText("03", { x: 0.6, y: 2.05, w: 0.9, h: 0.9, fontSize: 36, bold: true, color: C.accent1, margin: 0, valign: "middle", isTextBox: true, objectName: "Номер розділу" });
+  s.addText("Покращення 2026 року", { placeholder: "title" });
+  s.addText("Що з плану на 2026 рік ми зробили", { placeholder: "body" });
+}
+{
+  const s = content("План на 2026 рік: що виконали", S3);
+  const plan = [
+    "Набрати новий відділ напрацювання", "Збільшити потужність Чернівецького філіалу", "Збільшити відділ 3D",
+    "Покращити роботу цеху (навчання)", "Збільшити маршрути доставок", "Відкрити нові виробництва",
+    "Додаткові акції на товари раз на кілька місяців", "Онлайн-навчання з підвищення кваліфікації",
+    "Цех: перевірка станків і ножів, відділ УТК", "Покращити роботу 1С (видача замовлень)", "Нові 3D-елементи для полегшення монтажу",
+  ];
+  const rows = [[
+    { text: "Пункт плану", options: { bold: true, color: C.background1, fill: { color: C.text1 } } },
+    { text: "Статус", options: { bold: true, color: C.background1, fill: { color: C.text1 }, align: "center" } },
+    { text: "Коментар / результат", options: { bold: true, color: C.background1, fill: { color: C.text1 } } },
+  ], ...plan.map(p => [{ text: p, options: { color: C.text1 } }, { text: "?", options: { align: "center", bold: true, color: C.accent1, fill: { color: C.background2 } } }, { text: "", options: {} }])];
+  s.addTable(rows, { x: 0.5, y: 1.0, w: 9.0, colW: [4.2, 0.9, 3.9], fontSize: 10, fontFace: "Calibri", rowH: 0.31, border: { type: "solid", pt: 0.5, color: "E3E4E7" }, margin: [0.01, 0.08, 0.01, 0.08], valign: "middle", objectName: "Таблиця виконання плану" });
+  s.addText("У січні проставимо статус: ✓ виконано · ◐ частково · ✗ не виконано", { x: 0.5, y: 4.8, w: 7.5, h: 0.3, fontSize: 10, italic: true, color: C.accent1, margin: 0, isTextBox: true, objectName: "Підказка" });
+}
+{
+  const s = content("Покращення 2026 року", S3);
+  todo(s, 0.5, 1.15, 9.0, 3.4, "Що нового зробили за рік", ["нові відділи, люди, посади", "автоматизація, звіти, 1С", "склад, логістика, обладнання", "нові продукти й напрямки (тіньовий профіль XL, гардина F9, брус ПВХ, скошений/круглий профіль — вже є в планах)"], "Покращення");
+}
+
+// =====================================================================
+// Section 4
+const S4 = "Плани на 2027 рік";
+pres.addSection({ title: S4 });
+{
+  const s = pres.addSlide({ masterName: "SECTION_DARK", sectionTitle: S4 });
+  s.addText("04", { x: 0.6, y: 2.05, w: 0.9, h: 0.9, fontSize: 36, bold: true, color: C.accent1, margin: 0, valign: "middle", isTextBox: true, objectName: "Номер розділу" });
+  s.addText("Плани на 2027 рік", { placeholder: "title" });
+  s.addText("Цілі та кроки для збільшення продажу", { placeholder: "body" });
+}
+{
+  const s = content("План на 2027 рік для збільшення продажу", S4);
+  todo(s, 0.5, 1.15, 4.4, 3.4, "Цілі в цифрах", ["квадратура, профіль, вставка на 2027", "цільовий виторг", "середній місячний план (у 2026: квадратура 29–59 тис. м²)"], "Цілі");
+  todo(s, 5.1, 1.15, 4.4, 3.4, "Кроки", ["люди і відділи", "виробництво та маршрути", "продукти, акції, навчання"], "Кроки");
+}
+{
+  const s = pres.addSlide({ masterName: "TITLE_DARK", sectionTitle: S4 });
+  s.addImage({ path: LOGO_WHITE, x: 2.7, y: 0.85, w: 4.6, h: 1.35, objectName: "Логотип 7Seven" });
+  s.addText("Дякуємо за роботу у 2026 році", { placeholder: "title" });
+  s.addText("7-Seven, натяжні стелі", { placeholder: "body" });
+}
+
+(async () => {
+  await pres.writeFile({ fileName: OUT });
+  await applyTheme(OUT, THEME);
+  console.log("written", OUT, { area2026toDate, areaJanNov26, areaJanNov25, prof26, prof25, ins26, ins25, fA: fulfil(AREA, 11), fP: fulfil(PROF, profN), fI: fulfil(INS, insN) });
+})();
