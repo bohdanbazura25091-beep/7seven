@@ -1,0 +1,6 @@
+*.xcodeproj
+App/Info.plist
+build/
+*.p8
+*.p12
+*.mobileprovision

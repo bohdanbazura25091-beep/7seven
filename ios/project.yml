@@ -1,0 +1,52 @@
+# Опис проєкту Xcode (сам .xcodeproj створює XcodeGen під час збірки)
+name: Kreslyarka
+options:
+  bundleIdPrefix: ua.sevenseven
+  deploymentTarget: { iOS: "15.0" }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: "$(TEAM_ID)"
+targets:
+  Kreslyarka:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ua.sevenseven.kreslyarka
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: 7Seven
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDevelopmentRegion: uk
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        # без цього в застосунку не працює збережена копія сайту (робота без інтернету)
+        WKAppBoundDomains: [bohdanbazura25091-beep.github.io]
+        UILaunchScreen: { UIColorName: LaunchBg }
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSCameraUsageDescription: Щоб додати фото приміщення до заміру.
+        NSPhotoLibraryAddUsageDescription: Щоб зберегти лист заміру або креслення у Фото.
+        NSMicrophoneUsageDescription: Щоб вводити розміри голосом.
+        NSSpeechRecognitionUsageDescription: Щоб перетворити сказані розміри на цифри.
+  KreslyarkaTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    dependencies: [{ target: Kreslyarka }]
+    settings:
+      base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: ua.sevenseven.kreslyarka.tests }
+schemes:
+  Kreslyarka:
+    build: { targets: { Kreslyarka: all, KreslyarkaTests: [test] } }
+    test: { targets: [KreslyarkaTests] }
+    archive: { config: Release }
