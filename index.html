@@ -622,6 +622,8 @@ const COLS=Object.fromEntries(Object.entries({L:'303:ffffff|347:181b1c|577:27282
  P:'Sky:487baf|Line:bbb2ae|Tree:6d523b'}).map(([k,s])=>[k,s.split('|').map(q=>q.split(':'))]));
 const COL0='303',cvOf=r=>S.canv.find(c=>c.id===r.canv)||{},isFab=r=>/ткан|descor/i.test(cvOf(r).n||'');
 function colGrp(r){const n=cvOf(r).n||'';if(isFab(r))return[];const own=/сатин/i.test(n)?[['Сатин','S']]:/глян|лак/i.test(n)?[['Глянець (лак)','L']]:/мат/i.test(n)?[['Матове','M'],['Матове з тисненням','T']]:[['Матове','M'],['Сатин','S'],['Глянець (лак)','L'],['Матове з тисненням','T']];return[...own,['Ексклюзив','X'],['Друк у рулонах','P']]}
+/* код кольору для цеху: введений у «Виробництві» → вибраний у приміщенні → 303 («білий» словом — теж 303) */
+const colProd=r=>(r.pr&&String(r.pr.col||'').trim())||(/^\s*біл/i.test(r.col||'')?COL0:String(r.col||'').trim())||COL0;
 const colHex=r=>{for(const[,g]of colGrp(r)){const q=COLS[g].find(z=>z[0]===r.col);if(q)return q[1]}return''};
 const colT=c=>c===COL0?'303 (білий)':c||'';
 function colBtn(r){const h=colHex(r);return`<button type="button" class="colb" data-colp><i style="${h?`background:#${h}`:'border-style:dashed'}"></i><span>${r.col?esc(colT(r.col)):'Оберіть колір'}</span><em>▾</em></button>`}
@@ -763,7 +765,7 @@ function prodOf(r){
   const sc=(fit?0:1e6)+(it&&it.w>3600?1e4:0)+cons*10+(it?it.w/1e5:0);if(!best||sc<best.sc-1e-9)best={sc,deg,th,cs,sn,x0,y0,X1,Y1,Xs,Ys:Ys2,it,fit,cons,sye,tight:sye!==sy}}
  const g=geo(r),sy2=best.sye,tp=([x,y])=>[(x*best.cs+y*best.sn-best.x0)*(1-sx)*1000,(-x*best.sn+y*best.cs-best.y0)*(1-sy2)*1000];
  const tq=pts.map(tp);let harp=0;for(let i=0;i<tq.length;i++){const a=tq[i],b=tq[(i+1)%tq.length];harp+=Math.hypot(b[0]-a[0],b[1]-a[1])/1000}
- return{...best,sx,sy:sy2,shx,shy:Math.round(sy2*10000)/100,fam,its,col:pr.col||'303',A:g.A,Ash:g.A*(1-sx)*(1-sy2),harp,g,pts,vp,tp};
+ return{...best,sx,sy:sy2,shx,shy:Math.round(sy2*10000)/100,fam,its,col:colProd(r),A:g.A,Ash:g.A*(1-sx)*(1-sy2),harp,g,pts,vp,tp};
 }
 function prodRows(P){const R=[];if(!P)return R;const it=P.it;
  if(it&&P.A>0)R.push({a:it.a,n:`${it.n}_${P.col} ${it.w}мм`,u:'м.кв.',q:r2(P.A),p:r2(Math.max(0,it.p-pdisc()))});
@@ -780,7 +782,7 @@ function prodHTML(r){const pr=r.pr||{},P=prodOf(r),fl=fams(),fam=P?P.fam:(pr.fam
  const rots=[...new Set((r.mode==='draw'&&r.D?r.D.pts:[]).map((a,i,p)=>{const b=p[(i+1)%p.length];let t=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;t=((t%90)+90)%90;return Math.round(t*100)/100%90}).filter(t=>t>0.01).flatMap(t=>[t,t+90]))];
  return`<details class="items prod"><summary>Виробництво${P&&P.it?` · рулон ${P.it.w}, витрата ${fmt(P.cons)} м²`:''}</summary>
   <label style="margin-top:8px">Полотно (серія, назва)<select data-pk="fam">${fl.map(f=>`<option ${f===fam?'selected':''}>${esc(f)}</option>`).join('')}</select></label>
-  <div class="pr2"><label>Колір (код)<input data-pk="col" value="${esc(pr.col||'303')}"></label>
+  <div class="pr2"><label>Колір (код)<input data-pk="col" value="${esc(colProd(r))}"></label>
    <label>Рулон<select data-pk="roll"><option value="">Авто</option>${its.map(c=>`<option value="${c.w}" ${num(pr.roll)===c.w?'selected':''}>${c.w} · ${esc(c.a)}</option>`).join('')}</select></label>
    <label>Усадка по довжині, %<input data-pk="sx" inputmode="decimal" value="${esc(pr.sx??'')}" placeholder="${fmt(num(S.pr.sh))}"></label>
    <label>Усадка по ширині, %<input data-pk="sy" inputmode="decimal" value="${esc(pr.sy??'')}" placeholder="як по довжині"></label></div>
@@ -916,7 +918,7 @@ $('#rooms').addEventListener('click',async e=>{
  if(b.hasAttribute('data-draw')){openEd(r)}
  else if(b.hasAttribute('data-phadd')){PH.r=r;$('#fPh').click()}
  else if(b.dataset.pv){phView(r,b.dataset.pv)}
- else if(b.hasAttribute('data-colp')){const v=await colPick(r);if(v!=null){r.col=v;rRooms()}}
+ else if(b.hasAttribute('data-colp')){const v=await colPick(r);if(v!=null){r.col=v;if(r.pr){delete r.pr.col;if(!Object.keys(r.pr).length)delete r.pr}rRooms()}}
  else if(b.hasAttribute('data-3d')){open3d(r.D,r,()=>save('7s_draft',E))}
  else if(b.dataset.m){const was=r.mode;r.mode=b.dataset.m;
   if(r.mode==='draw'&&!(r.D&&r.D.pts.length)){const L=num(r.L),W=num(r.W);r.D={pts:L&&W&&was==='rect'?[[0,0],[L,0],[L,W],[0,W]]:[],closed:!!(L&&W&&was==='rect'),marks:[],len:L&&W&&was==='rect'?{0:L,1:W,2:L,3:W}:{}};if(!r.D.pts.length){rRooms();openEd(r);return}}if(r.mode==='man'&&!r.A){const g=geo({...r,mode:'rect'});if(g.A){r.A=r2(g.A);r.P=r2(g.P);r.C=g.C}}rRooms()}
@@ -2575,7 +2577,9 @@ async function packO(o){const st=new Blob([JSON.stringify(o)]).stream().pipeThro
 async function unpackO(t){t=t.replace(/-/g,'+').replace(/_/g,'/');const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}
 $('#bSend').onclick=async()=>{
  if(!E.rooms.some(r=>roomPts(r)))return toast('Немає приміщень з розмірами або кресленням');
- const o={k:'7s',v:1,t:Date.now(),e:{...JSON.parse(JSON.stringify(E)),rooms:E.rooms.map(r=>({...r,canvN:(S.canv.find(c=>c.id===r.canv)||{}).n||''}))}};
+ /* pr.col передаємо лише коли колір не 303 (або раніше надсилали інший): якщо pr у замовленні є, цех при повторному відкритті бере його замість своїх налаштувань полотна, рулону й усадки */
+ const was=(load('7s_send',[]).find(x=>x.e.id===E.id)||{e:{rooms:[]}}).e.rooms,cp=r=>r.pr||colProd(r)!==COL0||was.some(x=>x.id===r.id&&x.pr&&x.pr.col)?{pr:{...r.pr,col:colProd(r)}}:{};
+ const o={k:'7s',v:1,t:Date.now(),e:{...JSON.parse(JSON.stringify(E)),rooms:E.rooms.map(r=>({...r,...cp(r),canvN:(S.canv.find(c=>c.id===r.canv)||{}).n||''}))}};
  const xt=E.rooms.map(r=>{const a=roomNote(r);return a.length?`▪ ${r.name}: ${a.join('; ')}`:''}).filter(Boolean);
  if(xt.length)o.e.note=[E.note,'— Від замірника —\n'+xt.join('\n')].filter(Boolean).join('\n\n');
  const L=load('7s_send',[]).filter(x=>x.e.id!==E.id);L.unshift(o);save('7s_send',L.slice(0,30));
@@ -2756,7 +2760,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v93';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v94';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
