@@ -1,0 +1,24 @@
+{
+  "name": "7seven-kreslyarka",
+  "productName": "7Seven Креслярка",
+  "version": "1.0.0",
+  "description": "7Seven — креслярка для замірника (програма для ПК)",
+  "author": "7Seven",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "ua.7seven.kreslyarka",
+    "productName": "7Seven Креслярка",
+    "artifactName": "7Seven-Kreslyarka.exe",
+    "files": ["main.js", "offline.html", "icon.png"],
+    "directories": { "output": "dist" },
+    "win": { "target": "portable", "executableName": "7Seven-Kreslyarka", "icon": "icon.png", "signAndEditExecutable": false }
+  }
+}
