@@ -12,12 +12,12 @@ permissions:
 
 jobs:
   test:
-    # Intel: черга на Mac з процесорами Apple буває переповнена, і завдання скасовується
-    runs-on: macos-15-intel
+    # два типи Mac: черга на котрийсь буває переповнена, і GitHub за 15 хв скасовує завдання
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { device: [iPhone, iPad] }
+      matrix: { device: [iPhone, iPad], mac: [macos-15-intel, macos-15] }
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
@@ -53,7 +53,7 @@ jobs:
           for f in shots/*.png; do [ -f "$f" ] || continue; sips -Z 900 -s format jpeg -s formatOptions 45 "$f" --out s.jpg >/dev/null; echo "SHOT-BEGIN $(basename "$f")"; base64 -i s.jpg | fold -w 1000; echo "SHOT-END"; done
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'ios-${{ matrix.device }}', path: shots }
+        with: { name: 'ios-${{ matrix.device }}-${{ matrix.mac }}', path: shots }
 
   testflight:
     needs: test
