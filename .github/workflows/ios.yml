@@ -15,25 +15,45 @@ jobs:
     # Intel: черга на Mac з процесорами Apple буває переповнена, і завдання скасовується
     runs-on: macos-15-intel
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { device: [iPhone, iPad] }
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
       - name: Проєкт
         run: cd ios && xcodegen generate
-      - name: Перевірка на симуляторах iPhone та iPad
+      - name: Увімкнути симулятор
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('${{ matrix.device }}')][-1])")
+          echo "ID=$ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$ID"
+      - name: Зібрати
         run: |
           set -o pipefail
-          D=$(xcrun simctl list devices available -j | python3 -c "
-          import json,sys
-          d=json.load(sys.stdin)['devices'];a=[x for k in sorted(d) if 'iOS' in k for x in d[k]]
-          print(' '.join('-destination id='+[x['udid'] for x in a if x['name'].startswith(n)][-1] for n in ('iPhone','iPad')))")
-          xcodebuild test -project ios/Kreslyarka.xcodeproj -scheme Kreslyarka $D -resultBundlePath out.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee x.log | grep -E "error:|warning: .*App.swift|Test Case|\*\* " || { grep -E "error|failed" x.log | tail -8 | while read -r l; do echo "::error::$l"; done; exit 1; }
+          xcodebuild build-for-testing -project ios/Kreslyarka.xcodeproj -scheme Kreslyarka -destination "id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO 2>&1 | tee x.log | grep -E "error:|warning: .*App.swift|\*\* " || { grep "error:" x.log | sort -u | head -8 | while read -r l; do echo "::error::$l"; done; exit 1; }
+      - name: Дочекатися симулятора
+        timeout-minutes: 12
+        run: xcrun simctl bootstatus "$ID" -b
+      - name: Перевірка
+        run: |
+          for n in 1 2; do
+            rm -rf out.xcresult
+            xcodebuild test-without-building -project ios/Kreslyarka.xcodeproj -scheme Kreslyarka -destination "id=$ID" -derivedDataPath dd -parallel-testing-enabled NO -resultBundlePath out.xcresult 2>&1 | tee x.log | grep -E "error|Test Case|\*\* " || true
+            grep -q "TEST EXECUTE SUCCEEDED" x.log && exit 0
+            grep -qE "Timed out|encountered an error" x.log || break
+          done
+          grep -E "error" x.log | sort -u | tail -8 | while read -r l; do echo "::error::$l"; done; exit 1
       - name: Знімки екрана
         if: always()
-        run: xcrun xcresulttool export attachments --path out.xcresult --output-path shots || true
+        run: |
+          xcrun xcresulttool export attachments --path out.xcresult --output-path shots || true
+          for f in shots/*.png; do [ -f "$f" ] || continue; sips -Z 900 -s format jpeg -s formatOptions 45 "$f" --out s.jpg >/dev/null; echo "SHOT-BEGIN $(basename "$f")"; base64 -i s.jpg | fold -w 1000; echo "SHOT-END"; done
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: ios-shots, path: shots }
+        with: { name: 'ios-${{ matrix.device }}', path: shots }
 
   testflight:
     needs: test
