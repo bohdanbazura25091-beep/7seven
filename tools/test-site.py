@@ -21,7 +21,7 @@ r('<title>7Seven', '<meta name="robots" content="noindex"><title>7Seven ТЕСТ
 r('<span id="hName" hidden>', '<b style="background:#f59e0b;color:#16181d;border-radius:8px;padding:2px 8px;font-size:12px;white-space:nowrap">ТЕСТ</b><span id="hName" hidden>')
 r("new URL('ark/#z='", "new URL('../ark/#z='")
 r("const VER='7seven-v", "const VER='7test-v")
-r("VER.replace('7seven-v','')", "VER.replace('7test-v','')+' (тест)'")
+r("(VER.replace('7seven-v','')/100).toFixed(2)", "(VER.replace('7test-v','')/100).toFixed(2)+' (тест)'")
 r(r"/'(7seven-v\d+)'/", r"/'(7test-v\d+)'/")
 r("k.startsWith('7seven')", "k.startsWith('7test')")
 r('function clUI(){', 'function clUI(){tGate();')
