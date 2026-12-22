@@ -122,6 +122,11 @@ dialog:not([open]){display:none}.nodlg dialog[open]{display:block;position:fixed
 .ed .eb .t{font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ed .ei{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px 0}
 .ed .hint{margin:8px 10px 0;padding:8px 12px;border-radius:10px;background:var(--top);color:#fff;font-size:14px;font-weight:600}
+.ed #edTb{display:none}#edF{font-size:18px;line-height:1}
+/* на весь екран: лишається тільки план; кнопки плавають, інструменти — поверх плану за ☰, «Готово» й «Підігнати» видно завжди */
+.ed.full .ei,.ed.full .hint,.ed.full #edX,.ed.full .t,.ed.full #ed3,.ed.full #edOk{display:none!important}.ed.full #edTb{display:inline-block}.ed.full svg#sv{margin-top:0}
+.ed.full .eb{position:absolute;top:env(safe-area-inset-top);right:0;z-index:2;background:none;padding:8px}.ed.full .eb button{background:#16181dcc;border-color:#fff3}.ed.full .eb button.on2{background:var(--acc)}
+.ed.full .tb{position:absolute;left:0;right:0;bottom:0;z-index:2}.ed.full:not(.tools) .tb{background:none;border:0;pointer-events:none}.ed.full:not(.tools) .tb>*{display:none}.ed.full:not(.tools) .tb>#edA:not(.hide){display:flex;pointer-events:auto}
 .ed .aib{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}.aiw{text-align:center;padding:60px 20px}.aiw p{margin:8px 0}
 .spin{width:44px;height:44px;margin:0 auto 14px;border:4px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .ainote{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:var(--acc2);font-weight:600}.air{margin-bottom:10px}.aih{display:flex;gap:8px;align-items:center}.aih input[type=checkbox]{width:22px;height:22px;flex:none;margin:0}.aih .ain{flex:1;font-weight:800}
@@ -421,7 +426,7 @@ header.top{border-bottom:1px solid #1d1d24}
 
 <div class="ed hide" id="ed">
  <div class="eb"><button id="edX" class="sm" aria-label="Скасувати">✕</button><span class="t" id="edT">Креслення</span>
-  <button id="ed3" class="sm">3D</button><button id="edU" class="sm" aria-label="Скасувати дію">↶</button><button id="edRe" class="sm" aria-label="Повернути дію">↷</button><button id="edOk" class="pri sm" style="white-space:nowrap">💾 Зберегти</button></div>
+  <button id="ed3" class="sm">3D</button><button id="edU" class="sm" aria-label="Скасувати дію">↶</button><button id="edRe" class="sm" aria-label="Повернути дію">↷</button><button id="edF" class="sm" aria-label="На весь екран" title="На весь екран">⛶</button><button id="edTb" class="sm" aria-label="Показати інструменти" title="Інструменти">☰</button><button id="edOk" class="pri sm" style="white-space:nowrap">💾 Зберегти</button></div>
  <div class="ei" id="edI"></div>
  <div class="hint" id="edH"></div>
  <svg id="sv" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -2238,7 +2243,16 @@ $('#edA').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b||!ED)retu
  if(a==='ladd'){ED.ladd=!ED.ladd;edBars();edDraw();return ED.ladd&&toast('Торкніться лінії там, де потрібна точка')}
  if(a==='ldel'){if(ED.lgs==null)return toast('Спочатку торкніться лінії');return delSel()}
  if(a==='lclr'){if(D.lines.length&&await ask('Видалити всі лінії на цьому кресленні?')){push();D.lines=[];ED.lstart=null;ED.lgs=null;edBars();edDraw()}}};
-function closeEd(){$('#ed').classList.add('hide');document.body.style.overflow='';ED=null;rRooms()}
+/* повноекранний режим креслення. Де браузер не вміє (iPhone) — ховаються лише панелі програми */
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function edFull(on,br){const e=$('#ed');if(e.classList.contains('full')===on)return;e.classList.toggle('full',on);e.classList.remove('tools');$('#edTb').classList.remove('on2');
+ $('#edF').textContent=on?'✕':'⛶';$('#edF').title=on?'Вийти з повного екрана':'На весь екран';$('#edF').setAttribute('aria-label',$('#edF').title);
+ if(!br)try{const d=document.documentElement,p=on?(d.requestFullscreen||d.webkitRequestFullscreen)?.call(d):fsEl()&&(document.exitFullscreen||document.webkitExitFullscreen).call(document);if(p&&p.catch)p.catch(()=>{})}catch(x){}
+ if(ED){fit();edDraw()}}
+$('#edF').onclick=()=>edFull(!$('#ed').classList.contains('full'));
+$('#edTb').onclick=()=>$('#edTb').classList.toggle('on2',$('#ed').classList.toggle('tools'));
+for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>{if(!fsEl())edFull(false,true)});
+function closeEd(){edFull(false);$('#ed').classList.add('hide');document.body.style.overflow='';ED=null;rRooms()}
 $('#edX').onclick=async()=>{if(!ED.dirty||await ask('Вийти без збереження змін у кресленні?'))closeEd()};
 $('#edOk').onclick=async()=>{
  const D=ED.D,r=ED.r;
@@ -2760,7 +2774,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v94';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v95';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
