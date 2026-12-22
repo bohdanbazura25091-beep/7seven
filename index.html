@@ -198,6 +198,8 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
 .doc .shtot{border-top:2px solid #16181d;padding-top:8px;margin-top:10px!important;font-size:15px!important}.doc .shg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 14px;font-size:14px;margin:6px 0}.doc .shg span{color:#666}
 .doc svg.plan{width:100%;max-height:420px;display:block}
 @media print{.doc .shpg+.shpg{break-before:page;page-break-before:always}.doc .pbx{break-inside:avoid;padding:2mm}.doc .pbx svg.plan{height:118mm;max-height:none}.doc .pon{display:none}.doc .shpg+.shpg .pon{display:block;margin-bottom:6px}.doc .shpg+.shpg .shr{border-top:0;margin-top:0}.doc .shr table{font-size:12px;margin:4px 0 8px}.doc .shr td{padding:3px 4px}.doc .sts div,.doc .szg div{-webkit-print-color-adjust:exact;print-color-adjust:exact}#sheet .sign,#sheet .shtot,.doc .szg{break-inside:avoid}}
+.lbl{font-size:14px;color:var(--mut)}.colb{display:flex;align-items:center;gap:10px;width:100%;margin-top:4px;text-align:start;color:var(--ink)}.colb span{flex:1}.colb em{font-style:normal}.colb i,.colg i{display:block;border:1px solid #8a93a3;border-radius:6px}.colb i{width:44px;height:26px;flex:none}
+.colw{max-height:52vh;overflow:auto;margin-top:8px}.colw h5{margin:10px 0 6px;font-size:14px}.colg{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}.colg button{display:block;padding:5px;font-size:13px;min-height:0;font-weight:600}.colg i{height:30px;margin-bottom:4px}.colg .on{outline:2px solid var(--acc)}
 #upd{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#16181d;color:#fff;border:1px solid #fff3;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 8px 24px #0006;font-weight:700}
 #upd.hide{display:none}
 .shp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
@@ -483,7 +485,7 @@ const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Не вдалося зберегти: пам\'ять пристрою заповнена')}if(k==='7s_hist'&&typeof clDirty==='function')clDirty()};
 
 const DEF={ll:{widths:{line:35},stock:2000,kerf:3,bom:'info',prof:{35:'2353'}},name:'7Seven',phone:'',req:'',foot:'Кошторис дійсний 14 днів. Гарантія на полотно та монтаж.',logo:'',minA:0,noEst:true,
- canv:[{id:'mat',n:'Матове MSD',p:350},{id:'sat',n:'Сатинове',p:380},{id:'gl',n:'Глянцеве',p:420},{id:'tk',n:'Тканинне Descor',p:900}],
+ canv:[{id:'mat',n:'Матове',p:350},{id:'sat',n:'Сатинове',p:380},{id:'gl',n:'Глянцеве',p:420},{id:'tk',n:'Тканинне Descor',p:900}],
  items:[
   {id:'prof',n:'Профіль ПВХ з монтажем',u:'м.п.',p:120,f:'RoundUp(D/2.5)*2.5'},
   {id:'vst',n:'Вставка-заглушка',u:'м.п.',p:30,f:'D+0.2'},
@@ -512,7 +514,8 @@ const DEF={ll:{widths:{line:35},stock:2000,kerf:3,bom:'info',prof:{35:'2353'}},n
 let S=Object.assign({},DEF,load('7s_set',{}));
 const BRD=()=>/^\s*7\s*seven\s*$/i.test(S.name||'7Seven');
 const AF={perim:'D',corners:'E+F',area:'A'};
-function migrate(){for(const it of S.items){if(it.f===undefined){it.f=AF[it.a]||'';delete it.a}}
+function migrate(){for(const c of S.canv||[])if(/^Матове MSD$/i.test((c.n||'').trim()))c.n='Матове';
+ for(const it of S.items){if(it.f===undefined){it.f=AF[it.a]||'';delete it.a}}
  if(!S.v4){S.v4=1;const k=S.items.findIndex(x=>x.id==='v50');S.items=S.items.filter(x=>!(['v100','v150'].includes(x.id)&&/^Витяжка Ø/.test(x.n)));
   if(k>=0){const it=S.items.find(x=>x.id==='v50');it.id='vent';if(/^Витяжка Ø/.test(it.n))it.n='Витяжка'}
   else if(!S.items.some(x=>x.id==='vent')){const at=S.items.findIndex(x=>x.id==='pipe');S.items.splice(at<0?S.items.length:at+1,0,{...DEF.items.find(x=>x.id==='vent'),f:''})}}
@@ -610,8 +613,29 @@ function pickBtns(title,L){return new Promise(res=>{const d=$('#dlgL');$('#dlgLt
  $('#dlgLf').onclick=e=>{const b=e.target.closest('[data-k2]');if(b)done(b.dataset.k2)};$('#dlgLn').onclick=()=>done(null);
  d.showModal()})}
 const pickShape=base=>pickBtns(base?'Форма дворівневої стелі':'Чим креслити?',base?SHP:[...SHP,SHP2,SHP3]);
-function newRoom(i){return{id:uid(),name:'Приміщення '+i,mode:'draw',D:{pts:[],closed:false,marks:[]},L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,q:{}}}
+/* каталог кольорів полотен (з PDF-каталогу 7Seven): номер:колір зразка. Білий 303 — перший і за замовчуванням */
+const COLS=Object.fromEntries(Object.entries({L:'303:ffffff|347:181b1c|577:272820|571:3f3322|555:6c2723|573:7c3c31|525:89473f|545:b17f48|519:c7bf92|408:eea8a5|406:edc0a9|511:f0c6a3|501:f9f2e9|507:fcecd8|307:f5dbd2|400:f7e0e0|404:f3dee2|410:e26e5d|424:f0926d|420:c94225|490:2e2127|478:60232f|476:973538|866:b63539|466:c83b42|462:ca3d40|474:95223d|444:da5388|442:e976a7|402:f8b1c9|412:f9c4d1|416:b68f9d|739:f9924e|743:c06e26|624:b7b14e|733:f9a337|721:fceb6f|717:f2d33a|707:f9e691|162:1d315a|160:2e4891|156:186bb5|140:277cbf|120:2296d3|114:56a1d8|104:8db7e0|100:b8e4ee|110:c4dced|102:b3cad9|233:301b38|235:70162f|231:6b2d5b|227:81386e|229:9c568e|223:b59ac9|225:9d8dbf|201:c8c5e3|333:536e7a|319:8695ab|317:b8b7ad|313:d4d4d9|311:cecbc6|309:aca59d|305:eae8ef|666:057137|662:04684f|644:5ab856|652:a8cf68|632:117e90|608:0f7763|604:d8e4e9|602:d7e6d2|614:8aa587',
+ S:'303:ffffff|110:afc1c8|307:dfcca9|347:111212|404:fbe0da|501:fbf4c3|507:f8eda9|511:fbd89e',
+ M:'303:ffffff|110:c0d1df|305:dcdada|307:dfcca9|311:adada7|313:a9aab7|317:b0aeaa|319:9294a0|347:141516|501:fbf4c3|507:f8eda9|511:fbd89e',
+ T:'M7-303:dbd9da|M8-303:dcdadb|M10-303:d6d4d5|M11-303:d3d1d2|M12-303:d7d5d6|M13-303:d7d5d6|M15-303:d1cfd0|M16-303:d3d1d2|M17-303:d2d1cf|M19-303:d4d3d0|M7-501:e7dbca|M8-501:e7d9c3|M10-501:ded2bb|M11-501:dfd2b6|M12-501:e6dac6|M15-501:e1ceb7',
+ X:'G 180:1b1837|G 114:5f89c5|G 225:c5abd1|G 303:f1ebed|G 478:512526|G 462:e52530|G 402:f08bab|MT 904:1f282b|ST 81:d4d1a2|ST 93:3164a3|ST 94/8:b8a248|ST 94/19:885a25|Transl. «S»:e9e7e9|Transl. «L»:f0eeee|G 347:18191a|G 571:443126|G 406:eac4c0|G 511:f8ded0|G 501:f1e1e1|G 652:a4c238|ST 87:c3bc8b|ST 94:673f15|ST 94/12:8f652d|ST 94/20:764d1e',
+ P:'Sky:487baf|Line:bbb2ae|Tree:6d523b'}).map(([k,s])=>[k,s.split('|').map(q=>q.split(':'))]));
+const COL0='303',cvOf=r=>S.canv.find(c=>c.id===r.canv)||{},isFab=r=>/ткан|descor/i.test(cvOf(r).n||'');
+function colGrp(r){const n=cvOf(r).n||'';if(isFab(r))return[];const own=/сатин/i.test(n)?[['Сатин','S']]:/глян|лак/i.test(n)?[['Глянець (лак)','L']]:/мат/i.test(n)?[['Матове','M'],['Матове з тисненням','T']]:[['Матове','M'],['Сатин','S'],['Глянець (лак)','L'],['Матове з тисненням','T']];return[...own,['Ексклюзив','X'],['Друк у рулонах','P']]}
+const colHex=r=>{for(const[,g]of colGrp(r)){const q=COLS[g].find(z=>z[0]===r.col);if(q)return q[1]}return''};
+const colT=c=>c===COL0?'303 (білий)':c||'';
+function colBtn(r){const h=colHex(r);return`<button type="button" class="colb" data-colp><i style="${h?`background:#${h}`:'border-style:dashed'}"></i><span>${r.col?esc(colT(r.col)):'Оберіть колір'}</span><em>▾</em></button>`}
+/* вікно вибору кольору: зразки з каталогу своєї фактури; у полі — пошук за номером або свій колір */
+function colPick(r){return new Promise(res=>{const d=$('#dlgL'),G=colGrp(r);$('#dlgLt').textContent=`Колір · ${cvOf(r).n||'полотно'}`;
+ $('#dlgLf').innerHTML=`<input id="colQ" value="" placeholder="${G.length?'Пошук за номером або свій колір':'Номер або назва кольору'}" autocomplete="off" aria-label="Номер кольору"><div class="colw">${G.map(([t,g])=>`<section><h5>${t}</h5><div class="colg">${COLS[g].map(([c,h])=>`<button type="button" data-c="${esc(c)}" class="${c===r.col?'on':''}"><i style="background:#${h}"></i>${esc(c)}${c===COL0&&'MSL'.includes(g)?' білий':''}</button>`).join('')}</div></section>`).join('')}</div>`;
+ const q=$('#colQ'),done=v=>{d.close();$('#dlgLy').onclick=$('#dlgLn').onclick=$('#dlgLf').onclick=null;d.oncancel=null;res(v)};
+ if(!G.length||(r.col&&!colHex(r)))q.value=r.col||'';
+ q.oninput=()=>{const t=q.value.trim().toLowerCase().replace(/\s/g,'');d.querySelectorAll('.colw section').forEach(s=>{let k=0;s.querySelectorAll('button').forEach(b=>{const y=!t||b.textContent.toLowerCase().replace(/\s/g,'').includes(t);b.classList.toggle('hide',!y);if(y)k++});s.classList.toggle('hide',!k)})};
+ $('#dlgLf').onclick=e=>{const b=e.target.closest('[data-c]');if(b)done(b.dataset.c)};d.oncancel=()=>done(null);
+ $('#dlgLn').onclick=()=>done(null);$('#dlgLy').onclick=()=>done(q.value.trim()||(G.length?null:''));d.showModal();if(G.length&&document.activeElement===q)q.blur()})}
+function newRoom(i){return{id:uid(),name:'Приміщення '+i,mode:'draw',D:{pts:[],closed:false,marks:[]},L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,col:COL0,q:{}}}
 let E=load('7s_draft',null)||blank();
+for(const r of E.rooms||[])if(r.col===undefined&&!(r.D&&r.D.pts&&r.D.pts.length)&&!r.L&&!r.W&&!r.A&&!isFab(r))r.col=COL0;
 
 /* ---------- calc ---------- */
 function sgnArea(p){let a=0;for(let i=0;i<p.length;i++){const[x1,y1]=p[i],[x2,y2]=p[(i+1)%p.length];a+=x1*y2-x2*y1}return a}
@@ -832,7 +856,7 @@ function rRooms(){
   <div class="rhead"><input data-k="name" value="${esc(r.name)}" placeholder="Назва: кухня, ванна…" aria-label="Назва приміщення" enterkeyhint="done"><button class="ghost sm" data-del title="Видалити" aria-label="Видалити приміщення">✕</button></div>
   ${r.mode!=='draw'?`<div class="seg" data-mode><button data-m="rect" class="${r.mode==='rect'?'on':''}">Прямокутник</button><button data-m="draw">Креслення</button>${r.mode==='man'?'<button data-m="man" class="on">Вручну</button>':''}</div>`:''}
   <label style="margin-top:10px">Фактура полотна<select data-k="canv">${S.canv.map(c=>`<option value="${esc(c.id)}" ${c.id===r.canv?'selected':''}>${esc(c.n)}${S.noEst?'':` — ${fmt(c.p)} грн/м²`}</option>`).join('')}</select></label>
-  <label style="margin-top:10px">Номер кольору<input data-k="col" value="${esc(r.col||'')}" placeholder="напр. 101 або «білий»" autocomplete="off"></label>
+  <div class="lbl" style="margin-top:10px">Колір полотна${colBtn(r)}</div>
   <label style="margin-top:10px">Висота стелі, см<input data-k="ht" inputmode="decimal" value="${esc(r.ht||'')}" placeholder="від підлоги, напр. 270"></label>
   <label style="margin-top:10px">Примітка<textarea data-k="nt" rows="2" placeholder="Стара шпаклівка, труба в куті…">${esc(r.nt||'')}</textarea></label>
   <div class="phs">${(r.ph||[]).map(id=>`<button type="button" class="phb" data-pv="${esc(id)}" aria-label="Переглянути фото"><img data-ph="${esc(id)}" alt=""></button>`).join('')}<button type="button" class="sm" data-phadd>📷 Фото${(r.ph||[]).length?' · '+r.ph.length:''}</button></div>
@@ -880,7 +904,8 @@ $('#rooms').addEventListener('input',e=>{
  if(k){r[k]=e.target.value;if(k==='ht'&&r.D){const h=num(r.ht)/100;if(h>=1.5&&h<=10)r.D.h=h}rLive()}
  else if(it){const v=e.target.value.trim();if(v===''){delete r.q[it.dataset.it]}else r.q[it.dataset.it]=v;e.target.classList.remove('auto');rLive()}
 });
-$('#rooms').addEventListener('change',e=>{if(e.target.dataset.pk&&e.target.tagName==='SELECT'){const r=room(e.target),k=e.target.dataset.pk;r.pr=r.pr||{};r.pr[k]=e.target.value;if(k==='fam'){delete r.pr.roll;rRooms()}else rLive();return}if(e.target.dataset.k==='canv'){room(e.target).canv=e.target.value;rLive()}});
+$('#rooms').addEventListener('change',e=>{if(e.target.dataset.pk&&e.target.tagName==='SELECT'){const r=room(e.target),k=e.target.dataset.pk;r.pr=r.pr||{};r.pr[k]=e.target.value;if(k==='fam'){delete r.pr.roll;rRooms()}else rLive();return}if(e.target.dataset.k==='canv'){const r=room(e.target);r.canv=e.target.value;if(isFab(r)){if(r.col===COL0)r.col=''}else if(!r.col)r.col=COL0;
+ const known=r.col&&Object.values(COLS).some(g=>g.some(q=>q[0]===r.col));rRooms();if(known&&!isFab(r)&&!colHex(r))toast(`Кольору ${r.col} немає в каталозі «${cvOf(r).n}» — оберіть інший`)}});
 $('#rooms').addEventListener('click',async e=>{
  const r=room(e.target);if(!r)return;
  const b=e.target.closest('button');if(!b)return;
@@ -891,6 +916,7 @@ $('#rooms').addEventListener('click',async e=>{
  if(b.hasAttribute('data-draw')){openEd(r)}
  else if(b.hasAttribute('data-phadd')){PH.r=r;$('#fPh').click()}
  else if(b.dataset.pv){phView(r,b.dataset.pv)}
+ else if(b.hasAttribute('data-colp')){const v=await colPick(r);if(v!=null){r.col=v;rRooms()}}
  else if(b.hasAttribute('data-3d')){open3d(r.D,r,()=>save('7s_draft',E))}
  else if(b.dataset.m){const was=r.mode;r.mode=b.dataset.m;
   if(r.mode==='draw'&&!(r.D&&r.D.pts.length)){const L=num(r.L),W=num(r.W);r.D={pts:L&&W&&was==='rect'?[[0,0],[L,0],[L,W],[0,W]]:[],closed:!!(L&&W&&was==='rect'),marks:[],len:L&&W&&was==='rect'?{0:L,1:W,2:L,3:W}:{}};if(!r.D.pts.length){rRooms();openEd(r);return}}if(r.mode==='man'&&!r.A){const g=geo({...r,mode:'rect'});if(g.A){r.A=r2(g.A);r.P=r2(g.P);r.C=g.C}}rRooms()}
@@ -945,7 +971,7 @@ function rSheet0(){
   return`<div class="shr"><div class="req pon">Лист заміру № ${esc(E.id.toUpperCase())} · ${dUA(c.date)}${c.name?' · '+esc(c.name):''}${c.addr?' · '+esc(c.addr):''}</div>
    <div class="rmh"><h4>${esc(r.name)}</h4><div class="sts">${st('Площа',fmt(g.A)+' м²')}${st('Периметр',fmt(g.P)+' м')}${st('Кутів',(g.C||0)+(g.F?` <i>${g.E} внутр. · ${g.F} зовн.</i>`:''))}${ht?st('Висота',ht+' см'):''}</div></div>
    ${D?`<div class="pbx">${planSVG(D,'plan')}</div>${r.mode==='draw'?legend(D):''}`:''}${sz}
-   <div class="shg"><div style="grid-column:1/-1"><span>Полотно:</span> <b>${esc(cv.n)}</b>${r.col?` · <span>колір:</span> <b>${esc(r.col)}</b>`:''}</div>${g.Gn?`<div style="grid-column:1/-1"><span>Гардинна ніша:</span> <b>${fmt(g.G)} м</b> (${(r.D.nis||[]).map(c=>`${LET(c.i)}${LET((c.i+1)%r.D.pts.length)} глиб. ${cm(c.d)} ${UN()}`).join(', ')}; площа вже без ніші)</div>`:''}${g.Zn?`<div style="grid-column:1/-1"><span>Загардинне полотно (окремо):</span> <b>${fmt(g.Z)} м²</b> — ${(r.D.nis||[]).filter(c=>c.z).map(c=>{const q=nisPts(r.D,c);return q?`${LET(c.i)}${LET((c.i+1)%r.D.pts.length)} ${cm(c.z)}×${cm(nisL(q))} ${UN()}`:''}).join(', ')}</div>`:''}${g.Vn?`<div style="grid-column:1/-1"><span>Вирізи:</span> <b>${g.Vn} шт</b>, обвід ${fmt(g.V)} м (площа вже без вирізів)</div>`:''}${g.T?`<div style="grid-column:1/-1"><span>Рівень 2:</span> <b>${fmt(g.A2)} м²</b> · рівень 1: ${fmt(g.A-g.A2)} м² · перехід ${fmt(g.T)} м${r.D&&r.D.lvh?` · перепад ${r.D.lvh} см`:''}</div>`:''}${r.D&&r.mode==='draw'&&r.D.dw&&(r.D.diag||[]).length?`<div class="shw">⚠ Форму ще не підігнано за діагоналями — площа орієнтовна</div>`:nd?`<div class="shw">⚠ Складна форма: бажано зміряти ще ${nd} діаг.</div>`:''}${r.nt?`<div style="grid-column:1/-1;white-space:pre-line"><span>Примітка:</span> ${esc(r.nt)}</div>`:''}</div>${(r.ph||[]).length?`<div class="shph">${r.ph.slice(0,4).map(id=>`<img data-ph="${esc(id)}" alt="">`).join('')}</div>`:''}
+   <div class="shg"><div style="grid-column:1/-1"><span>Полотно:</span> <b>${esc(cv.n)}</b>${r.col?` · <span>колір:</span> <b>${esc(colT(r.col))}</b>`:''}</div>${g.Gn?`<div style="grid-column:1/-1"><span>Гардинна ніша:</span> <b>${fmt(g.G)} м</b> (${(r.D.nis||[]).map(c=>`${LET(c.i)}${LET((c.i+1)%r.D.pts.length)} глиб. ${cm(c.d)} ${UN()}`).join(', ')}; площа вже без ніші)</div>`:''}${g.Zn?`<div style="grid-column:1/-1"><span>Загардинне полотно (окремо):</span> <b>${fmt(g.Z)} м²</b> — ${(r.D.nis||[]).filter(c=>c.z).map(c=>{const q=nisPts(r.D,c);return q?`${LET(c.i)}${LET((c.i+1)%r.D.pts.length)} ${cm(c.z)}×${cm(nisL(q))} ${UN()}`:''}).join(', ')}</div>`:''}${g.Vn?`<div style="grid-column:1/-1"><span>Вирізи:</span> <b>${g.Vn} шт</b>, обвід ${fmt(g.V)} м (площа вже без вирізів)</div>`:''}${g.T?`<div style="grid-column:1/-1"><span>Рівень 2:</span> <b>${fmt(g.A2)} м²</b> · рівень 1: ${fmt(g.A-g.A2)} м² · перехід ${fmt(g.T)} м${r.D&&r.D.lvh?` · перепад ${r.D.lvh} см`:''}</div>`:''}${r.D&&r.mode==='draw'&&r.D.dw&&(r.D.diag||[]).length?`<div class="shw">⚠ Форму ще не підігнано за діагоналями — площа орієнтовна</div>`:nd?`<div class="shw">⚠ Складна форма: бажано зміряти ще ${nd} діаг.</div>`:''}${r.nt?`<div style="grid-column:1/-1;white-space:pre-line"><span>Примітка:</span> ${esc(r.nt)}</div>`:''}</div>${(r.ph||[]).length?`<div class="shph">${r.ph.slice(0,4).map(id=>`<img data-ph="${esc(id)}" alt="">`).join('')}</div>`:''}
    ${its.length?`<table><tbody>${its.map(l=>`<tr><td>${esc(l.n)}</td><td class="n">${fmt(l.q)} ${esc(l.u)}</td></tr>`).join('')}</tbody></table>`:''}</div>`});
  const hd=`<div class="dh"><div>${(S.logo||BRD())?`<img src="${S.logo||'brand-logo-doc.png'}" alt="">`:`<div class="co">${esc(S.name)}</div>`}${S.phone?`<div class="req">Тел.: ${esc(S.phone)}</div>`:''}</div>
   <div style="text-align:end"><h3>Лист заміру</h3><div class="req">№ ${esc(E.id.toUpperCase())}<br>${dUA(c.date)}</div></div></div>
@@ -2730,7 +2756,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v92';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v93';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
