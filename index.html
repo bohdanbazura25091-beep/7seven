@@ -2255,10 +2255,21 @@ function draw3d(){
   if(k==='surf'){poly(circ(m.x,m.y,z0,0.12,20),N?'#fffbe6':'#fbfbfc',N?'#fff4c8':'#9aa0aa',1);if(N)glow(m.x,m.y,z0,0.7,'255,236,190',.4);continue}
   if(k==='vent'){const r=(ventD(it)||0.1)/2;poly(circ(m.x,m.y,z0,r),'#e5e7eb','#6b7280',1);poly(circ(m.x,m.y,z0,r*.65),'#9ca3af');continue}
   poly(circ(m.x,m.y,z0,0.045),N?'#fffbe6':'#fdfdfd',N?'#fff4c8':'#9aa0aa',1);poly(circ(m.x,m.y,z0,0.022),N?'#fff':'#e7e9ee');if(N)glow(m.x,m.y,z0,0.55,'255,236,190',.4)}
+ /* двері й вікна на стіні: висоту не вказано — двері 205, вікно 140 від підвіконня 90; вікно від 200 см — до підлоги */
+ const open3=o=>{const q=opGeo(D,o);if(!q||!(q.w>.05))return;const dr=o.t==='d',h=Math.min(num(o.h)/100||(dr?2.05:1.4),H-.04),z=dr||h>=2?0:Math.min(.9,Math.max(0,H-.2-h)),w=q.w,ux=(q.b[0]-q.a[0])/w,uy=(q.b[1]-q.a[1])/w,T=z+h;
+  const pt=(u,v)=>[q.a[0]+ux*u,q.a[1]+uy*u,v],box=(u0,v0,u1,v1,f,st,lw)=>{if(u1-u0>.01&&v1-v0>.01)poly([pt(u0,v0),pt(u1,v0),pt(u1,v1),pt(u0,v1)],f,st,lw)};
+  if(dr){box(0,0,w,T,N?'#3a2c20':'#8a6242',N?'#1d1610':'#6b4a30',1);const m=.06;box(m,0,w-m,T-m,N?'#4d3a2a':'#b98a62',N?'#2a1f16':'#8a6242',1);const e=.17;
+   if(w>.5&&h>1.2){box(e,.2,w-e,T*.42,N?'#453425':'#ad7e57',N?'#2a1f16':'#8a6242',1);box(e,T*.5,w-e,T-.2,N?'#453425':'#ad7e57',N?'#2a1f16':'#8a6242',1)}
+   box(w-m-.09,T*.46,w-m-.05,T*.46+.13,N?'#8d8f95':'#e9ebee','#7b7f87',.6)}
+  else{const fr=N?'#6c717b':'#fdfdfd',ln=N?'#454a55':'#b9bec8',gs=N?'#16243d':'#bcdcf2',m=.06,k=Math.max(1,Math.round(w/.75));box(0,z,w,T,fr,ln,1);
+   for(let j=0;j<k;j++){const x0=m+(w-m)*j/k,x1=(w-m)*(j+1)/k;box(x0,z+m,x1,T-m,gs,ln,.8);if(!N)poly([pt(x0+(x1-x0)*.15,z+m),pt(x0+(x1-x0)*.4,z+m),pt(x1-(x1-x0)*.15,T-m),pt(x1-(x1-x0)*.4,T-m)],'rgba(255,255,255,.35)')}
+   if(z>.05){const d=(u,b)=>{const p=pt(u,z);return[p[0]+opIn[0]*b,p[1]+opIn[1]*b,z]};poly([d(-.05,0),d(w+.05,0),d(w+.05,.15),d(-.05,.15)],N?'#7a7f89':'#ffffff',ln,1)}}};
+ let opIn=[0,0];
  // walls far to near, inner faces only
  const vis=segs.filter(s=>(cam[0]-s.a[0])*s.ni[0]+(cam[1]-s.a[1])*s.ni[1]>0).sort((a,b)=>Math.hypot(b.m[0]-cam[0],b.m[1]-cam[1])-Math.hypot(a.m[0]-cam[0],a.m[1]-cam[1]));
  for(const s of vis){const sh=0.86+0.1*(s.ni[0]*0.6+s.ni[1]*0.8),col=N?[58,60,66]:[236,231,223],fc=`rgb(${col.map(v=>Math.round(v*sh)).join(',')})`;
   poly([[s.a[0],s.a[1],0],[s.b[0],s.b[1],0],[s.b[0],s.b[1],H],[s.a[0],s.a[1],H]],fc,fc,.6);
+  for(const o of D.ops||[])if(o.i===s.i){opIn=s.ni;open3(o)}
   const it=itOf(D.prof&&D.prof[s.i]),k=it?kindOf(it):'std',band=(h,fill)=>poly([[s.a[0],s.a[1],H-h],[s.b[0],s.b[1],H-h],[s.b[0],s.b[1],H],[s.a[0],s.a[1],H]],fill);
   if(k==='shadow')band(0.03,'#1d2026');
   else if(k==='glow'){if(N){const a=P([s.m[0],s.m[1],H]),b2=P([s.m[0],s.m[1],H-0.7]),g=c.createLinearGradient(a[0],a[1],b2[0],b2[1]);g.addColorStop(0,'rgba(255,240,200,.85)');g.addColorStop(1,'rgba(255,240,200,0)');band(0.7,g)}band(0.025,N?'#fffbe8':'#f9f9f6')}
@@ -2877,7 +2888,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v102';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7seven-v103';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7seven-v','')/100).toFixed(2);
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
