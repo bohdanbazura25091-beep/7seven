@@ -2388,11 +2388,14 @@ $('#fArk').onchange=async e=>{
 };
 function parseGlc(txt,fname){
  const L=txt.split(/\r?\n/),get=k=>{const l=L.find(x=>x.startsWith(k+'_**_'));return l?l.slice(k.length+4).trim():''};
- const rooms=[];let r=null,inP=false;
+ const rooms=[];let r=null,inP=false,inV=false;
  for(const ln of L){
-  if(ln==='ROOMBEGIN'){r={name:'',pts:[]};rooms.push(r);continue}
+  if(ln==='ROOMBEGIN'){r={name:'',pts:[],vz:[]};inV=false;rooms.push(r);continue}
   if(!r)continue;
-  if(ln.startsWith('RoomName '))r.name=ln.slice(9).trim();
+  if(ln==='VIREZS')inV=true;else if(ln==='VIREZSEND')inV=false;
+  else if(inV&&ln==='ONEVIREZ')r.vz.push([]);
+  else if(inV&&r.vz.length&&ln.startsWith('PoBeg ')){const q=ln.slice(6).split(',').map(Number);if(q.every(isFinite))r.vz[r.vz.length-1].push(q)}
+  else if(ln.startsWith('RoomName '))r.name=ln.slice(9).trim();
   else if(ln==='POINTS')inP=true;else if(ln==='POINTSEND')inP=false;
   else if(inP&&ln.startsWith('AnglePoint ')){const[x,y]=ln.slice(11).split(',').map(Number);if(isFinite(x)&&isFinite(y))r.pts.push([x,y])}
  }
@@ -2401,7 +2404,11 @@ function parseGlc(txt,fname){
  rooms.filter(x=>x.pts.length>=3).forEach((x,i)=>{
   const mx=Math.min(...x.pts.map(p=>p[0])),my=Math.min(...x.pts.map(p=>p[1]));
   const pts=x.pts.map(([a,b])=>[r1((a-mx)/1000),r1((b-my)/1000)]);
-  est.rooms.push({id:uid(),name:x.name||'Приміщення '+(i+1),mode:'draw',L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,q:{},D:{pts,closed:true,marks:[],len:Object.fromEntries(pts.map((a,k)=>{const b=pts[(k+1)%pts.length];return[k,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*1e4)/1e4]}))}})});
+  const R4=v=>Math.round(v*1e4)/1e4,cuts=x.vz.filter(v=>v.length>=3).map(v=>{const p=v.map(([a,b])=>[R4((a-mx)/1000),R4((b-my)/1000)]),c=figNorm({t:'p',pts:p,len:{},x:0,y:0,w:0,h:0}),n=p.length;
+   if(n===4&&p.every((q,k)=>{const z=p[(k+1)%4];return Math.abs(q[0]-z[0])<.0005||Math.abs(q[1]-z[1])<.0005}))return{t:'r',x:c.x,y:c.y,w:c.w,h:c.h};
+   if(n>=12&&p.every(q=>Math.abs(Math.hypot(q[0]-c.x,q[1]-c.y)-c.w/2)<c.w*.01))return{t:'c',x:c.x,y:c.y,w:c.w,h:c.w};
+   for(let k=0;k<nA(c);k++)c.len[k]=Math.hypot(p[(k+1)%n][0]-p[k][0],p[(k+1)%n][1]-p[k][1]);return c});
+  est.rooms.push({id:uid(),name:x.name||'Приміщення '+(i+1),mode:'draw',L:'',W:'',A:'',P:'',C:'',canv:(S.canv[0]||{}).id,q:{},D:{pts,closed:true,marks:[],...(cuts.length?{cuts}:{}),len:Object.fromEntries(pts.map((a,k)=>{const b=pts[(k+1)%pts.length];return[k,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*1e4)/1e4]}))}})});
  return est;
 }
 function totals(est){const k=E;E=est;const t=calcAll();E=k;return t}
@@ -2425,9 +2432,12 @@ function roomPts(r){
  if(r.mode==='draw'&&r.D&&r.D.closed&&r.D.pts.length>=3)return outline(r.D,12);
  if(r.mode==='rect'){const L=num(r.L),W=num(r.W);if(L&&W)return[[0,0],[L,0],[L,W],[0,W]]}
  return null}
+/* вирізи у .glc — як записує сам Аркулятор (зразок від 22.12): точки згори зліва вниз і далі по колу; прямокутник, довільний контур, коло — 24 відрізками */
+const glcCuts=r=>r.mode==='draw'&&r.D&&r.D.closed?(r.D.cuts||[]).map(c=>{let p=(c.t==='c'?Array.from({length:24},(_,k)=>[c.x+c.w/2*Math.cos(k/12*Math.PI),c.y+c.w/2*Math.sin(k/12*Math.PI)]):figPts(c)).map(q=>q.slice());return{c,p}}).filter(x=>x.p.length>=3&&figA(x.c)>0):[];
+const glcA=r=>geo(r).A+glcCuts(r).reduce((a,x)=>a+figA(x.c),0);   /* Аркулятор пише площу стелі разом з вирізами, виріз — окремо (M, O) */
 function toGlc(est){
  const rooms=est.rooms.map(r=>({r,p:roomPts(r)})).filter(x=>x.p),L=[],d=serial(est.client.date);
- const tot=rooms.reduce((a,x)=>a+geo(x.r).A,0);
+ const tot=rooms.reduce((a,x)=>a+glcA(x.r),0);
  const dd=est.client.date?est.client.date.slice(8,10)+'.'+est.client.date.slice(5,7)+'.'+est.client.date.slice(2,4):'';
  L.push('OBJ_ZAKNO_**_'+(est.ord?est.client.name||'':''),'OBJ_ADDR_**_'+(est.ord?' '+est.ord+' '+dd:est.client.addr||''),'OBJ_ZAMER_**_','OBJ_DOC1C_**_','OBJ_1C_exp_file_**_','OBJ_ZakName_**_'+(est.client.name||''),'OBJ_ZakTelef_**_'+(est.client.phone||''),
   'GgoCount '+rooms.length,'GgoAllSqw '+r2(tot),'ORG_NAME_**_'+(est.client.addr||est.client.name||''),'ORG_ADDR_**_','ORG_TELEF_**_'+(est.client.phone||''),'DilerID_**_0','CODE_1C_**_','ManagerID_**_1','MVDate2_**_'+d,'MailDate_**_0','FtpDate_**_0','MVTextW200_**_');
@@ -2435,7 +2445,9 @@ function toGlc(est){
  for(const{r,p:pts}of rooms){
   const PD=prodOf(r),rot=PD?pts.map(([x,y])=>[x*PD.cs+y*PD.sn,-x*PD.sn+y*PD.cs]):pts,mnX=Math.min(...rot.map(q=>q[0]));
   /* .glc має вісь Y вниз, як і креслення — не перевертаємо, інакше стеля дзеркалиться */
-  const mnY=Math.min(...rot.map(q=>q[1])),P=rot.map(([x,y])=>[(x-mnX)*1000+ox,(y-mnY)*1000+1000]),n=P.length,g=geo(r);
+  const mnY=Math.min(...rot.map(q=>q[1])),TR=([x,y])=>[(x-mnX)*1000+ox,(y-mnY)*1000+1000],P=rot.map(TR),n=P.length,g=geo(r);
+  const CT=glcCuts(r).map(({c,p})=>{let q=p.map(([x,y])=>TR(PD?[x*PD.cs+y*PD.sn,-x*PD.sn+y*PD.cs]:[x,y]));if(sgnArea(q)>0)q.reverse();let k=0;q.forEach((v,i)=>{if(v[0]+v[1]<q[k][0]+q[k][1]-.01)k=i});return{c,q:[...q.slice(k),...q.slice(0,k)]}});
+  const cM=CT.reduce((a,x)=>a+figA(x.c),0),cO=CT.reduce((a,x)=>a+figP(x.c),0),cE=CT.reduce((a,{c,q})=>{if(c.t!=='c')q.forEach((v,i)=>{const u=q[(i+q.length-1)%q.length],w=q[(i+1)%q.length];(v[0]-u[0])*(w[1]-v[1])-(v[1]-u[1])*(w[0]-v[0])<0?a[0]++:a[1]++});return a},[0,0]);
   ox+=(Math.max(...rot.map(q=>q[0]))-mnX+1.5)*1000;
   const ch=i=>{let s='',k=i;do{s=String.fromCharCode(65+k%26)+s;k=Math.floor(k/26)-1}while(k>=0);return s};
   const pt=q=>mm(q[0])+', '+mm(q[1]);
@@ -2445,13 +2457,18 @@ function toGlc(est){
   L.push('OTRARCSEND','BLUEPOINTS','BLUEPOINTSEND','otrlist_');
   P.forEach((q,i)=>{const j=(i+1)%n;L.push('NPLine','PoBeg '+pt(q),'PoEnd '+pt(P[j]),'Wid1 100');if(i>0)L.push('PoNumber1 '+i);if(j>0)L.push('PoNumber2 '+j);
    L.push('IdntBeg '+ch(i),'IdntEnd '+ch(j),'IdntBeg2 ','IdntEnd2 ','FixedBeg False','END')});
-  L.push('otrlist_end','dim_lines_','dim_lines_end','StartPointA -1','VIREZS','VIREZSEND','GlobPlanX 0','GlobPlanY 0','ZONESLIST','OneZone','ZoneGUI1 '+guid(),'LevlVal 0','TprTipe 0','det_number 0','Otkos 0','ZoneColor 13041663');
+  L.push('otrlist_end','dim_lines_','dim_lines_end','StartPointA -1','VIREZS');let nV=n;
+  const VZ=['LevlVal 0','TprTipe 0','det_number 0','Otkos 0','ZoneColor 16750950'];
+  for(const{q}of CT){const m=q.length;L.push('ONEVIREZ',...VZ);q.forEach((v,i)=>L.push('VirezLine','PoBeg '+pt(v),'PoEnd '+pt(q[(i+1)%m]),'Wid1 100','PoNumber1 '+(nV+i),'PoNumber2 '+(nV+(i+1)%m),'END'));nV+=m;L.push('ONEVIREZEND')}
+  L.push('VIREZSEND','GlobPlanX 0','GlobPlanY 0','ZONESLIST','OneZone','ZoneGUI1 '+guid(),'LevlVal 0','TprTipe 0','det_number 0','Otkos 0','ZoneColor 13041663');
   P.forEach((q,i)=>L.push('ZoneLine','PoBeg '+pt(q),'PoEnd '+pt(P[(i+1)%n]),'Wid1 -10','TipeOtr 1','END'));
-  L.push('ZoneDepth 0','ZoneDepth2 0','Dep_X1 -1','Dep_Y1 -1','Dep_Alp 0','DepthBase0 0','PPGrpID 0','PPLevlNum 0','ZoneColor 13041663','Zcol_num 0','Zrow_num 0','HandMade False','OneZoneEND','ZONESLISTEND','ALLDIMLINES','ALLDIMLINESEND','ESTIME_BEGIN');
+  L.push('ZoneDepth 0','ZoneDepth2 0','Dep_X1 -1','Dep_Y1 -1','Dep_Alp 0','DepthBase0 0','PPGrpID 0','PPLevlNum 0','ZoneColor 13041663','Zcol_num 0','Zrow_num 0','HandMade False');
+  if(CT.length){L.push('VrzCount '+CT.length);for(const{q}of CT){L.push('OneGVirez',...VZ);q.forEach((v,i)=>L.push('VirezLine','PoBeg '+pt(v),'PoEnd '+pt(q[(i+1)%q.length]),'Wid1 100','END'));L.push('OneGVirezEnd')}}
+  L.push('OneZoneEND','ZONESLISTEND','ALLDIMLINES','ALLDIMLINESEND','ESTIME_BEGIN');
   prodRows(PD).forEach((x,k)=>L.push('RecordBegin','Number-/-0','GrpID-/-'+(k?3:1),'Tipe-/-1','ART_NO-/-'+x.a,'Name-/-'+x.n,'Units-/-'+x.u,'Kol-/-'+x.q,'Cena-/-'+x.p,'EstiGrp-/-0','GroupIndx-/-0','PriorIndx-/-0','DColor-/-0','Check-/-False','WidA-/--1','LenB-/--1','Rapport-/-0','Cena2-/-0','Cena3-/-0','UseEstim-/-True','UseSclad-/-True','RecordEnd'));
   const r3=v=>Math.round(v*1000)/1000,r1=v=>Math.round(v*10)/10;
   L.push('ESTIME_END','MontageGPrs 0','ReduceGPrs 0','GValsBegin',
-   'A '+r2(g.A),'B '+r2(PD?PD.Ash:g.A),'C '+r3(PD?PD.cons:g.A),'D '+r2(g.P),'E '+(g.E||0),'F '+(g.F||0),'I 0','J '+r2(g.J||0),'G '+r2(PD?PD.harp:g.P),'L 0','M 0','O 0','P 0','Q 0','R 0','GValsEnd','GValSclad 0','UseSclad False','UpackID 0','MontID 0','RulonID ');
+   'A '+r2(g.A+cM),'B '+r2(PD?PD.Ash+cM*(1-PD.sx)*(1-PD.sy):g.A+cM),'C '+r3(PD?PD.cons:g.A+cM),'D '+r2(g.P+cO),'E '+((g.E||0)+cE[0]),'F '+((g.F||0)+cE[1]),'I 0','J '+r2(g.J||0),'G '+r2(PD?PD.harp:g.P),'L 0','M '+r2(cM),'O '+r2(cO),'P 0','Q 0','R 0','GValsEnd','GValSclad 0','UseSclad False','UpackID 0','MontID 0','RulonID ');
   if(PD&&PD.it)L.push('CWid1 '+Math.round(PD.X1),'CHei1 '+Math.round(PD.Y1),'CWid2 '+r1(PD.Xs),'CHei2 '+r1(PD.Ys),'PARAMS2_BEGIN','FirstLineWidth '+PD.it.w,'FullLineWidth '+PD.it.w,'StretchParamPer '+PD.shx,'StretchParamPer_2 '+(PD.shy===PD.shx?0:PD.shy),
    'ColorLineName '+PD.col,'LineLineName '+PD.it.n.replace(/(\d),(\d)/,'$1.$2'),'ArtNoName '+PD.it.a,'ParLevel15 0','AlgnButton_1 0','AlgnButton_2 1','AlgnButton_3 0','FotoFileName ','FotoScale 0','PARAMS2_END');
   L.push('ROOMEND');
@@ -2888,7 +2905,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7test-v103';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7test-v104';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7test-v','')/100).toFixed(2)+' (тест)';
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7test-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7test'))await caches.delete(k)}catch(e){}
