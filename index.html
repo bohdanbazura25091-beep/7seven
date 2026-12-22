@@ -1295,7 +1295,7 @@ function shape(D,u,ink,edit,dims){
     const o=outline(D,24),mx=(o[0][0]+o[1][0]+q[0][0]+q[1][0])/4,my=(o[0][1]+o[1][1]+q[0][1]+q[1][1])/4;s+=haloT(mx,my+u*.3,`рівень 2 · короб ${cm(c.w)}`,'#2563eb',u,edit)}
    else{const q=figPts(c);s+=`<polygon points="${q.map(z=>z.join(',')).join(' ')}" fill="#2563eb" fill-opacity=".14" stroke="#2563eb" stroke-width="${u*(on?.22:.14)}"/>`+haloT(c.x,c.y+c.h/2+u*1.1,c.t==='p'?`рівень 2 · ${figT(c)}`:'рівень 2','#2563eb',u,edit)+figDims(D,c,'#2563eb',u,edit)+(on&&c.t==='p'?pSideLabels(c,u).map(l=>haloT(l.x,l.y+u*.3,l.t,'#2563eb',u,edit)).join(''):'')}}
   for(const[k,c]of(D.cuts||[]).entries()){const on=sel&&ED.mode==='cut'&&ED.csel===k,q=figPts(c);
-   s+=`<polygon points="${q.map(z=>z.join(',')).join(' ')}" fill="${edit?edBg():'#fff'}" fill-opacity="${edit?.75:1}" stroke="#e0253a" stroke-width="${u*(on?.22:.14)}" stroke-dasharray="${u*.4} ${u*.25}"/>`+haloT(c.x,c.y+c.h/2+u*1.1,c.t==='p'?`виріз ${figT(c)}`:'виріз','#e0253a',u,edit)+figDims(D,c,'#e0253a',u,edit)+(on&&c.t==='p'?pSideLabels(c,u).map(l=>haloT(l.x,l.y+u*.3,l.t,'#e0253a',u,edit)).join(''):'')}
+   s+=`<polygon points="${q.map(z=>z.join(',')).join(' ')}" fill="${edit?edBg():'#fff'}" fill-opacity="${edit?.75:1}" stroke="#e0253a" stroke-width="${u*(on?.22:.14)}" stroke-dasharray="${u*.4} ${u*.25}"/>`+haloT(c.x-u*.4,c.y+c.h/2+u*1.1,c.t==='p'?`виріз ${figT(c)}`:'виріз','#e0253a',u,edit,'end')+figDims(D,c,'#e0253a',u,edit)+(on&&c.t==='p'?pSideLabels(c,u).map(l=>haloT(l.x,l.y+u*.3,l.t,'#e0253a',u,edit)).join(''):'')}
   for(const[k,c]of(D.nis||[]).entries()){const q=nisPts(D,c);if(!q)continue;const on=sel&&ED.mode==='cut'&&ED.nsel===k,t=`ніша ${cm(c.d)}×${cm(nisL(q))}`+(c.z?` · загард. ${cm(c.z)}`:''),dd=Math.max(c.d,c.z||0),nx=(q[3][0]-q[0][0])/c.d,ny=(q[3][1]-q[0][1])/c.d,tw=u*.8*.56*t.length,off=u*.9+Math.abs(nx)*tw/2,mx=(q[0][0]+q[1][0])/2+nx*(dd+off),my=(q[0][1]+q[1][1])/2+ny*(dd+off);
    const zq=zagPts(D,c);if(zq)s+=`<polygon points="${zq.map(z=>z.join(',')).join(' ')}" fill="#0d9488" fill-opacity=".22" stroke="#0d9488" stroke-width="${u*.1}"/>`;
    s+=`<polygon points="${q.map(z=>z.join(',')).join(' ')}" fill="#7c3aed" fill-opacity="${zq?.06:.16}" stroke="#7c3aed" stroke-width="${u*(on?.22:.12)}" stroke-dasharray="${u*.4} ${u*.25}"/>`+haloT(mx,my+u*.3,t,'#7c3aed',u,edit)}}
@@ -1871,15 +1871,15 @@ async function lightCalc(plain){const D=ED.D;if(!D.closed)return;if(!ED.sel)retu
  push();D.marks=D.marks.filter(m=>m.id!==ED.sel).concat(pts.map(q=>({x:r3(q[0]),y:r3(q[1]),id:ED.sel})));ED.lsel=-1;edDraw();
  toast(`Розставлено ${pts.length} шт.`)}
 /* геометрія підписів вирізу: розміри на сторонах, чотири відстані до стін (виставляються самі, змінюються дотиком) */
-function figGeom(D,c,u){const o=outline(D,24),a=c.w/2,b=(c.t==='c'?c.w:c.h)/2,ys=Math.max(b*.5,u*.9),xs=Math.max(a*.5,u*1.1),yH=c.y+ys,xV=c.x-xs,L=[],ln=[];
+function figGeom(D,c,u){const o=outline(D,24),a=c.w/2,b=(c.t==='c'?c.w:c.h)/2,yH=c.y,xV=c.x,L=[],ln=[];/* з v 1.05 — від середин сторін, як в Аркуляторі: на косих стінах цифра не залежить від масштабу */
  const R=(x,y,dx,dy)=>{const t=ray(o,x,y,dx,dy);return isFinite(t)&&t>1e-3?t:null};
  const l=R(c.x-a,yH,-1,0),r=R(c.x+a,yH,1,0),t=R(xV,c.y-b,0,-1),bt=R(xV,c.y+b,0,1);
  if(l!=null){L.push({k:'l',d:l,x:c.x-a-l/2,y:yH-u*.4,t:cm(l)});ln.push([c.x-a-l,yH,c.x-a,yH])}
  if(r!=null){L.push({k:'r',d:r,x:c.x+a+r/2,y:yH-u*.4,t:cm(r)});ln.push([c.x+a,yH,c.x+a+r,yH])}
- if(t!=null){L.push({k:'t',d:t,x:xV-u*1.2,y:c.y-b-t/2+u*.3,t:cm(t)});ln.push([xV,c.y-b-t,xV,c.y-b])}
- if(bt!=null){L.push({k:'b',d:bt,x:xV-u*1.2,y:c.y+b+bt/2+u*.3,t:cm(bt)});ln.push([xV,c.y+b,xV,c.y+b+bt])}
- const S=[];if(c.t==='r'){S.push({k:'w',x:c.x,y:c.y-b-u*.7,t:cm(c.w)},{k:'h',x:c.x+a+u*.7+u*.28*cm(c.h).length,y:c.y-ys*.6,t:cm(c.h)})}
- else if(c.t==='c')S.push({k:'w',x:c.x,y:c.y-b-u*.7,t:'Ø'+cm(c.w)});
+ if(t!=null){L.push({k:'t',d:t,x:xV+u*(.4+.26*cm(t).length),y:c.y-b-t/2+u*.3,t:cm(t)});ln.push([xV,c.y-b-t,xV,c.y-b])}
+ if(bt!=null){L.push({k:'b',d:bt,x:xV+u*(.4+.26*cm(bt).length),y:c.y+b+bt/2+u*.3,t:cm(bt)});ln.push([xV,c.y+b,xV,c.y+b+bt])}
+ const S=[];if(c.t==='r'){S.push({k:'w',x:c.x-u*(.45+.26*cm(c.w).length),y:c.y-b-u*.35,t:cm(c.w)},{k:'h',x:c.x+a+u*(.35+.26*cm(c.h).length),y:c.y+u*1.05,t:cm(c.h)})}
+ else if(c.t==='c')S.push({k:'w',x:c.x-u*(.45+.26*(cm(c.w).length+1)),y:c.y-b-u*.35,t:'Ø'+cm(c.w)});
  return{L,ln,S}}
 function figDimLabels(D,c,u){return figGeom(D,c,u).L}
 function figSizeLabels(D,c,u){return figGeom(D,c,u).S}
@@ -2905,7 +2905,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v104';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7seven-v105';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7seven-v','')/100).toFixed(2);
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
