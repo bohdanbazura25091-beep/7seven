@@ -127,6 +127,8 @@ dialog:not([open]){display:none}.nodlg dialog[open]{display:block;position:fixed
 .ed.full .ei,.ed.full .hint,.ed.full #edX,.ed.full .t,.ed.full #ed3,.ed.full #edOk{display:none!important}.ed.full #edTb{display:inline-block}.ed.full svg#sv{margin-top:0}
 .ed.full .eb{position:absolute;top:env(safe-area-inset-top);right:0;z-index:2;background:none;padding:8px}.ed.full .eb button{background:#16181dcc;border-color:#fff3}.ed.full .eb button.on2{background:var(--acc)}
 .ed.full .tb{position:absolute;left:0;right:0;bottom:0;z-index:2}.ed.full:not(.tools) .tb{background:none;border:0;pointer-events:none}.ed.full:not(.tools) .tb>*{display:none}.ed.full:not(.tools) .tb>#edA:not(.hide){display:flex;pointer-events:auto}
+header.top #bk{flex:none;background:#fff1;border-color:#fff4;color:#fff;font-weight:700}
+@media(max-width:520px){header.top.bk{gap:8px;padding-left:10px;padding-right:10px}header.top.bk #inst{display:none!important}header.top.bk .logo img{height:34px}}
 #edH{display:flex;gap:8px;align-items:center;cursor:pointer;padding:6px 6px 6px 12px}#edH span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#edH.open span{white-space:normal}#edH button{flex:none;min-height:28px;width:28px;padding:0;border-radius:99px;font-size:14px;background:#fff2;border-color:#fff4;color:#fff}
 .ed .aib{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}.aiw{text-align:center;padding:60px 20px}.aiw p{margin:8px 0}
 .spin{width:44px;height:44px;margin:0 auto 14px;border:4px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
@@ -225,6 +227,7 @@ header.top{border-bottom:1px solid #1d1d24}
 </head>
 <body>
 <header class="top">
+ <button id="bk" class="sm hide">← Назад</button>
  <div class="logo"><img src="brand-logo.png" alt="7 SEVEN — фабрика натяжних стель" width="160" height="48"><span id="hName" hidden>7Seven</span></div>
  <button id="inst" class="sm">Встановити</button>
  <div class="sum"><small>Разом</small><span id="hSum">0 грн</span></div>
@@ -1027,7 +1030,7 @@ function lackE(){const c=E.client,L=[];if(!c.name.trim())L.push(['Ім\'я за�
 /* вікно «ще бракує»: true — далі як є; торкнутися рядка — перейти й виправити */
 function lackDlg(L,title,go){return new Promise(res=>{const d=$('#dlgL'),y=$('#dlgLy'),n=$('#dlgLn');$('#dlgLt').textContent=title;
  $('#dlgLf').innerHTML=`<div class="lack">${L.map(([t],i)=>`<button type="button" data-lk="${i}"><span>${esc(t)}</span><em>›</em></button>`).join('')}</div>`;y.textContent=go||'Гаразд';n.textContent='Виправити';n.classList.toggle('hide',!go);
- const done=(v,to)=>{d.close();y.textContent='OK';n.textContent='Скасувати';n.classList.remove('hide');y.onclick=n.onclick=$('#dlgLf').onclick=d.oncancel=null;if(to){show('zamir');const e=$(to);if(e){e.scrollIntoView({block:'center'});if(e.matches('input'))e.focus()}}res(v)};
+ const done=(v,to)=>{d.close();y.textContent='OK';n.textContent='Скасувати';n.classList.remove('hide');y.onclick=n.onclick=$('#dlgLf').onclick=d.oncancel=null;if(to){const f=bkFrom();if(f.v!=='zamir')show('zamir',f);const e=$(to);if(e){e.scrollIntoView({block:'center'});if(e.matches('input'))e.focus()}}res(v)};
  $('#dlgLf').onclick=e=>{const b=e.target.closest('[data-lk]');if(b)done(false,L[+b.dataset.lk][1])};y.onclick=()=>done(true);n.onclick=()=>done(false,L[0][1]);d.oncancel=()=>done(false);d.showModal()})}
 const lackSaved=()=>{const L=lackE();if(L.length)lackDlg(L,'Збережено. Ще бракує:')};
 $('#bSave').onclick=ev=>{
@@ -1069,7 +1072,7 @@ $('#hback').onclick=()=>{hper='';$('#hq').value='';rHist()};
 $('#hlist').addEventListener('click',async e=>{
  const pe=e.target.closest('[data-per]');if(pe){hper=pe.dataset.per;rHist();return}
  const el=e.target.closest('[data-h]');if(!el)return;const h=H.find(x=>x.id===el.dataset.h);
- if(e.target.closest('[data-open]')){E=JSON.parse(JSON.stringify(h));delete E.total;delete E.area;delete E.saved;rClient();rRooms();show('zamir');toast('Відкрито')}
+ if(e.target.closest('[data-open]')){E=JSON.parse(JSON.stringify(h));delete E.total;delete E.area;delete E.saved;rClient();rRooms();show('zamir',bkFrom());toast('Відкрито')}
  const nm=h.client.name||'без імені';
  if(e.target.closest('[data-hdel]')){h.st0=h.status;h.status='trash';h.trash=Date.now();save('7s_hist',H);rHist();toast(`«${nm}» у кошику, ${TRD} днів можна відновити`)}
  if(e.target.closest('[data-hback]')){h.status=h.st0||'active';delete h.st0;delete h.trash;save('7s_hist',H);rHist();toast('Відновлено')}
@@ -2665,7 +2668,12 @@ $('#bSend').onclick=async()=>{
  if(navigator.share){try{await navigator.share({title:nm,text:nm,url});return}catch(e){if(e.name==='AbortError')return}}
  try{await navigator.clipboard.writeText(url);toast('Посилання скопійовано — надішліть його у Viber чи Telegram')}catch(e){prompt('Скопіюйте посилання для виробництва:',url)}};
 /* ---------- nav & ui ---------- */
-function show(v){
+/* «← Назад» — лише там, де нижнє меню не поверне на те саме місце: замір, відкритий з історії (список, пошук, прокрутка), кошторис, перехід із «ще бракує» */
+let BK=null;
+const bkFrom=()=>({v:$$('main>section').find(x=>/^v-/.test(x.id)&&!x.classList.contains('hide')).id.slice(2),y:scrollY,hf,hwho,hper,q:$('#hq').value});
+$('#bk').onclick=()=>{const b=BK;if(!b)return;if(b.v==='hist'){({hf,hwho,hper}=b);$('#hq').value=b.q}show(b.v);scrollTo(0,b.y)};
+function show(v,from){
+ BK=from&&from.v!==v?from:null;$('#bk').classList.toggle('hide',!BK);$('header.top').classList.toggle('bk',!!BK);
  for(const s of ['zamir','sheet','est','hist','set','price'])$('#v-'+s).classList.toggle('hide',s!==v);
  $$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='price'?'set':v)));
  $('#bar').classList.toggle('hide',v!=='zamir');
@@ -2673,7 +2681,7 @@ function show(v){
  scrollTo(0,0);
 }
 $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
-$('#goEst').onclick=()=>show('est');
+$('#goEst').onclick=()=>show('est',bkFrom());
 /* ---------- креслення з фото чи PDF плану (v77): підкладка, масштаб по одній стіні, обведення кутів ---------- */
 const PL={},plC=$('#plc'),PLT=new Map();let plG=null;
 function planOpen(r){PL.r=r;AI.r=r;$('#fPl').click()}
@@ -2837,7 +2845,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v99';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v100';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
