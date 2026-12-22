@@ -358,6 +358,7 @@ header.top{border-bottom:1px solid #1d1d24}
   <h2>Режим роботи</h2>
   <label class="chk" style="min-height:44px"><input type="checkbox" id="sEst"> Кошторис (ціни й розрахунок для клієнта)</label>
   <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sDrag"> Креслення протягуванням: тримайте палець і ведіть — лінія з напрямними й кутом, відпустіть — кут поставлено</label>
+  <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sNext"> Розміри підряд: ввели одну сторону — одразу відкривається наступна (лише сторони, де розміру ще немає)</label>
   <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sVoice"> Голосове введення розмірів (кнопка 🎤 біля полів у см)</label>
   <p class="mut" style="margin:6px 0 0">Кошторис за замовчуванням вимкнено (режим замірника): немає вкладки «Кошторис» і цін, а креслення, розміри й кнопка «Передати у виробництво» — на вкладці «Лист заміру». Увімкніть, якщо рахуєте ціну для клієнта.</p>
  </div>
@@ -1346,8 +1347,9 @@ function rPr(){prSum();$('#sPRate').value=S.pr.rate??'';$('#sPSh').value=S.pr.sh
  $('#pWk').innerHTML=S.pr.wk.map((w,i)=>`<div class="pl" data-i="${i}" style="grid-template-columns:80px minmax(0,1fr) 110px 70px 40px"><input data-f="a" value="${esc(w.a)}" aria-label="Артикул"><input data-f="n" value="${esc(w.n)}" aria-label="Назва"><input data-f="f" value="${esc(w.f)}" placeholder="формула" style="font-family:ui-monospace,monospace"><input data-f="p" inputmode="decimal" value="${esc(w.p)}" aria-label="Ціна, $"><button class="ghost" data-x aria-label="Видалити">✕</button></div>`).join('');
  $('#pCat').innerHTML=S.pr.cat.map((c,i)=>`<div class="pl" data-i="${i}" style="grid-template-columns:76px minmax(0,1fr) 92px 64px 64px 40px"><input data-f="a" value="${esc(c.a)}" aria-label="Артикул"><input data-f="n" value="${esc(c.n)}" aria-label="Назва"><input data-f="s" value="${esc(c.s)}" aria-label="Серія"><input data-f="w" inputmode="numeric" value="${esc(c.w)}" aria-label="Ширина, мм"><input data-f="p" inputmode="decimal" value="${esc(c.p)}" aria-label="Ціна, $"><button class="ghost" data-x aria-label="Видалити">✕</button></div>`).join('')}
 const saveS=()=>{save('7s_set',S);$('#hName').textContent=S.name||'7Seven'};
-function estUI(){$('#sEst').checked=!S.noEst;document.body.classList.toggle('noest',!!S.noEst);$('#sVoice').checked=!S.noVoice;$('#sDrag').checked=!!S.drag;$('#sVoice').disabled=!SR}
+function estUI(){$('#sEst').checked=!S.noEst;document.body.classList.toggle('noest',!!S.noEst);$('#sVoice').checked=!S.noVoice;$('#sDrag').checked=!!S.drag;$('#sNext').checked=!S.noNext;$('#sVoice').disabled=!SR}
 $('#sDrag').onchange=e=>{S.drag=e.target.checked?1:0;saveS();toast(S.drag?'Креслення протягуванням увімкнено':'Креслення дотиками (як раніше)')};
+$('#sNext').onchange=e=>{S.noNext=e.target.checked?0:1;saveS();toast(S.noNext?'Сторони — по одній, як раніше':'Наступна сторона відкриватиметься сама')};
 $('#sVoice').onchange=e=>{S.noVoice=!e.target.checked;saveS();toast(S.noVoice?'Голосове введення вимкнено':'Голосове введення увімкнено: 🎤 біля полів у см')};
 $('#sEst').onchange=e=>{S.noEst=!e.target.checked;estUI();saveS();rRooms();toast(S.noEst?'Кошторис вимкнено — режим замірника':'Кошторис увімкнено')};
 /* ---------- PDF і «Поділитися» ---------- */
@@ -1895,7 +1897,7 @@ function edDraw(){
  /* поки тягнемо пальцем — панелі над і під кресленням не перемальовуємо, щоб креслення не з'їжджало під пальцем */
  const live=!!(pd&&pd.moved&&(pd.hold||pd.obj||pd.dr));
  const ink=getComputedStyle(document.body).color;if(!live)sizeChips();
- sv.innerHTML=g+`<g font-family="Manrope,sans-serif">${shape(D,u,ink,true)}${ghostSVG(u)}${lGhostSVG(u)}${guideSVG(u)}${badgeSVG(u)}</g>`;
+ sv.innerHTML=g+`<g font-family="Manrope,sans-serif">${planeSVG(u)}${shape(D,u,ink,true)}${ghostSVG(u)}${lGhostSVG(u)}${guideSVG(u)}${badgeSVG(u)}</g>`;
  if(live)return;
  const gg=polyGeo(D),c={};D.marks.forEach(m=>c[m.id]=(c[m.id]||0)+1);
  const need=D.closed?Math.max(0,D.pts.length-3-D.diag.length):0;
@@ -1966,6 +1968,10 @@ function lGhostSVG(u){const G=ED.lgh;if(!G||!G.q)return'';const{a,q}=G,D=ED.D,c=
  let t=own.length?Math.min(...own):aDif(g,0);if(!own.length&&t>90)t=180-t;
  return`<line x1="${a[0]}" y1="${a[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="${u*.5}" stroke-linecap="round" stroke-opacity=".75"/><circle cx="${a[0]}" cy="${a[1]}" r="${u*.4}" fill="${c}"/><circle cx="${q[0]}" cy="${q[1]}" r="${u*.5}" fill="#fff" stroke="${c}" stroke-width="${u*.18}"/>`
   +haloT((a[0]+q[0])/2,(a[1]+q[1])/2-u*.8,cm(L),c,u,true)+haloT(ED.vb.x+u*.6,ED.vb.y+u*1.6,'∟ '+Math.round(t*10)/10+'°',ink2(),u*1.3,true,'start')}
+/* площина, поки креслимо протягуванням (з v 1.07): заливка й пунктир від останнього кута (або пальця) до першого */
+function planeSVG(u){const D=ED.D,G=ED.ghost;if(!S.drag||D.closed||D.circ||ED.mode!=='wall')return'';
+ const o=D.pts.length>1?outline(D,24):D.pts.slice();if(G&&!G.cl)o.push(G.q);if(D.pts.length+(G&&!G.cl?1:0)<3)return'';
+ const a=o.at(-1),b=o[0];return`<g id="edPl" pointer-events="none"><polygon points="${o.map(q=>q.join(',')).join(' ')}" fill="#e0253a" fill-opacity=".09"/>${G&&G.cl?'':`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#e0253a" stroke-width="${u*.16}" stroke-linecap="round" stroke-dasharray="${u*.7} ${u*.5}"/>`}</g>`}
 function ghostSVG(u){const G=ED.ghost;if(!G)return'';const D=ED.D,P=D.pts,l=P.at(-1),{x,y,w,h}=ED.vb,q=G.q,c='#e0253a';
  let s=`<line x1="${x}" y1="${q[1]}" x2="${x+w}" y2="${q[1]}" stroke="${G.gy!=null?c:'#8a93a3'}" stroke-width="${u*.06}" stroke-dasharray="${u*.3} ${u*.25}"/><line x1="${q[0]}" y1="${y}" x2="${q[0]}" y2="${y+h}" stroke="${G.gx!=null?c:'#8a93a3'}" stroke-width="${u*.06}" stroke-dasharray="${u*.3} ${u*.25}"/>`;
  if(l){const L=Math.hypot(q[0]-l[0],q[1]-l[1]);s+=`<line x1="${l[0]}" y1="${l[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="${u*.14}"/>`;
@@ -2229,7 +2235,7 @@ $('#edS').onclick=e=>{if(e.target.closest('[data-sall]'))return allLens(false,tr
 async function profPick(ws){const D=ED.D,its=wallIt(),cur=ws.length===1?(D.prof[ws[0]]||''):'';
  const f=await form(ws.length===1?`Профіль стіни ${LET(ws[0])}${LET((ws[0]+1)%D.pts.length)}`:'Профіль на всі стіни',[{k:'p',l:'Профіль',t:'select',v:cur,o:[['','Стандартний'],...its.map(it=>[it.id,it.n])]}]);if(!f)return;
  push();for(const i of ws){if(f.p)D.prof[i]=f.p;else delete D.prof[i]}edDraw()}
-async function wallDlg(i){const D=ED.D,n=D.pts.length,A=D.pts[i],B=D.pts[(i+1)%n],c0=Math.hypot(B[0]-A[0],B[1]-A[1]),h0=D.arc[i]||0,a0=h0?cm(arcInfo([0,0],[c0,0],Math.abs(h0),1,4).len).replace(/\s/g,''):'';
+async function wallDlg(i){const D=ED.D,first=D.len[i]==null,n=D.pts.length,A=D.pts[i],B=D.pts[(i+1)%n],c0=Math.hypot(B[0]-A[0],B[1]-A[1]),h0=D.arc[i]||0,a0=h0?cm(arcInfo([0,0],[c0,0],Math.abs(h0),1,4).len).replace(/\s/g,''):'';
   const fl=[{k:'c',l:'Довжина по прямій між кутами, см',v:D.len[i]!=null?cm(D.len[i]).replace(/\s/g,''):''},
    {k:'out',l:'дуга назовні',t:'check',v:h0>0},
    {k:'in',l:'дуга всередину',t:'check',v:h0<0},
@@ -2251,7 +2257,9 @@ async function wallDlg(i){const D=ED.D,n=D.pts.length,A=D.pts[i],B=D.pts[(i+1)%n
   if(!cv)delete D.arc[i];
   else{let lo=0,hi=c*3;for(let k=0;k<60;k++){const m=(lo+hi)/2;(arcInfo([0,0],[c,0],m,1,4).len<aN?lo=m:hi=m)}
    if(lo>0)D.arc[i]=f.in?-lo:lo;else delete D.arc[i]}
-  return edDraw()}
+  edDraw();
+  /* розміри підряд (з v 1.07): після ПЕРШОГО введення сторони — наступна по колу, де розміру ще немає; «Скасувати» зупиняє */
+  if(first&&!S.noNext&&ED&&ED.D===D){const sg=D.closed?n:n-1;for(let j=1;j<sg;j++){const k=(i+j)%sg;if(D.len[k]==null){wallDlg(k);const x=$('#dlgLf [data-k=c]');if(x)x.focus();return}}}}
 /* новий відрізок; go — вести лінію далі від його кінця */
 function lAdd(a,q,go){const D=ED.D;if(!q||lNear(q,a))return edDraw();push();D.lines=D.lines||[];D.lines.push({a:a.slice(),b:q.slice(),id:ED.lid,g:ED.lg});
  const G=lGrpOf(D,ED.lg);ED.lgs=ED.lg;ED.lstart=!go||G.length>2&&lNear(q,G[0].a)?null:q;edBars();edDraw()}
@@ -3146,7 +3154,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v106';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7seven-v107';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7seven-v','')/100).toFixed(2);
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
