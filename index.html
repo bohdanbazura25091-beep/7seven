@@ -102,7 +102,7 @@ nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .acts button{flex:1 1 160px}
 .hist{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-.hist .i{flex:1}.hist b{display:block}.hist .s{font-weight:800;white-space:nowrap}
+.hist .i{flex:1}#hper:not(.hide){display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:18px}.pers{display:flex;align-items:center;gap:12px;width:100%;text-align:start;margin-top:8px;padding:12px 14px}.pers span{flex:1;font-weight:400}.pers b{display:block}.pers em{font-style:normal;font-size:20px;color:var(--mut)}.hist b{display:block}.hist .s{font-weight:800;white-space:nowrap}
 .st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--fld);border:1px solid var(--line)}
 .pl{display:grid;grid-template-columns:minmax(0,1fr) 110px 100px 40px;gap:6px;align-items:center;margin-bottom:6px}
 .pl.i5{grid-template-columns:minmax(0,1fr) 80px 150px 110px 90px 96px auto 40px}
@@ -299,12 +299,12 @@ header.top{border-bottom:1px solid #1d1d24}
 <section id="v-hist" class="hide">
  <div class="card">
   <h2>Збережені кошториси</h2>
+  <div class="seg hide" id="hwho" style="margin-bottom:10px"><button data-w="me" class="on">Мої заміри</button><button data-w="usr">Замірники</button></div>
+  <div class="hide" id="hper"><button class="sm" id="hback">← Замірники</button><b></b></div>
   <input id="hq" placeholder="Пошук: ім'я, телефон, адреса">
   <div class="seg" id="hflt" style="margin-top:10px">
    <button data-f="active" class="on">Активні</button><button data-f="wait">Очікують</button><button data-f="done">Виконані</button><button data-f="all">Усі</button>
   </div>
-  <div class="seg hide" id="hwho" style="margin-top:10px"><button data-w="me" class="on">Мої заміри</button><button data-w="usr">Заміри користувачів</button></div>
-  <select id="hau" class="hide" style="margin-top:10px" aria-label="Хто заміряв"></select>
   <div id="hlist"></div>
  </div>
  <div class="card">
@@ -1012,25 +1012,33 @@ $('#bSave').onclick=()=>{
 };
 
 /* ---------- history ---------- */
-let hf='active',hwho='me';
+let hf='active',hwho='me',hper='';
 const ST={active:'Активний',wait:'Очікує',done:'Виконано'};
 function rHist(){
  const q=$('#hq').value.trim().toLowerCase();
- const cl=CL.tok&&CL.org,own=cl&&CL.role==='owner',me=cl?CL.tok.uid:'',au=h=>CL.au[h.id]||me,an=u=>CL.mn[u]||(u===me?'Я':'—');
+ const cl=CL.tok&&CL.org,own=cl&&CL.role==='owner',me=cl?CL.tok.uid:'',au=h=>CL.au[h.id]||me,an=u=>CL.mn[u]||(u===me?'Я':'Без імені');
  const usr=own&&hwho==='usr',mine=cl&&CL.role!=='production'&&!usr;
- $('#hwho').classList.toggle('hide',!own);const fa=$('#hau');fa.classList.toggle('hide',!usr);
- if(usr){const us=[...new Set(H.map(au))].filter(u=>u!==me),v=fa.value;fa.innerHTML='<option value="">Усі замірники</option>'+us.map(u=>`<option value="${esc(u)}">${esc(an(u))}</option>`).join('');fa.value=us.includes(v)?v:''}
- const L=H.filter(h=>(hf==='all'||h.status===hf)&&(!mine||au(h)===me)&&(!usr||(au(h)!==me&&(!fa.value||au(h)===fa.value)))&&(!q||[h.client.name,h.client.phone,h.client.addr].join(' ').toLowerCase().includes(q)));
- $('#hlist').innerHTML=L.length?L.map(h=>`<div class="hist" data-h="${esc(h.id)}"><div class="i"><b>${esc(h.client.name)||'Без імені'}</b><span class="mut">${dUA(h.client.date)} · ${fmt(h.area||0)} м² · ${esc(h.client.addr)}${usr?' · 👤 '+esc(an(au(h))):''}</span></div>
+ if(!usr)hper='';$('#hwho').classList.toggle('hide',!own);
+ /* власник: спершу список замірників, далі — заміри вибраного. Пошук без вибраного замірника шукає серед усіх */
+ const ppl=usr&&!hper&&!q;$('#hflt').classList.toggle('hide',ppl);$('#hper').classList.toggle('hide',!(usr&&hper));$('#hper b').textContent=hper?an(hper):'';
+ $('#hq').placeholder=usr&&!hper?'Пошук у всіх замірників':'Пошук: ім\'я, телефон, адреса';
+ if(ppl){const M={};for(const u in CL.mr||{})if(u!==me&&CL.mr[u]==='measurer')M[u]=[];for(const h of H){const u=au(h);if(u!==me)(M[u]=M[u]||[]).push(h)}
+  const dt=h=>(h.client&&h.client.date)||'',P=Object.entries(M).map(([u,l])=>({u,l,d:l.map(dt).sort().pop()||''})).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:an(a.u).localeCompare(an(b.u),'uk'));
+  $('#hlist').innerHTML=P.length?P.map(({u,l,d})=>`<button type="button" class="pers" data-per="${esc(u)}"><span><b>👤 ${esc(an(u))}</b><span class="mut">${l.length?`Замірів: ${l.length} · активних: ${l.filter(h=>h.status==='active').length} · останній ${dUA(d)}`:'Замірів ще немає'}</span></span><em>›</em></button>`).join(''):'<div class="empty">Замірників ще немає. Вони з\'являться, коли ви підтвердите їхню заявку в Налаштуваннях.</div>';return}
+ const L=H.filter(h=>((usr&&!hper)||hf==='all'||h.status===hf)&&(!mine||au(h)===me)&&(!usr||(hper?au(h)===hper:au(h)!==me))&&(!q||[h.client.name,h.client.phone,h.client.addr].join(' ').toLowerCase().includes(q)));
+ if(usr&&!hper)$('#hflt').classList.add('hide');
+ $('#hlist').innerHTML=L.length?L.map(h=>`<div class="hist" data-h="${esc(h.id)}"><div class="i"><b>${esc(h.client.name)||'Без імені'}</b><span class="mut">${dUA(h.client.date)} · ${fmt(h.area||0)} м² · ${esc(h.client.addr)}${usr&&!hper?' · 👤 '+esc(an(au(h))):''}</span></div>
  <div style="text-align:end"><div class="s pr">${money(h.total||0)}</div>
  <select data-st aria-label="Статус" style="min-height:36px;padding:4px 8px;font-size:14px;margin-top:4px">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${h.status===k?'selected':''}>${v}</option>`).join('')}</select></div>
  <div class="row" style="flex-direction:column;gap:4px"><button class="sm" data-open>Відкрити</button><button class="sm ghost" data-hdel>Видалити</button></div></div>`).join('')
- :`<div class="empty">Тут з'являться кошториси, які ви збережете.</div>`;
+ :`<div class="empty">${q?'Нічого не знайдено.':usr||H.length?'Тут немає замірів із таким статусом.':'Тут з\'являться кошториси, які ви збережете.'}</div>`;
 }
 $('#hq').oninput=rHist;
 $('#hflt').onclick=e=>{const b=e.target.closest('button');if(!b)return;hf=b.dataset.f;$$('#hflt button').forEach(x=>x.classList.toggle('on',x===b));rHist()};
 $('#hlist').addEventListener('change',e=>{if(e.target.dataset.st!==undefined){const h=H.find(x=>x.id===e.target.closest('[data-h]').dataset.h);h.status=e.target.value;save('7s_hist',H);rHist()}});
+$('#hback').onclick=()=>{hper='';$('#hq').value='';rHist()};
 $('#hlist').addEventListener('click',async e=>{
+ const pe=e.target.closest('[data-per]');if(pe){hper=pe.dataset.per;rHist();return}
  const el=e.target.closest('[data-h]');if(!el)return;const h=H.find(x=>x.id===el.dataset.h);
  if(e.target.closest('[data-open]')){E=JSON.parse(JSON.stringify(h));delete E.total;delete E.area;delete E.saved;rClient();rRooms();show('zamir');toast('Відкрито')}
  if(e.target.closest('[data-hdel]')&&await ask('Видалити кошторис «'+(h.client.name||'без імені')+'»?')){H=H.filter(x=>x!==h);save('7s_hist',H);rHist()}
@@ -2518,7 +2526,9 @@ async function clSync(manual){if(!CL.tok)return;if(clRun){clAgain=true;return}cl
   if(ch){H.sort((x,y)=>(y.saved||0)-(x.saved||0));try{localStorage.setItem('7s_hist',JSON.stringify(H))}catch(e){}if(!$('#v-hist').classList.contains('hide'))rHist()}
   clSave();
   /* 1б) люди фірми — для підпису «хто заміряв» */
-  try{const mb=await sb('/rest/v1/members?select=user_id,email,name&org_id=eq.'+CL.org);CL.mn={};for(const x of mb||[])CL.mn[x.user_id]=x.name||x.email||''}catch(e){}
+  try{const mb=await sb('/rest/v1/members?select=user_id,email,name,role&org_id=eq.'+CL.org);CL.mn={};CL.mr={};for(const x of mb||[]){CL.mn[x.user_id]=x.name||x.email||'';CL.mr[x.user_id]=x.role}
+   /* автори замірів, які підтягнула старіша версія програми (вона їх не запам'ятовує) */
+   if(CL.role==='owner'&&H.some(h=>CL.m[h.id]&&!CL.au[h.id]))for(let pg=0;pg<50;pg++){const rs=await sb('/rest/v1/estimates?select=id,created_by&org_id=eq.'+CL.org+'&order=id.asc&limit=500&offset='+pg*500);for(const x of rs)if(x.created_by)CL.au[x.id]=x.created_by;if(rs.length<500)break}}catch(e){}
   /* 2) відправити свої зміни */
   const ids=new Set();for(const h of H){ids.add(h.id);const k=gdHash(JSON.stringify(h)),m=CL.m[h.id];if(m&&m.h===k)continue;
    const s=Math.max(Date.now(),m?m.s+1:0);await sb('/rest/v1/estimates?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({...clRow(h),saved:s})});
@@ -2530,8 +2540,7 @@ async function clSync(manual){if(!CL.tok)return;if(clRun){clAgain=true;return}cl
   CL.last=Date.now();CL.err='';clSave();if(manual)toast(up||down?`Хмара: відправлено ${up}, отримано ${down}`:'Хмара: усе вже синхронізовано')}
  catch(e){CL.err=!navigator.onLine?'немає інтернету — відправлю, коли з\'явиться':e.message==='auth'?'потрібно увійти знову':'помилка: '+e.message;clSave();if(manual)toast('Хмара: '+CL.err)}
  finally{clRun=false;clUI();if(!$('#v-hist').classList.contains('hide'))rHist();if(clAgain)clDirty()}}
-$('#hau').onchange=rHist;
-$('#hwho').onclick=e=>{const b=e.target.closest('button');if(!b)return;hwho=b.dataset.w;$$('#hwho button').forEach(x=>x.classList.toggle('on',x===b));rHist()};
+$('#hwho').onclick=e=>{const b=e.target.closest('button');if(!b)return;hwho=b.dataset.w;hper='';$$('#hwho button').forEach(x=>x.classList.toggle('on',x===b));rHist()};
 async function clAdmin(){const b=$('#clAdm');if(CL.role!=='owner'||!CL.org){b.classList.add('hide');return}
  try{const [rq,mb]=await Promise.all([sb('/rest/v1/join_requests?select=user_id,email,name,phone,created_at&order=created_at'),sb('/rest/v1/members?select=user_id,role,email,name,ark&order=role').catch(()=>sb('/rest/v1/members?select=user_id,role,email,name&order=role'))]);
   const RL={owner:'власник',measurer:'замірник',production:'виробництво'};
@@ -2774,7 +2783,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v95';$('#verT').textContent=VER.replace('7seven-v','');
+const VER='7seven-v96';$('#verT').textContent=VER.replace('7seven-v','');
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
  save('7s_draft',E);location.replace(location.pathname+'?u='+Date.now())}
