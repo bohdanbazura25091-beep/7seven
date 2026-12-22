@@ -2519,7 +2519,7 @@ async function clSync(manual){if(!CL.tok)return;if(clRun){clAgain=true;return}cl
 $('#hau').onchange=rHist;
 $('#hwho').onclick=e=>{const b=e.target.closest('button');if(!b)return;hwho=b.dataset.w;$$('#hwho button').forEach(x=>x.classList.toggle('on',x===b));rHist()};
 async function clAdmin(){const b=$('#clAdm');if(CL.role!=='owner'||!CL.org){b.classList.add('hide');return}
- try{const [rq,mb]=await Promise.all([sb('/rest/v1/join_requests?select=user_id,email,name,phone,created_at&order=created_at'),sb('/rest/v1/members?select=user_id,role,email,name,ark&order=role')]);
+ try{const [rq,mb]=await Promise.all([sb('/rest/v1/join_requests?select=user_id,email,name,phone,created_at&order=created_at'),sb('/rest/v1/members?select=user_id,role,email,name,ark&order=role').catch(()=>sb('/rest/v1/members?select=user_id,role,email,name&order=role'))]);
   const RL={owner:'власник',measurer:'замірник',production:'виробництво'};
   b.innerHTML=`<b>Заявки (${rq.length})</b>`+(rq.length?rq.map(r=>`<div class="hist" data-ru="${esc(r.user_id)}"><div class="i"><b>${esc(r.name)||'Без імені'}</b><span class="mut">${esc(r.email)} · ${esc(r.phone)}</span></div>
    <select data-rr><option value="measurer">замірник</option><option value="production">виробництво</option></select><button data-ra class="pri">Підтвердити</button><button data-rx class="ghost">Відхилити</button></div>`).join(''):'<p class="mut" style="margin:4px 0 10px">Нових заявок немає.</p>')

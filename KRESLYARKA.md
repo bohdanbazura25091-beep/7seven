@@ -69,6 +69,7 @@
 |---|---|
 | Креслярка (сайт) | https://bohdanbazura25091-beep.github.io/7seven/ |
 | Виробництво | https://bohdanbazura25091-beep.github.io/7seven/ark/ |
+| Тестова (лише власник) | https://bohdanbazura25091-beep.github.io/7seven/test/ — папка `test/` у `main`, зараз v94. Збирається з робочої гілки: `python3 tools/test-site.py <тека з main>`. Відкривається після входу в хмару з роллю «власник»; це перевірка на сторінці, а не захист файлів. Дані на пристрої, хмара й історія — спільні зі звичайною креслярською сторінкою, кеш окремий (`7test-v…`). |
 | Репозиторій | https://github.com/bohdanbazura25091-beep/7seven |
 
 ### Встановлення на телефон чи ПК
