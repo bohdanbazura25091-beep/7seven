@@ -13,7 +13,10 @@ targets:
   Kreslyarka:
     type: application
     platform: iOS
-    sources: [App]
+    sources:
+      - App
+      # креслярка цілком (кладе tools/ios-web.py)
+      - { path: Web, type: folder, buildPhase: resources }
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ua.sevenseven.kreslyarka
@@ -28,8 +31,6 @@ targets:
         CFBundleDevelopmentRegion: uk
         LSRequiresIPhoneOS: true
         ITSAppUsesNonExemptEncryption: false
-        # без цього в застосунку не працює збережена копія сайту (робота без інтернету)
-        WKAppBoundDomains: [bohdanbazura25091-beep.github.io]
         UILaunchScreen: { UIColorName: LaunchBg }
         UIStatusBarStyle: UIStatusBarStyleLightContent
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

@@ -1,9 +1,7 @@
 import UIKit
 import WebKit
 
-/// 7Seven Креслярка: вікно, що відкриває сайт креслярки. Оновлюється разом із сайтом, без інтернету працює зі збереженої копії.
-let site = URL(string: "https://bohdanbazura25091-beep.github.io/7seven/")!
-
+/// 7Seven Креслярка для iPhone / iPad. Сторінка лежить усередині застосунку (Site.swift) і відкривається без сайту й без інтернету.
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
@@ -15,15 +13,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
-final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKDownloadDelegate {
+final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply {
     private var web: WKWebView!
-    private var files: [ObjectIdentifier: URL] = [:]
-
-    // Друк через iOS (у WKWebView window.print не працює) і без кнопки «Встановити»: програма вже встановлена.
-    private let bridge = """
-    window.print=function(){window.webkit.messageHandlers.print.postMessage(document.title||'7Seven')};
-    (function(){var s=document.createElement('style');s.textContent='#inst{display:none!important}';(document.head||document.documentElement).appendChild(s)})();
-    """
+    private let site = Site()
+    private var checked = Date.distantPast
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
@@ -31,88 +24,117 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
         super.viewDidLoad()
         view.backgroundColor = .black
         let c = WKWebViewConfiguration()
-        c.limitsNavigationsToAppBoundDomains = true
+        c.setURLSchemeHandler(site, forURLScheme: "kreslyarka")
         c.allowsInlineMediaPlayback = true
-        c.userContentController.addUserScript(WKUserScript(source: bridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        c.userContentController.add(self, name: "print")
+        let js = (try? String(contentsOf: Bundle.main.url(forResource: "bridge", withExtension: "js")!, encoding: .utf8)) ?? ""
+        c.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "app")
         web = WKWebView(frame: .zero, configuration: c)
         web.navigationDelegate = self
         web.uiDelegate = self
         web.isOpaque = false
         web.backgroundColor = .black
         web.scrollView.contentInsetAdjustmentBehavior = .never
-        web.allowsBackForwardNavigationGestures = true
         web.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(web)
         let g = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
             web.topAnchor.constraint(equalTo: g.topAnchor), web.bottomAnchor.constraint(equalTo: g.bottomAnchor),
             web.leadingAnchor.constraint(equalTo: g.leadingAnchor), web.trailingAnchor.constraint(equalTo: g.trailingAnchor)])
+        NotificationCenter.default.addObserver(self, selector: #selector(quietCheck), name: UIApplication.didBecomeActiveNotification, object: nil)
         load()
     }
 
-    private func load() { web.load(URLRequest(url: site)) }
+    private func load() { web.load(URLRequest(url: Site.home)) }
 
-    // MARK: переходи
+    // MARK: нові версії
+    /// тихо, не частіше ніж раз на годину; докачане вмикається з наступного запуску
+    @objc private func quietCheck() {
+        guard Date().timeIntervalSince(checked) > 3600 else { return }
+        checked = Date()
+        Task { _ = await site.check() }
+    }
+
+    private func loudCheck() {
+        Task { @MainActor in
+            switch await site.check() {
+            case .none: say("У вас найновіша версія.") {}
+            case .failed: say("Не вдалося перевірити. Подивіться, чи є інтернет, і спробуйте ще раз.") {}
+            case .ready(let n):
+                let a = UIAlertController(title: "Є нова версія v \(String(format: "%.2f", Double(n) / 100))", message: "Заміри, фото й ціни залишаться на місці.", preferredStyle: .alert)
+                a.addAction(UIAlertAction(title: "Пізніше", style: .cancel))
+                a.addAction(UIAlertAction(title: "Оновити", style: .default) { [weak self] _ in self?.site.pick(); self?.load() })
+                present(a, animated: true)
+            }
+        }
+    }
+
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            w.evaluateJavaScript("typeof window.__7s") { r, _ in
+                if (r as? String) != "object", let me = self, me.site.reject() { me.load() }
+            }
+        }
+        #if DEBUG
+        selfTest()
+        #endif
+    }
+
+    // MARK: переходи: своє — тут, решта — у Safari чи відповідній програмі
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler done: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let u = a.request.url else { return done(.cancel) }
-        if u.scheme == "retry" { done(.cancel); return load() }
-        if a.shouldPerformDownload { return done(.download) }
-        if u.scheme == "blob" || u.scheme == "about" || u.scheme == "data" || (u.scheme == "https" && u.host == site.host) || a.targetFrame?.isMainFrame == false { return done(.allow) }
+        if ["kreslyarka", "blob", "about", "data"].contains(u.scheme ?? "") || a.targetFrame?.isMainFrame == false { return done(.allow) }
         done(.cancel)
         UIApplication.shared.open(u)
     }
 
-    // посилання «в новому вікні»
     func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
-        if let u = a.request.url { if u.scheme == "https", u.host == site.host { w.load(a.request) } else { UIApplication.shared.open(u) } }
+        if let u = a.request.url, ["http", "https", "tel", "mailto"].contains(u.scheme ?? "") { UIApplication.shared.open(u) }
         return nil
-    }
-
-    func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) {
-        let x = e as NSError
-        if x.code == NSURLErrorCancelled || x.domain == "WebKitErrorDomain" { return }
-        w.loadHTMLString("""
-        <!DOCTYPE html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-        <body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#000;color:#fff;font:17px -apple-system;text-align:center"><div style="padding:24px">
-        <h2>Немає інтернету</h2><p>Перший запуск потребує інтернету.<br>Далі креслярка працює й без нього.</p>
-        <a href="retry://x" style="display:inline-block;margin-top:14px;padding:14px 28px;border-radius:12px;background:#fff;color:#000;text-decoration:none;font-weight:700">Спробувати ще</a></div></body></html>
-        """, baseURL: nil)
     }
 
     // iOS може вивантажити сторінку з пам'яті — відкриваємо знову (чернетка збережена)
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { load() }
 
-    // MARK: файли (PDF, .glc, резервна копія) — вікно «Поділитися / Зберегти у Файли»
-    func webView(_ w: WKWebView, navigationAction a: WKNavigationAction, didBecome d: WKDownload) { d.delegate = self }
-
-    func download(_ d: WKDownload, decideDestinationUsing r: URLResponse, suggestedFilename name: String, completionHandler done: @escaping (URL?) -> Void) {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let u = dir.appendingPathComponent(name.replacingOccurrences(of: "/", with: "_"))
-        files[ObjectIdentifier(d)] = u
-        done(u)
+    // MARK: прохання сторінки (bridge.js)
+    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage, replyHandler reply: @escaping (Any?, String?) -> Void) {
+        guard m.frameInfo.isMainFrame, let o = m.body as? [String: Any] else { return reply(nil, "bad") }
+        let s = o["s"] as? String ?? ""
+        switch o["t"] as? String {
+        case "copy": site.saveCopy(o["d"] as? String ?? "") ? reply(true, nil) : reply(nil, "copy")
+        case "clip": UIPasteboard.general.string = s; reply(true, nil)
+        case "print": printPage(s); reply(true, nil)
+        case "upd": loudCheck(); reply(true, nil)
+        case "share": share(o) { reply($0, nil) }
+        default: reply(nil, "unknown")
+        }
     }
 
-    func downloadDidFinish(_ d: WKDownload) {
-        guard let u = files.removeValue(forKey: ObjectIdentifier(d)) else { return }
-        let v = UIActivityViewController(activityItems: [u], applicationActivities: nil)
+    /// файли (PDF, .glc, резервна копія) і посилання — вікно «Поділитися / Зберегти у Файли»
+    private func share(_ o: [String: Any], _ done: @escaping (Bool) -> Void) {
+        var items: [Any] = []
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for f in o["files"] as? [[String: String]] ?? [] {
+            let u = dir.appendingPathComponent((f["n"] ?? "file").replacingOccurrences(of: "/", with: "_"))
+            guard let d = Data(base64Encoded: f["d"] ?? ""), (try? d.write(to: u)) != nil else { say("Не вдалося зберегти файл.") {}; return done(false) }
+            items.append(u)
+        }
+        if let t = o["text"] as? String, !t.isEmpty { items.append(t) }
+        if let t = o["url"] as? String, let u = URL(string: t) { items.append(u) }
+        if items.isEmpty || presentedViewController != nil { return done(false) }
+        let v = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        v.completionWithItemsHandler = { _, ok, _, _ in done(ok); try? FileManager.default.removeItem(at: dir) }
         v.popoverPresentationController?.sourceView = view
         v.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
         v.popoverPresentationController?.permittedArrowDirections = []
         present(v, animated: true)
     }
 
-    func download(_ d: WKDownload, didFailWithError e: Error, resumeData: Data?) {
-        files.removeValue(forKey: ObjectIdentifier(d))
-        say("Не вдалося зберегти файл: " + e.localizedDescription) {}
-    }
-
-    // MARK: друк
-    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+    private func printPage(_ name: String) {
         let p = UIPrintInteractionController.shared
         let i = UIPrintInfo(dictionary: nil)
-        i.jobName = m.body as? String ?? "7Seven"
+        i.jobName = name
         i.outputType = .general
         p.printInfo = i
         p.printFormatter = web.viewPrintFormatter()
@@ -138,6 +160,20 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
     }
 
     func webView(_ w: WKWebView, requestMediaCapturePermissionFor o: WKSecurityOrigin, initiatedByFrame f: WKFrameInfo, type t: WKMediaCaptureType, decisionHandler done: @escaping (WKPermissionDecision) -> Void) {
-        done(o.host == site.host ? .grant : .deny)
+        done(o.protocol == "kreslyarka" ? .grant : .deny)
     }
+
+    #if DEBUG
+    /// лише для перевірок на симуляторі: виконати JS із тесту й показати відповідь
+    private lazy var answer: UILabel = {
+        let l = UILabel(frame: CGRect(x: 0, y: 60, width: 40, height: 10)); l.accessibilityIdentifier = "answer"; l.font = .systemFont(ofSize: 4); l.textColor = .gray
+        view.addSubview(l); return l
+    }()
+    private func selfTest() {
+        guard let js = ProcessInfo.processInfo.environment["JS"] else { return }
+        web.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { [weak self] r in
+            switch r { case .success(let v): self?.answer.text = "\(v ?? "nil")"; case .failure(let e): self?.answer.text = "ПОМИЛКА \((e as NSError).userInfo)" }
+        }
+    }
+    #endif
 }
