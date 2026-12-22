@@ -330,6 +330,14 @@ header.top{border-bottom:1px solid #1d1d24}
 <!-- НАЛАШТУВАННЯ -->
 <section id="v-set" class="hide">
  <div class="card">
+  <h2>Режим роботи</h2>
+  <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sNext"> <span><b>Сторони підряд</b> — ввели одну, наступна відкривається сама. Зніміть галочку, щоб вводити по одній</span></label>
+  <label class="chk" style="min-height:44px"><input type="checkbox" id="sEst"> Кошторис (ціни й розрахунок для клієнта)</label>
+  <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sDrag"> Креслення протягуванням: тримайте палець і ведіть — лінія з напрямними й кутом, відпустіть — кут поставлено</label>
+  <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sVoice"> Голосове введення розмірів (кнопка 🎤 біля полів у см)</label>
+  <p class="mut" style="margin:6px 0 0">Кошторис за замовчуванням вимкнено (режим замірника): немає вкладки «Кошторис» і цін, а креслення, розміри й кнопка «Передати у виробництво» — на вкладці «Лист заміру». Увімкніть, якщо рахуєте ціну для клієнта.</p>
+ </div>
+ <div class="card">
   <h2>Програма</h2>
   <div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px"><span>Версія <b id="verT"></b></span><button id="updChk">Перевірити оновлення</button></div>
  </div>
@@ -355,14 +363,6 @@ header.top{border-bottom:1px solid #1d1d24}
    <div class="row"><button id="clNow">Синхронізувати зараз</button><button id="clOutB" class="ghost">Вийти</button></div>
    <div id="clAdm" class="hide" style="margin-top:12px"></div>
   </div>
- </div>
- <div class="card">
-  <h2>Режим роботи</h2>
-  <label class="chk" style="min-height:44px"><input type="checkbox" id="sEst"> Кошторис (ціни й розрахунок для клієнта)</label>
-  <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sDrag"> Креслення протягуванням: тримайте палець і ведіть — лінія з напрямними й кутом, відпустіть — кут поставлено</label>
-  <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sNext"> Розміри підряд: ввели одну сторону — одразу відкривається наступна (лише сторони, де розміру ще немає)</label>
-  <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sVoice"> Голосове введення розмірів (кнопка 🎤 біля полів у см)</label>
-  <p class="mut" style="margin:6px 0 0">Кошторис за замовчуванням вимкнено (режим замірника): немає вкладки «Кошторис» і цін, а креслення, розміри й кнопка «Передати у виробництво» — на вкладці «Лист заміру». Увімкніть, якщо рахуєте ціну для клієнта.</p>
  </div>
  <button class="card prL" id="prOpen" type="button"><span><b>Прайс</b><small id="prSum"></small></span><span aria-hidden="true">›</span></button>
  <div class="card">
@@ -2253,10 +2253,12 @@ async function wallDlg(i){const D=ED.D,first=D.len[i]==null,n=D.pts.length,A=D.p
   const fl=[{k:'c',l:'Довжина по прямій між кутами, см',v:D.len[i]!=null?cm(D.len[i]).replace(/\s/g,''):''},
    {k:'out',l:'дуга назовні',t:'check',v:h0>0},
    {k:'in',l:'дуга всередину',t:'check',v:h0<0},
-   {k:'a',l:'Довжина дуги по кривій, см (лише якщо дуга)',v:a0}];
+   {k:'a',l:'Довжина дуги по кривій, см (лише якщо дуга)',v:a0},
+   ...(first?[{k:'nx',l:'далі наступна сторона автоматично',t:'check',v:!S.noNext}]:[])];
   const fp=form(`Стіна ${LET(i)}${LET((i+1)%n)}`,fl);
   $('#dlgLf').onchange=e=>{const k=e.target.dataset.k;if((k==='out'||k==='in')&&e.target.checked){const o=$(`#dlgLf [data-k=${k==='out'?'in':'out'}]`);if(o)o.checked=false}};
   const f=await fp;$('#dlgLf').onchange=null;if(!f)return;
+  if(first&&!!f.nx===!!S.noNext){S.noNext=f.nx?0:1;saveS();estUI()}
   const c=inU(f.c);if(!(c>0))return toast('Вкажіть довжину по прямій');
   const cv=f.out||f.in,aN=inU(f.a);
   if(cv&&!(aN>c))return toast(aN>0?'Довжина по кривій має бути більшою, ніж по прямій':'Для дуги вкажіть довжину по кривій');
