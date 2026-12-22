@@ -223,6 +223,8 @@ header.top{border-bottom:1px solid #1d1d24}
 .room{border-inline-start:0;position:relative;overflow:hidden}
 .room::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--g)}
 .seg button.on{background:var(--g);color:#fff}
+@media(max-width:480px){#hflt button,#hwho button{padding-left:2px;padding-right:2px}#hflt{gap:2px;padding:3px;grid-auto-columns:auto}}
+@media(max-width:380px){#hflt button,#hwho button{font-size:13.5px}}
 </style>
 </head>
 <body>
@@ -316,7 +318,7 @@ header.top{border-bottom:1px solid #1d1d24}
  <div class="card">
   <h2>Резервна копія</h2>
   <p class="mut">Дані зберігаються лише на цьому пристрої. Раз на тиждень робіть копію і зберігайте її на Google Диску або в Telegram.</p>
-  <div class="row"><button id="bExp">Зберегти копію (файл)</button><button id="bImp">Відновити з файлу</button><input id="fImp" type="file" accept=".json,application/json" class="hide"></div>
+  <div class="row"><button id="bExp">Зберегти копію у файл</button><button id="bImp">Відновити з файлу</button><input id="fImp" type="file" accept=".json,application/json" class="hide"></div>
  </div>
  <div class="card">
   <h2>Креслення з Аркулятора</h2>
@@ -1327,11 +1329,13 @@ function histKill(h){H=H.filter(x=>x!==h);for(const r of h.rooms||[])for(const i
 /* прострочене в кошику: не більше двох за раз, щоб хмара не прийняла це за відновлення з файлу */
 function trashOld(){const L=H.filter(h=>h.status==='trash'&&h.trash&&trLeft(h)<=0).slice(0,2);for(const h of L)histKill(h);if(L.length)save('7s_hist',H)}
 function dl(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:type||'application/json'}));a.download=name;a.style.display='none';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
-$('#bExp').onclick=()=>{dl(`7seven-kopiya-${today()}.json`,JSON.stringify({v:1,set:S,hist:H},null,1));toast('Файл копії збережено')};
+$('#bExp').onclick=()=>$('#bakS').click();/* з v 1.11 обидві кнопки копії роблять один повний файл: заміри, чернетка, прайс і фото */
 $('#bImp').onclick=()=>$('#fImp').click();
-$('#fImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.hist))throw 0;
+$('#fImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.k==='7s-bak'){e.target.value='';return bakIn(d)}await oldIn(d)}catch(err){toast('Це не файл копії 7Seven')}e.target.value=''};
+/* старий файл копії (до v 1.11, без фото) */
+async function oldIn(d){if(!d||!Array.isArray(d.hist))throw 0;
  if(!await ask(`Відновити ${d.hist.length} кошторисів і налаштування з файлу? Поточні дані буде замінено.`))return;
- H=d.hist;S=Object.assign({},DEF,d.set||{});migrate();if(!S.ll||S.ll===DEF.ll)S.ll=JSON.parse(JSON.stringify(DEF.ll));save('7s_hist',H);save('7s_set',S);rSet();rRooms();rHist();toast('Відновлено')}catch(err){toast('Це не файл копії 7Seven')}e.target.value=''};
+ H=d.hist;S=Object.assign({},DEF,d.set||{});migrate();if(!S.ll||S.ll===DEF.ll)S.ll=JSON.parse(JSON.stringify(DEF.ll));save('7s_hist',H);save('7s_set',S);rSet();rRooms();rHist();toast('Відновлено')}
 
 /* ---------- settings ---------- */
 function rSet(){
@@ -2963,14 +2967,15 @@ $('#bakS').onclick=async()=>{save('7s_draft',E);const ls={};for(const k of BAK)l
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Копію збережено: '+nm)};
 $('#bakL').onclick=()=>$('#fBak').click();
 $('#fBak').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let o=null;try{o=JSON.parse(await f.text())}catch(x){}
- if(!o||o.k!=='7s-bak'||!o.ls)return toast('Це не файл копії 7Seven');
+ if(o&&Array.isArray(o.hist))return oldIn(o);return bakIn(o)};
+async function bakIn(o){if(!o||o.k!=='7s-bak'||!o.ls)return toast('Це не файл копії 7Seven');
  let bh=[];try{bh=JSON.parse(o.ls['7s_hist']||'[]')||[]}catch(x){}
  if(!await ask(`Відновити копію від ${new Date(o.t).toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} (${bh.length} об'єктів в історії)? Налаштування й поточний замір заміняться копією, історія об'єднається.`))return;
  const ch=load('7s_hist',[]),ids=new Set(bh.map(h=>h.id)),cur=load('7s_draft',null);
  const mh=[...bh,...ch.filter(h=>!ids.has(h.id))];if(cur&&cur.id&&!mh.some(h=>h.id===cur.id)&&(cur.rooms||[]).some(r=>roomPts(r)))mh.unshift({...cur,saved:Date.now()});
  for(const k of BAK){const v=o.ls[k];if(k==='7s_hist')continue;if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}
  save('7s_hist',mh);for(const[id,v]of Object.entries(o.ph||{}))try{await phPut(id,v)}catch(x){}
- toast('Копію відновлено');setTimeout(()=>location.reload(),700)};
+ toast('Копію відновлено');setTimeout(()=>location.reload(),700)}
 async function packO(o){const st=new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));const u=new Uint8Array(await new Response(st).arrayBuffer());let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function unpackO(t){t=t.replace(/-/g,'+').replace(/_/g,'/');const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}
 $('#bSend').onclick=async()=>{
@@ -3164,7 +3169,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v110';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7seven-v111';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7seven-v','')/100).toFixed(2);
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
