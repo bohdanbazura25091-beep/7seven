@@ -709,6 +709,7 @@
 - **.exe** (Windows, Electron, без встановлення): файл у файлах проєкту `programy/7Seven-Kreslyarka.exe`.
 - **APK** (Android, WebView): уміє ділитися файлами, зберігати в Завантаження, друкувати, камеру.
 - Код — у гілках `claude/project-thread-5cqsch` і `claude/pensive-shannon-eykv01` (v88) (папки `desktop/`, `android/`, збірка `.github/workflows/programy.yml` → реліз `programy`).
+- **iPhone / iPad** (`ios/`, з 22.12, ще не випущено): те саме вікно із сайтом (Swift, WKWebView, від iOS 15). Проєкт Xcode створює XcodeGen з `ios/project.yml`; збірка й перевірка на симуляторі — `.github/workflows/ios.yml` на Mac від GitHub, свій Mac не потрібен. У TestFlight надсилає коміт зі словом `[testflight]`, коли в GitHub є секрети `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (вносить власник, у чат і репозиторій їх не класти). Код застосунку в Apple: `ua.sevenseven.kreslyarka`. `WKAppBoundDomains` не прибирати: без нього не працює збережена копія без інтернету.
 - APK підписується **одним і тим самим ключем** (лежить у файлах проєкту `programy/pidpys/`, не в репозиторії). Інший ключ — перевстановлення зітре дані.
 - Дані в .exe/APK окремі від браузера — переносити резервною копією. Диктовка там не працює.
 
