@@ -1,4 +1,4 @@
-// 7Seven · хмарна функція «eskiz»: фото ескізу чи плану → контури стель кімнат (Claude читає фото).
+// 7Seven · хмарна функція «eskiz»: фото плану, ескізу від руки або самої кімнати → контури стель (Claude читає фото).
 // Ключ Anthropic лежить лише в секретах Supabase (ANTHROPIC_API_KEY), у програмі його немає.
 // Користуватись можуть лише люди з фірми (таблиця members). Ліміт фото на місяць на фірму — секрет ESKIZ_LIMIT (за замовч. 200).
 import Anthropic from "npm:@anthropic-ai/sdk";
@@ -51,7 +51,7 @@ const SCHEMA = {
   },
 };
 
-const SYSTEM = `You read photos of room sketches and floor plans for a stretch-ceiling measurer.
+const SYSTEM = `You read printed floor plans and hand-drawn room sketches for a stretch-ceiling measurer.
 Return the CEILING contour of every room shown (only rooms whose outline is drawn; skip balconies only if they are clearly not to be measured).
 
 For each room:
@@ -65,6 +65,19 @@ For each room:
 - note: one short sentence in Ukrainian about anything uncertain in this room (empty string if nothing).
 
 note (top level): one or two short sentences in Ukrainian for the measurer: what was recognised and what to double-check with a tape measure. If the photo is not a room sketch or plan, return rooms: [] and explain in note.`;
+
+// Фото самої кімнати: лише приблизна форма. Програма все одно ставить «≈» на всі стіни, крім зміряної.
+const SYSTEM_ROOM = `You estimate the CEILING contour of one real room from 1-4 photos taken inside it, for a stretch-ceiling measurer. All photos show the same room.
+
+Return exactly one room (or rooms: [] if the photos do not show the inside of a room, with the reason in note):
+- corners: the ceiling polygon as seen from above on a floor plan, in order clockwise, centimetres, x to the right, y downwards. The camera of the FIRST photo looks towards the top of the plan (decreasing y), so the wall opposite the camera is at the top, the wall on the left of the photo is on the left. Do not mirror the room.
+- walls: exactly one entry per corner; walls[i] is the wall from corners[i] to corners[i+1] (the last one closes back to corners[0]). cm is your best estimate and must agree with the corners.
+- signed: true only for the one wall whose measured length is given in the message, with exactly that length; false for every other wall.
+- Scale: use the measured wall if given, then the ceiling height if given, then usual sizes (door leaf about 200 cm high, window sill about 85 cm above the floor).
+- Combine the photos by matching windows, doors and corners. Include projections, niches and columns that reach the ceiling. Assume right angles unless clearly otherwise.
+- name: "Приміщення 1". note (room): empty string.
+
+note (top level): one or two short plain sentences in Ukrainian: which walls or corners are not visible or least certain and must be measured first.`;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -88,9 +101,20 @@ Deno.serve(async (req) => {
     const used = count ?? 0;
     if (used >= limit) return out(429, { error: `Ліміт ${limit} фото на місяць вичерпано` });
 
-    const { image, type } = await req.json();
-    if (typeof image !== "string" || image.length < 100 || image.length > 8_000_000) return out(400, { error: "Немає фото" });
-    const media_type = /^image\/(jpeg|png|webp|gif)$/.test(type) ? type : "image/jpeg";
+    const q = await req.json();
+    const room = q.kind === "room";
+    // image — один знімок від програми до v 1.15
+    const images: unknown[] = Array.isArray(q.images) ? q.images : [q.image];
+    if (!images.length || images.length > (room ? 4 : 1) ||
+      images.some((x) => typeof x !== "string" || x.length < 100 || x.length > 5_000_000)) return out(400, { error: "Немає фото" });
+    let ask = "Розпізнай стелі кімнат на цьому фото.";
+    if (room) {
+      const wall = Number(q.wall), height = Number(q.height);
+      const side = q.side === "left" ? "on the left in" : q.side === "right" ? "on the right in" : "opposite the camera in";
+      ask = "Estimate the ceiling contour of this room." +
+        (wall > 20 && wall < 5000 ? ` Measured: the wall ${side} the first photo is ${wall} cm long.` : " No wall was measured.") +
+        (height > 150 && height < 600 ? ` Ceiling height: ${height} cm.` : "");
+    }
 
     const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
     const msg = await client.beta.messages.create({
@@ -99,12 +123,15 @@ Deno.serve(async (req) => {
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
-      system: SYSTEM,
+      system: room ? SYSTEM_ROOM : SYSTEM,
       messages: [{
         role: "user",
         content: [
-          { type: "image", source: { type: "base64", media_type: media_type as "image/jpeg", data: image } },
-          { type: "text", text: "Розпізнай стелі кімнат на цьому фото." },
+          ...(images as string[]).map((data) => ({
+            type: "image" as const,
+            source: { type: "base64" as const, media_type: "image/jpeg" as const, data },
+          })),
+          { type: "text" as const, text: ask },
         ],
       }],
     });
