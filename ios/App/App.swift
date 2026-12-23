@@ -20,6 +20,11 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
+    private let low = UIView()
+    private func paintLow(dark: Bool) {
+        low.backgroundColor = dark ? UIColor(red: 21 / 255, green: 21 / 255, blue: 27 / 255, alpha: 1) : .white
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
@@ -38,9 +43,15 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
         web.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(web)
         let g = view.safeAreaLayoutGuide
+        // смуга під нижнім меню — того ж кольору, що й меню
+        paintLow(dark: traitCollection.userInterfaceStyle == .dark)
+        low.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(low, belowSubview: web)
         NSLayoutConstraint.activate([
             web.topAnchor.constraint(equalTo: g.topAnchor), web.bottomAnchor.constraint(equalTo: g.bottomAnchor),
-            web.leadingAnchor.constraint(equalTo: g.leadingAnchor), web.trailingAnchor.constraint(equalTo: g.trailingAnchor)])
+            web.leadingAnchor.constraint(equalTo: g.leadingAnchor), web.trailingAnchor.constraint(equalTo: g.trailingAnchor),
+            low.topAnchor.constraint(equalTo: g.bottomAnchor), low.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            low.leadingAnchor.constraint(equalTo: view.leadingAnchor), low.trailingAnchor.constraint(equalTo: view.trailingAnchor)])
         NotificationCenter.default.addObserver(self, selector: #selector(quietCheck), name: UIApplication.didBecomeActiveNotification, object: nil)
         load()
     }
@@ -104,6 +115,7 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
         case "copy": site.saveCopy(o["d"] as? String ?? "") ? reply(true, nil) : reply(nil, "copy")
         case "clip": UIPasteboard.general.string = s; reply(true, nil)
         case "print": printPage(s); reply(true, nil)
+        case "low": paintLow(dark: o["dark"] as? Bool ?? false); reply(true, nil)
         case "upd": loudCheck(); reply(true, nil)
         case "share": share(o) { reply($0, nil) }
         default: reply(nil, "unknown")

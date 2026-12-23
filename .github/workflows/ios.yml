@@ -12,12 +12,12 @@ permissions:
 
 jobs:
   test:
-    # два типи Mac: черга на котрийсь буває переповнена, і GitHub за 15 хв скасовує завдання
+    # лише macos-15-intel: на Mac з Apple silicon черга переповнена, GitHub за 15 хв скасовує завдання (тоді — rerun)
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { device: [iPhone, iPad], mac: [macos-15-intel, macos-15] }
+      matrix: { device: [iPhone, iPad], mac: [macos-15-intel] }
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen

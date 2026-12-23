@@ -36,6 +36,15 @@
   def(navigator, 'clipboard', { writeText: function (s) { return call({ t: 'clip', s: fix(String(s)) }).then(function () {}); } });
   window.print = function () { call({ t: 'print', s: document.title || '7Seven' }); };
 
+  /* смуга під меню (біля нижньої риски iPhone) — у темі креслярки */
+  var mq = window.matchMedia('(prefers-color-scheme: dark)'), was = null;
+  function low() {
+    var th = document.documentElement.getAttribute('data-theme'), d = th ? th === 'dark' : mq.matches;
+    if (d !== was) { was = d; call({ t: 'low', dark: d }).catch(function () {}); }
+  }
+  mq.addEventListener('change', low);
+  document.addEventListener('DOMContentLoaded', function () { low(); new MutationObserver(low).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); });
+
   document.addEventListener('click', function (e) {
     var g = e.target && e.target.closest; if (!g) return;
     if (e.target.closest('#updChk')) { e.preventDefault(); e.stopImmediatePropagation(); call({ t: 'upd' }); return; }
