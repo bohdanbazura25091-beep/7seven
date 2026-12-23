@@ -27,6 +27,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system
 h1,h2,h3{line-height:1.1;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{width:100%;font-size:16px;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--fld)}
+/* iPhone/iPad: рідне поле дати ширше за картку */
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}input::-webkit-date-and-time-value{text-align:left}
 textarea{min-height:70px;resize:vertical}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 label{display:block;font-size:13px;color:var(--mut);font-weight:600}
@@ -162,7 +164,10 @@ header.top #bk{flex:none;background:#fff1;border-color:#fff4;color:#fff;font-wei
 .v3 .eb{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--top)}
 .v3 .eb button{background:#fff1;border-color:#fff3;color:#fff}.v3 .eb .on2{background:var(--acc);border-color:var(--acc)}
 .v3 .eb .t{font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.v3 canvas{flex:1;width:100%;min-height:0;touch-action:none;display:block}
+.v3w{position:relative;flex:1;min-height:0}.v3 canvas{position:absolute;top:0;left:0;width:100%;height:100%;touch-action:none;display:block}.v3 canvas.hide{display:none}
+.v3b{display:flex;gap:8px;padding:8px 10px 0;overflow-x:auto;touch-action:pan-x}.v3b.hide{display:none}.v3b button{flex:1 0 auto;min-height:44px;background:#fff1;border-color:#fff3;color:#fff}.v3b .pri{background:var(--acc);border-color:var(--acc)}
+#v3J{position:absolute;left:16px;bottom:16px;width:104px;height:104px;border-radius:50%;background:#0005;border:2px solid #fff6;touch-action:none}#v3J i{position:absolute;left:28px;top:28px;width:44px;height:44px;border-radius:50%;background:#fffc;pointer-events:none}#v3J.hide,#v3P.hide{display:none}
+#v3P{position:absolute;left:10px;right:10px;bottom:10px;background:#16181df2;border:1px solid #fff3;border-radius:14px;padding:10px;display:flex;flex-wrap:wrap;gap:8px}#v3P button{display:flex;align-items:center;gap:8px;min-height:44px;background:#fff1;border-color:#fff3;color:#fff}#v3P button.on2{border-color:#fff}#v3P i{width:24px;height:24px;border-radius:6px;border:1px solid #fff6}
 .v3 .hint{padding:8px 12px calc(8px + env(safe-area-inset-bottom));font-size:13px;color:#c9ced8;text-align:center}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #v-est .pf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
@@ -459,7 +464,8 @@ header.top{border-bottom:1px solid #1d1d24}
 </div>
 <div class="v3 hide" id="v3"><div class="eb"><button id="v3X" class="sm" aria-label="Закрити">✕</button><span class="t" id="v3t">3D</span>
  <button id="v3N" class="sm">🌙 Вечір</button><button id="v3H" class="sm">Висота</button><button id="v3R" class="sm" aria-label="Скинути вигляд">⟲</button></div>
- <canvas id="v3c"></canvas><div class="hint" id="v3i">Тягніть пальцем — обертати, двома пальцями — наблизити</div></div>
+ <div class="v3w"><canvas id="v3c"></canvas><canvas id="v3g" class="hide"></canvas><div id="v3J" class="hide" aria-label="Ходити"><i></i></div><div id="v3P" class="hide"></div></div>
+ <div class="v3b hide" id="v3B"><button id="v3S" class="pri">📷 Знімок</button><button id="v3K">Кут</button><button id="v3W">Стіни</button><button id="v3F">Підлога</button></div><div class="hint" id="v3i">Тягніть пальцем — обертати, двома пальцями — наблизити</div></div>
 <div class="ed hide" id="pl"><div class="eb"><button id="plX" class="sm" aria-label="Закрити">✕</button><span class="t">Обвести по фото</span><button id="plOk" class="pri sm">✓ Готово</button></div>
  <div class="hint" id="plH"></div>
  <canvas id="plc" class="plc"></canvas>
@@ -2476,15 +2482,42 @@ $('#edT').onclick=async()=>{if(!ED)return;const f=await form('Назва при�
 let V=null;const v3c=$('#v3c');
 function open3d(D,r,onH){if(!D||!D.closed||D.pts.length<3)return toast('Спочатку замкніть контур стін');
  const cv=S.canv.find(c=>c.id===r.canv)||{};V={D,r,onH,cn:(cv.n||'').toLowerCase(),yaw:null,pit:1.5,zoom:1,night:false};
- $('#v3').classList.remove('hide');$('#v3t').textContent=r.name+' · 3D';$('#v3N').classList.remove('on2');$('#v3N').textContent='🌙 Вечір';draw3d()}
-$('#v3X').onclick=()=>{$('#v3').classList.add('hide');V=null};
+ $('#v3').classList.remove('hide');$('#v3t').textContent=r.name+' · 3D';$('#v3N').classList.remove('on2');$('#v3N').textContent='🌙 Вечір';draw3d();v3start()}
+$('#v3X').onclick=()=>{$('#v3').classList.add('hide');if(V&&V.gl)R3D.close();V=null;v3ui(false)};
+/* ---- нове 3D зсередини (з v 1.14): room3d.js + three.min.js, вантажаться при першому відкритті. Не вийшло (старий телефон, немає файлів) — лишається просте 3D нижче ---- */
+let R3L=null;const v3js=f=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=f;e.onload=ok;e.onerror=()=>no(new Error(f));document.head.append(e)}),
+ r3load=()=>R3L||(R3L=(async()=>{if(!window.THREE)await v3js('three.min.js');if(!window.R3D)await v3js('room3d.js');if(!window.R3D)throw new Error('3d')})().catch(e=>{R3L=null;throw e}));
+function v3ui(on){$('#v3g').classList.toggle('hide',!on);$('#v3c').classList.toggle('hide',on);$('#v3J').classList.toggle('hide',!on);$('#v3B').classList.toggle('hide',!on);$('#v3P').classList.add('hide')}
+function v3data(){const D=V.D,r=V.r||{},sg=Math.sign(sgnArea(D.pts))||1,H=D.h||2.7,it=id=>S.items.find(x=>x.id===id),segs=[],n=D.pts.length;
+ for(let i=0;i<n;i++){const sp=sidePts(D,i),q=it(D.prof&&D.prof[i]),k0=q?kindOf(q):'std',k=['shadow','glow','niche','std'].includes(k0)?k0:'other';for(let j=0;j<sp.length-1;j++){const a=sp[j],b=sp[j+1],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l>1e-4)segs.push({a,b,i,k,c:k==='other'?wCol(q.id):'',ni:sg>0?[-dy/l,dx/l]:[dy/l,-dx/l]})}}
+ const ops=(D.ops||[]).map(o=>{const q=opGeo(D,o);if(!q||!(q.w>.05))return null;const dr=o.t==='d',h=Math.min(num(o.h)/100||(dr?2.05:1.4),H-.08),z=dr||h>=2?0:Math.min(.9,Math.max(0,H-.2-h));return{i:o.i,t:o.t,a:q.a,b:q.b,ni:q.ni,o:q.o,w:q.w,z,T:z+h}}).filter(Boolean);
+ const nis=(D.nis||[]).map(c=>nisPts(D,c)).filter(Boolean);for(const g of segs)if(g.k==='niche')nis.push([g.a,g.b,[g.b[0]+g.ni[0]*.16,g.b[1]+g.ni[1]*.16],[g.a[0]+g.ni[0]*.16,g.a[1]+g.ni[1]*.16]]);
+ const o=outline(D,20),hx=r.col&&r.col!==COL0?colHex(r):'';
+ return{H,night:V.night,o,o2:outline(D,5),segs,ops,nis,cuts:(D.cuts||[]).map(figPts),lvh:num(D.lvh)/100||.1,lv:(D.lv||[]).map(c=>c.t==='o'?{inner:offPoly(o,c.w)}:{p:figPts(c)}),
+  lines:(D.lines||[]).map(l=>{const q=it(l.id);return{a:l.a,b:l.b,k:isBr(l.id)?'brus':kindOf(q)==='track'?'track':'line'}}),marks:(D.marks||[]).map(m=>{const q=it(m.id);return{x:m.x,y:m.y,k:kindOf(q),r:(ventD(q)||.1)/2}}),
+  gloss:/глян|lak|лак/.test(V.cn)?'gl':/сатин/.test(V.cn)?'sat':'mat',col:hx?'#'+hx.replace('#',''):'#fafaf8',wall:S.v3w||'#ece7df',floor:S.v3f||'oak'}}
+async function v3start(){const v=V;try{await r3load();if(V!==v)return;R3D.init($('#v3g'),()=>{if(V){V.gl=false;v3ui(false);draw3d()}});v3ui(true);V.gl=true;const b=R3D.show(v3data(),true);v3hint(b)}catch(e){if(V===v){V.gl=false;v3ui(false);draw3d()}}}
+const v3hint=b=>{$('#v3i').textContent=V.night&&!b.hasL?'Світла ще немає — додайте світильники або лінії на кресленні':'Кружок — ходити, палець по екрану — дивитися'};
+const v3pick=(M,cur,set)=>{const p=$('#v3P');if(!p.classList.contains('hide')&&p.dataset.k===set){p.classList.add('hide');return}p.dataset.k=set;p.innerHTML=Object.entries(M).map(([k,n])=>`<button data-c="${k}" class="${k===cur?'on2':''}"><i style="background:${set==='v3f'?R3D.FL[k]:k}"></i>${n}</button>`).join('');p.classList.remove('hide')};
+$('#v3W').onclick=()=>v3pick(R3D.WALL,S.v3w||'#ece7df','v3w');$('#v3F').onclick=()=>v3pick(R3D.FLOOR,S.v3f||'oak','v3f');
+$('#v3P').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;S[$('#v3P').dataset.k]=b.dataset.c;saveS();$$('#v3P button').forEach(x=>x.classList.toggle('on2',x===b));draw3d()};
+$('#v3K').onclick=()=>R3D.corner();
+$('#v3S').onclick=async()=>{if(!V||!V.gl)return;const g=$('#v3g'),a=g.clientWidth/g.clientHeight,L=2000,w=Math.round(a>1?L:L*a),h=Math.round(a>1?L/a:L),c=R3D.shot(w,h),x=c.getContext('2d'),lg=document.querySelector('header img');
+ if(lg&&lg.naturalWidth){const lw=Math.round(Math.min(w,h)*.24),lh=lw*lg.naturalHeight/lg.naturalWidth,p=lw*.09;x.fillStyle='rgba(0,0,0,.72)';x.fillRect(w-lw-p*3,h-lh-p*3,lw+p*2,lh+p*2);x.drawImage(lg,w-lw-p*2,h-lh-p*2,lw,lh)}
+ const bl=await new Promise(z=>c.toBlob(z,'image/jpeg',.9));if(!bl)return toast('Не вдалося зробити знімок');const nm='7seven-3d.jpg',f=new File([bl],nm,{type:'image/jpeg'});
+ if(/Android|iPhone|iPad|Macintosh/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:nm});return}catch(e){if(e.name==='AbortError')return}}
+ const u=document.createElement('a');u.href=URL.createObjectURL(bl);u.download=nm;document.body.append(u);u.click();setTimeout(()=>{URL.revokeObjectURL(u.href);u.remove()},3000);toast('Знімок збережено')};
+{const j=$('#v3J'),k=j.firstElementChild;let id=null;const mv=e=>{if(e.pointerId!==id)return;const b=j.getBoundingClientRect();let x=(e.clientX-b.left-b.width/2)/40,y=(e.clientY-b.top-b.height/2)/40;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}k.style.transform=`translate(${x*28}px,${y*28}px)`;R3D.joy(x,y)};
+ j.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;try{j.setPointerCapture(id)}catch(x){}mv(e)});j.addEventListener('pointermove',mv);for(const t of['pointerup','pointercancel'])j.addEventListener(t,e=>{if(e.pointerId===id){id=null;k.style.transform='';R3D.joy(0,0)}})}
+for(const t of['keydown','keyup'])addEventListener(t,e=>{if(V&&V.gl&&/^(Key[WASD]|Arrow)/.test(e.code)&&!e.ctrlKey&&!e.metaKey&&!document.querySelector('dialog[open]')){R3D.key(e.code,t==='keydown');e.preventDefault()}});
+addEventListener('blur',()=>{if(V&&V.gl)for(const c of['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'])R3D.key(c,false)});
 $('#v3N').onclick=()=>{V.night=!V.night;$('#v3N').classList.toggle('on2',V.night);$('#v3N').textContent=V.night?'☀ День':'🌙 Вечір';draw3d()};
-$('#v3R').onclick=()=>{V.yaw=null;V.pit=1.5;V.zoom=1;draw3d()};
+$('#v3R').onclick=()=>{if(V.gl)return R3D.reset();V.yaw=null;V.pit=1.5;V.zoom=1;draw3d()};
 $('#v3H').onclick=async()=>{const f=await form('Висота приміщення, см',[{k:'h',l:'Від підлоги до стелі',v:Math.round((V.D.h||2.7)*100)}]);const h=f&&num(f.h)/100;if(h>=1.5&&h<=10){V.D.h=h;if(V.r)V.r.ht=String(Math.round(h*100));if(ED)ED.dirty=true;V.onH&&V.onH();draw3d()}};
-new ResizeObserver(()=>V&&draw3d()).observe(v3c);
+new ResizeObserver(()=>{if(V)V.gl?R3D.size():draw3d()}).observe($('.v3w'));
 const vsub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vdot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],vcr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],vn=a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
 const kindOf=it=>{const n=((it&&it.n)||'').toLowerCase();return/датчик/.test(n)?'det':/люстр/.test(n)?'lus':/підвіс/.test(n)?'pend':/наклад/.test(n)?'surf':/подвійн|кардан/.test(n)?'spot2':/спот/.test(n)?'spot1':/панел/.test(n)?'panel':/тіньов/.test(n)?'shadow':/паря|led|лед/.test(n)?'glow':/карниз|ніш/.test(n)?'niche':/трек/.test(n)?'track':/витяж/.test(n)?'vent':/люстр/.test(n)?'lus':/труб/.test(n)?'pipe':/лін/.test(n)?'line':'other'};
-function draw3d(){
+function draw3d(){if(V.gl){try{v3hint(R3D.show(v3data()));return}catch(e){V.gl=false;v3ui(false)}}
  const cv=v3c,dpr=devicePixelRatio||1,W=cv.clientWidth||360,Hh=cv.clientHeight||600;cv.width=W*dpr;cv.height=Hh*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
  const D=V.D,H=D.h||2.7,N=V.night,o=outline(D,16),cen=centroid(o),sg=Math.sign(sgnArea(D.pts))||1;
  const xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),size=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys),H);
@@ -3192,7 +3225,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v112';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7seven-v114';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7seven-v','')/100).toFixed(2);
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
