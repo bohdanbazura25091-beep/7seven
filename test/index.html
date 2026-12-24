@@ -1382,6 +1382,26 @@ let calD=today(),calM=calD.slice(0,7),calU='';
 const drawn=h=>(h.rooms||[]).some(r=>r.D&&r.D.pts&&r.D.pts.length>2||num(r.L)>0||num(r.A)>0),planned=h=>!!h.pl&&h.status==='active'&&!drawn(h);
 const calMe=()=>CL.tok?CL.tok.uid:'',calAu=h=>CL.au[h.id]||calMe(),calAll=()=>!!(CL.tok&&CL.org&&CL.role!=='measurer'),calNm=u=>CL.mn[u]||(u===calMe()?'Я':'Без імені');
 const calTx=h=>[planned(h)?'Замір призначено'+(h.tm?' на '+h.tm:''):'',h.md?'Монтаж '+dUA(h.md)+(h.mt?' о '+h.mt:''):''].filter(Boolean).join(' · ')||'Призначити монтаж';
+/* «Маршрут» від місця, де людина. Телефон: одразу навігація (dir_action), початок — де він є. Комп'ютер GPS не має, і Google ставить збережений дім, тож місце питаємо в браузера й передаємо як початок */
+const isPh=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1;let geoP=null;
+const mapUrl=(a,o)=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(a)+'&travelmode=driving'+(o?'&origin='+o:isPh?'&dir_action=navigate':'');
+/* чого бракує в адресі для маршруту: місто чи село, вулиця, будинок. Порожньо — адреса повна */
+const TOWN=/(^|[^а-яіїєґ'])(київ|львів|одеса|харків|дніпро|запоріжжя|вінниця|хмельницький|тернопіль|рівне|луцьк|житомир|ужгород|чернівці|івано-франківськ|черкаси|полтава|суми|чернігів|миколаїв|херсон|кропивницький|кам['’ʼ]янець-подільський|нова ушиця|дунаївці|шепетівка|славута|нетішин|старокостянтинів|красилів|волочиськ|деражня|полонне|ізяслав|городок|летичів|мукачево|дрогобич|стрий|біла церква|бровари|бориспіль|ірпінь|буча|умань|кременчук|кривий ріг)(?![а-яіїєґ'])/i;
+function adrLack(a){let t=' '+String(a||'').replace(/[’ʼ`]/g,"'")+' ',L=[];
+ const PRE=/(^|[\s,;])(місто|село|селище|смт|сел|м|с)(\.\s*|\s+)[А-ЯІЇЄҐA-Zа-яіїєґ][А-Яа-яІіЇїЄєҐґA-Za-z'-]{2,}(\s+[А-ЯІЇЄҐ][а-яіїєґ'-]{2,}(?=\s*[,;]))?/,STR=/(^|[\s,;])(вулиця|вул|проспект|просп|пр-т|провулок|пров|бульвар|бул|б-р|площа|пл|шосе|мікрорайон|мкр|набережна|узвіз)(?![а-яіїєґ'])/i;
+ t=t.replace(/[^,;]*(область|обл\.|район|р-н)[^,;]*/gi,x=>PRE.test(x)||STR.test(x)||/\d/.test(x)?x.replace(/[А-Яа-яІіЇїЄєҐґ'-]+\s+(область|обл\.?|район|р-н)/gi,' '):' ');
+ const num=(t.match(/\d+[^\s,;]*(\s+[а-яіїєґ]+)?/gi)||[]).some(x=>!/^\d{5}(?!\d)/.test(x)&&!/^\d+(-?(го|ї|а|й|річчя))?\s+(січня|лютого|березня|квітня|травня|червня|липня|серпня|вересня|жовтня|листопада|грудня|років|річчя)/i.test(x));
+ let city=TOWN.exec(t)||PRE.exec(t),r=city?t.replace(city[0],' , '):t;const words=x=>x.split(/[,;]/).filter(q=>/[А-Яа-яІіЇїЄєҐґA-Za-z]{3,}/.test(q.replace(/(^|[\s.,;])(квартира|кв|будинок|буд|під'їзд|підїзд|поверх|корпус|корп|офіс|домофон|код|вулиця|вул|проспект|просп|провулок|пров|бульвар|бул|площа|пл|україна)(?![а-яіїєґ'])/gi,' '))).length;
+ const n=words(r),st=STR.test(r)&&n>0||n>=(city?1:2);if(!city&&n<2)L.push('місто або село');if(!st&&(city||!n))L.push('вулиця');if(!num)L.push('номер будинку');return L}
+/* доповнити адресу просто з календаря */
+async function adrDlg(id){let h=H.find(x=>x.id===id);if(!h)return;const f=await form('Повна адреса',[{t:'note',l:'Для маршруту бракує: '+adrLack(h.client.addr).join(', ')+'. Наприклад: Хмельницький, вул. Київська, 12'},{k:'a',t:'text',l:'Адреса',v:h.client.addr||''}]);if(!f)return;
+ h=H.find(x=>x.id===id);if(!h)return toast('Цей замір уже видалено');const a=f.a.trim();h.client={...h.client,addr:a};h.saved=Date.now();if(E.id===id){E.client.addr=a;save('7s_draft',E);rClient()}save('7s_hist',H);rCal();
+ const L=adrLack(a);toast(L.length?'Збережено. Ще бракує: '+L.join(', '):'Збережено. Тепер можна прокласти маршрут')}
+async function mapGo(a){if(!geoP||Date.now()-geoP.t>3e5){geoP=null;toast('Визначаю, де ви…');
+  const g=await new Promise(res=>{if(!navigator.geolocation)return res(null);let k=0;const f=v=>{if(!k){k=1;res(v)}};setTimeout(()=>f(null),20000);navigator.geolocation.getCurrentPosition(p=>f(p.coords),e=>f(null),{enableHighAccuracy:true,timeout:8000,maximumAge:60000})});
+  if(g)geoP={t:Date.now(),o:g.latitude.toFixed(5)+','+g.longitude.toFixed(5),far:g.accuracy>2000}}
+ const ok=geoP&&!geoP.far,w=window.open(mapUrl(a,ok?geoP.o:''),'_blank');if(w)try{w.opener=null}catch(e){}
+ if(ok)toast(w?'Маршрут від вашого місця':'Місце визначено. Натисніть «Маршрут» ще раз');else toast("Комп'ютер не знає точно, де ви. Перевірте початок маршруту на карті")}
 /* події: {h, k: z — замір, m — монтаж, d, t} */
 function calEv(){const L=[];for(const h of H){if(h.status==='trash')continue;const u=calAu(h);if(calAll()?calU&&u!==calU:CL.tok&&CL.org&&u!==calMe())continue;
   if(h.client&&h.client.date)L.push({h,k:'z',d:h.client.date,t:h.tm||''});if(h.md)L.push({h,k:'m',d:h.md,t:h.mt||''})}
@@ -1394,7 +1414,7 @@ function rCal(){const E1=calEv(),[y,m]=calM.split('-').map(Number),n=new Date(y,
  const card=e=>{const h=e.h,c=h.client||{},ph=String(c.phone||'').replace(/[^\d+]/g,''),done=h.status==='done';
   return`<div class="cev ${e.k}${done?' dn':''}" data-h="${esc(h.id)}"><div class="ch"><b>${e.t||'Без часу'}</b><span>${e.k==='m'?'Монтаж':planned(h)?'Замір':drawn(h)?'Заміряно, '+fmt(h.area||0)+' м²':'Замір'}${done?' · виконано':''}</span></div>
   <div class="cn">${esc(c.name)||'Без імені'}</div>${c.addr?`<div>${esc(c.addr)}</div>`:''}${us.length>1?`<div class="mut">👤 ${esc(calNm(calAu(h)))}</div>`:''}${h.vn?`<div class="cvn">${esc(h.vn)}</div>`:''}
-  <div class="cb">${ph?`<a href="tel:${ph}">📞 Подзвонити</a>`:''}${c.addr?`<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(c.addr)}" target="_blank" rel="noopener">🗺 Маршрут</a>`:''}<button type="button" data-co>${planned(h)?'Почати замір':'Відкрити'}</button><button type="button" data-ce>Змінити</button></div></div>`};
+  <div class="cb">${ph?`<a href="tel:${ph}">📞 Подзвонити</a>`:''}${adrLack(c.addr).length?'<button type="button" data-ca>🗺 '+(c.addr?'Доповнити адресу':'Додати адресу')+'</button>':`<a href="${mapUrl(c.addr)}" data-map="${esc(c.addr)}" target="_blank" rel="noopener">🗺 Маршрут</a>`}<button type="button" data-co>${planned(h)?'Почати замір':'Відкрити'}</button><button type="button" data-ce>Змінити</button></div></div>`};
  $('#cal').innerHTML=`<div class="cmh"><button type="button" class="sm" data-cm="-1" aria-label="Попередній місяць">‹</button><b>${MONU[m-1]} ${y}</b><button type="button" class="sm" data-cm="1" aria-label="Наступний місяць">›</button></div>
  ${us.length>1?`<select id="calU" aria-label="Чиї заміри"><option value="">Усі люди</option>${us.map(u=>`<option value="${esc(u)}" ${u===calU?'selected':''}>${esc(calNm(u))}</option>`).join('')}</select>`:''}
  <div class="cg">${['Пн','Вт','Ср','Чт','Пт','Сб','Нд'].map(x=>`<em>${x}</em>`).join('')}${g}</div><div class="cl"><b></b> заміри <b class="m"></b> монтажі</div>
@@ -1405,10 +1425,11 @@ function calBan(){const td=today(),L=calEv().filter(e=>e.d===td&&e.h.status!=='d
 $('#calB').onclick=()=>{hcal=true;calU='';calD=today();calM=calD.slice(0,7);show('hist')};
 $('#hview').onclick=e=>{const b=e.target.closest('button');if(!b)return;hcal=!!b.dataset.hv;rHist()};
 $('#cal').addEventListener('change',e=>{if(e.target.id==='calU'){calU=e.target.value;rCal()}});
-$('#cal').addEventListener('click',e=>{const q=s=>e.target.closest(s),dm=q('[data-cm]'),cd=q('[data-cd]'),el=q('[data-h]'),h=el&&H.find(x=>x.id===el.dataset.h);
+$('#cal').addEventListener('click',e=>{const q=s=>e.target.closest(s),dm=q('[data-cm]'),cd=q('[data-cd]'),el=q('[data-h]'),h=el&&H.find(x=>x.id===el.dataset.h),mp=q('[data-map]');
+ if(mp&&!isPh){e.preventDefault();return mapGo(mp.dataset.map)}
  if(dm){const[y,m]=calM.split('-').map(Number),d=new Date(y,m-1+ +dm.dataset.cm,1);calM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');return rCal()}
  if(cd){calD=cd.dataset.cd;calM=calD.slice(0,7);return rCal()}
- if(q('[data-cn]'))return calDlg(null);if(h&&q('[data-ce]'))return calDlg(h);if(h&&q('[data-co]'))histOpen(h)});
+ if(q('[data-cn]'))return calDlg(null);if(h&&q('[data-ce]'))return calDlg(h);if(h&&q('[data-ca]'))return adrDlg(h.id);if(h&&q('[data-co]'))histOpen(h)});
 /* призначити новий замір (h=null) або змінити дати й дані наявного */
 async function calDlg(h){const own=!!(CL.tok&&CL.org&&CL.role==='owner'),me=calMe(),id=h&&h.id,u0=h?calAu(h):own&&calU||me,free=!h||planned(h);
  const P=own&&free?[me,...Object.keys(CL.mr||{}).filter(u=>u!==me&&CL.mr[u]!=='production')]:[],c0=h?h.client:{};
@@ -3376,7 +3397,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7test-v119';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7test-v120';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7test-v','')/100).toFixed(2)+' (тест)';
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7test-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7test'))await caches.delete(k)}catch(e){}
