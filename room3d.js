@@ -29,6 +29,8 @@ function skyT(night){const c=document.createElement('canvas');c.width=8;c.height
 
 /* ---------- світло ---------- */
 /* джерело: p — де, n — куди світить, m — вузькість променя (0 — на всі боки), c — колір×сила */
+/* демпферний трек: де на відрізку стоять два лінійні світильники (частки довжини) */
+const dtS=len=>{const h=Math.min(.36,.6/len);return[[.27-h/2,.27+h/2],[.73-h/2,.73+h/2]]};
 function sources(){const L=[],H=O.H,W=[1,.8,.58],add=(x,h,z,n,m,k,col)=>L.push({p:[x,h,z],n,m,c:(col||W).map(v=>v*k)}),dn=[0,-1,0],N=O.night;
  if(N){for(const q of O.marks){const h=q.h||H;
    if(q.k==='lus'){for(let i=0;i<4;i++){const a=i*Math.PI/2+.4;add(q.x+.3*Math.cos(a),h-.55,q.y+.3*Math.sin(a),null,0,.5)}}
@@ -37,7 +39,9 @@ function sources(){const L=[],H=O.H,W=[1,.8,.58],add=(x,h,z,n,m,k,col)=>L.push({
    else if(q.k==='surf')add(q.x,h-.05,q.y,dn,1,1.6);
    else if(q.k==='spot2')for(const a of[-.05,.05])add(q.x+a,h-.02,q.y,dn,4,1.5);
    else if(!['pipe','det','vent'].includes(q.k))add(q.x,h-.02,q.y,dn,4,2)}
-  for(const l of O.lines){if(l.k==='brus')continue;const len=Math.hypot(l.b[0]-l.a[0],l.b[1]-l.a[1]),st=l.k==='track'?.6:.22,n=Math.max(1,Math.round(len/st));for(let i=0;i<n;i++){const t=(i+.5)/n,x=l.a[0]+(l.b[0]-l.a[0])*t,z=l.a[1]+(l.b[1]-l.a[1])*t;l.k==='track'?add(x,H-.14,z,dn,5,1.7):add(x,H-.01,z,dn,1,1.25*len/n)}}
+  for(const l of O.lines){if(l.k==='brus'||l.k==='shafa')continue;const len=Math.hypot(l.b[0]-l.a[0],l.b[1]-l.a[1]);if(len<1e-4)continue;
+   if(l.k==='dtrack'){for(const[a,b]of dtS(len)){const L1=(b-a)*len,n=Math.max(1,Math.round(L1/.2));for(let i=0;i<n;i++){const t=a+(b-a)*(i+.5)/n;add(l.a[0]+(l.b[0]-l.a[0])*t,H-.01,l.a[1]+(l.b[1]-l.a[1])*t,dn,1,1.6*L1/n)}}continue}
+   const st=l.k==='track'?.6:.22,n=Math.max(1,Math.round(len/st));for(let i=0;i<n;i++){const t=(i+.5)/n,x=l.a[0]+(l.b[0]-l.a[0])*t,z=l.a[1]+(l.b[1]-l.a[1])*t;l.k==='track'?add(x,H-.14,z,dn,5,1.7):add(x,H-.01,z,dn,1,1.25*len/n)}}
   for(const s of O.segs)if(s.k==='glow'){const len=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1]),n=Math.max(1,Math.round(len/.4));for(let i=0;i<n;i++){const t=(i+.5)/n;add(s.a[0]+(s.b[0]-s.a[0])*t+s.ni[0]*.2,H-.06,s.a[1]+(s.b[1]-s.a[1])*t+s.ni[1]*.2,dn,1,.32*len/n)}}}
  else for(const w of O.ops){if(w.t==='d')continue;const nx=Math.max(2,Math.round(w.w/.5)),h=w.T-w.z;for(let i=0;i<nx;i++)for(const v of[.25,.75]){const t=(i+.5)/nx;add(w.a[0]+(w.b[0]-w.a[0])*t+w.ni[0]*.12,w.z+h*v,w.a[1]+(w.b[1]-w.a[1])*t+w.ni[1]*.12,[w.ni[0],-.12,w.ni[1]],1,2.3*w.w*h/nx/2,[.95,1,1.08])}}
  return L}
@@ -122,6 +126,8 @@ function build(){for(const t of trash)t.dispose();trash=[];halos=[];scene=new T.
   else{cyl(.047,.047,.006,x,h-.003,z,wm);cyl(.034,.034,.004,x,h-.0075,z,lit);HA(x,h-.035,z,.45,.6)}}
  for(const l of O.lines){const dx=l.b[0]-l.a[0],dz=l.b[1]-l.a[1],len=Math.hypot(dx,dz);if(len<1e-4)continue;const mx=(l.a[0]+l.b[0])/2,mz=(l.a[1]+l.b[1])/2,ry=-Math.atan2(dz,dx),h=hAt(mx,mz),w=l.w||.04;
   if(l.k==='brus')bx(len+.05,.01,.05,mx,h-.004,mz,mat({color:N?'#3a2716':'#8b5e34'}),ry);
+  else if(l.k==='shafa')bx(len+.05,.01,.05,mx,h-.004,mz,mat({color:N?'#24272c':'#aeb3ba'}),ry);
+  else if(l.k==='dtrack'){bx(len+.035,.006,.035,mx,h-.002,mz,bk,ry);for(const[a,b]of dtS(len)){const t=(a+b)/2,x=l.a[0]+dx*t,z=l.a[1]+dz*t,L1=(b-a)*len;bx(L1,.006,.022,x,h-.004,z,lit,ry);for(let i=0;i<9;i++){const c=a+(b-a)*(i+.5)/9;HA(l.a[0]+dx*c,h-.012,l.a[1]+dz*c,.3,.13)}}}
   else if(l.k==='track'){bx(len+.03,.022,.032,mx,h-.011,mz,bk,ry);const n=Math.max(1,Math.round(len/.6));for(let i=0;i<n;i++){const t=(i+.5)/n,x=l.a[0]+dx*t,z=l.a[1]+dz*t;cyl(.027,.027,.1,x,h-.085,z,bk);cyl(.021,.021,.004,x,h-.137,z,lit);HA(x,h-.15,z,.4,.6)}}
   else{bx(len+w,.006,w,mx,h-.002,mz,lit,ry);if(!N)bx(len+w+.008,.004,w+.008,mx,h-.001,mz,mat({color:'#d3d5d8'}),ry)}}
  scene.add(G);
