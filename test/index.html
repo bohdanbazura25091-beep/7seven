@@ -46,6 +46,7 @@ header.top{position:sticky;top:0;z-index:10;background:var(--top);color:#fff;dis
 #inst{display:none;white-space:nowrap;background:#fff1;color:#fff;border-color:#fff3}
 main{max-width:760px;margin:0 auto;padding:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.cusH{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.card .cusH h2{margin:0}
 .card h2{font-size:20px;margin-bottom:12px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -255,7 +256,7 @@ header.top{border-bottom:1px solid #1d1d24}
 <section id="v-zamir">
  <button type="button" id="calB" class="hide"></button>
  <div class="card">
-  <h2>Замовник</h2>
+  <div class="cusH"><h2>Замовник</h2><button data-go="bSave" class="sm">💾 Зберегти</button></div>
   <div class="g2">
    <label>Ім'я<input id="cName" placeholder="Наприклад, Ірина"></label>
    <label>Телефон<input id="cPhone" type="tel" placeholder="+380..."></label>
@@ -279,7 +280,7 @@ header.top{border-bottom:1px solid #1d1d24}
   <button id="zShare" class="pri" style="width:100%">📤 Поділитися (PDF)</button>
   <p class="mut" style="margin:8px 0 0;font-size:13px">Збереже об'єкт в «Історію», зробить PDF листа заміру й відкриє «Поділитися» — Viber, Telegram, пошта.</p>
   <button data-go="bSend" style="width:100%;margin-top:10px">Передати у виробництво</button>
-  <button data-go="bSave" style="width:100%;margin-top:10px">💾 Зберегти в історію</button>
+  <button data-go="bSave" style="width:100%;margin-top:10px">💾 Зберегти</button>
   <button id="newEst" class="pri" style="width:100%;margin-top:10px">＋ Новий об'єкт</button>
  </div>
 </section>
@@ -290,7 +291,7 @@ header.top{border-bottom:1px solid #1d1d24}
   <button data-go="zShare" class="pri">📤 Поділитися (PDF)</button>
   <button id="shPrint">PDF / Друк</button>
   <button data-go="bSend" class="pri">Передати у виробництво</button>
-  <button data-go="bSave">Зберегти в історію</button>
+  <button data-go="bSave">Зберегти</button>
   <button data-go="bGlcOut">Файл для Аркулятора (.glc)</button>
  </div>
  <div class="doc" id="sheet"></div>
@@ -301,7 +302,7 @@ header.top{border-bottom:1px solid #1d1d24}
  <div class="acts">
   <button id="bPrint" class="pri">PDF / Друк</button>
   <button id="bCopy">Копіювати текст</button>
-  <button id="bSave">Зберегти в історію</button>
+  <button id="bSave">Зберегти</button>
   <button id="bGlcOut">Файл для Аркулятора (.glc)</button>
   <button id="b1c" class="hide">Файли для 1С</button><button id="bSend" class="pri">Передати у виробництво</button>
  </div>
@@ -3373,7 +3374,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7test-v117';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7test-v118';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7test-v','')/100).toFixed(2)+' (тест)';
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7test-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7test'))await caches.delete(k)}catch(e){}
