@@ -1004,8 +1004,9 @@ function polyGeo(D){
   if(Math.abs(cr)<0.03||smoothV(D,i))continue;if(Math.sign(cr)===sg)E++;else F++}
  const cu=D.cuts||[],Ac=cu.reduce((a,c)=>a+figA(c),0),V=cu.reduce((a,c)=>a+figP(c),0),lv=levInfo(D);let G=0,An=0,Z=0,Zn=0;for(const c of D.nis||[]){const q=nisPts(D,c);if(q){const l=nisL(q);G+=l;An+=l*Math.max(c.d,c.z||0);if(c.z){Z+=l*c.z;Zn++}}}
  let TR=0,TZ=0;for(const[id,x]of Object.entries(lInfo(D))){const it=S.items.find(q=>q.id===id);if(it&&/трек/i.test(it.n)){TR+=x.c;TZ+=x.e}}
- const LLr=llCalc(D);
- return{LL:LLr,LS:LLr?LLr.LS:0,LM:LLr?LLr.LM:0,TR,TZ,G,Gn:(D.nis||[]).length,Z,Zn,A:Math.abs(sgnArea(outline(D,64)))/2-Ac-An,P:per,Pd:per-Ps,X,C:E+F,E,F,J,K,V,Vn:cu.length,A2:lv?lv.A2:0,T:lv?lv.T:0}
+ /* A — площа за розмірами стін (весь контур, з v 1.19); An — без вирізів, ніш і загардинного: лише для виробництва й Аркулятора */
+ const LLr=llCalc(D),A0=Math.abs(sgnArea(outline(D,64)))/2;
+ return{LL:LLr,LS:LLr?LLr.LS:0,LM:LLr?LLr.LM:0,TR,TZ,G,Gn:(D.nis||[]).length,Z,Zn,A:A0,An:A0-Ac-An,P:per,Pd:per-Ps,X,C:E+F,E,F,J,K,V,Vn:cu.length,A2:lv?lv.A2:0,T:lv?lv.T:0}
 }
 function geo(r){
  if(r.mode==='draw')return polyGeo(r.D);
@@ -1031,6 +1032,7 @@ const isMan=(r,it)=>{const v=r.q[it.id];return!(v===undefined||v===''||v===null)
 const isOn=(r,it)=>!!it.f&&(r.on&&r.on[it.id]!==undefined?r.on[it.id]:it.on!==false);
 const xQ=(it,g)=>g.X&&g.X[it.id]&&!(it.t==='line'&&it.f)?r2(g.X[it.id]):0;
 function qOf(r,it,g){return isMan(r,it)?num(r.q[it.id]):xQ(it,g)||(isOn(r,it)?autoQ(it,g):0)}
+const netA=g=>g.An??g.A;
 function calcRoom(r){
  const g=geo(r),cv=S.canv.find(c=>c.id===r.canv)||S.canv[0]||{n:'—',p:0};
  const aBill=Math.max(g.A,g.A>0?num(S.minA):0);
@@ -1069,7 +1071,7 @@ function prodOf(r){
   const sc=(fit?0:1e6)+(it&&it.w>3600?1e4:0)+cons*10+(it?it.w/1e5:0);if(!best||sc<best.sc-1e-9)best={sc,deg,th,cs,sn,x0,y0,X1,Y1,Xs,Ys:Ys2,it,fit,cons,sye,tight:sye!==sy}}
  const g=geo(r),sy2=best.sye,tp=([x,y])=>[(x*best.cs+y*best.sn-best.x0)*(1-sx)*1000,(-x*best.sn+y*best.cs-best.y0)*(1-sy2)*1000];
  const tq=pts.map(tp);let harp=0;for(let i=0;i<tq.length;i++){const a=tq[i],b=tq[(i+1)%tq.length];harp+=Math.hypot(b[0]-a[0],b[1]-a[1])/1000}
- return{...best,sx,sy:sy2,shx,shy:Math.round(sy2*10000)/100,fam,its,col:colProd(r),A:g.A,Ash:g.A*(1-sx)*(1-sy2),harp,g,pts,vp,tp};
+ return{...best,sx,sy:sy2,shx,shy:Math.round(sy2*10000)/100,fam,its,col:colProd(r),A:netA(g),Ash:netA(g)*(1-sx)*(1-sy2),harp,g:{...g,A:netA(g)},pts,vp,tp};
 }
 function prodRows(P){const R=[];if(!P)return R;const it=P.it;
  if(it&&P.A>0)R.push({a:it.a,n:`${it.n}_${P.col} ${it.w}мм`,u:'м.кв.',q:r2(P.A),p:r2(Math.max(0,it.p-pdisc()))});
@@ -1280,7 +1282,7 @@ function rSheet0(){
   return`<div class="shr"><div class="req pon">Лист заміру № ${esc(E.id.toUpperCase())} · ${dUA(c.date)}${c.name?' · '+esc(c.name):''}${c.addr?' · '+esc(c.addr):''}</div>
    <div class="rmh"><h4>${esc(r.name)}</h4><div class="sts">${st('Площа',fmt(g.A)+' м²')}${st('Периметр',fmt(g.P)+' м')}${st('Кутів',(g.C||0)+(g.F?` <i>${g.E} внутр. · ${g.F} зовн.</i>`:''))}${ht?st('Висота',ht+' см'):''}</div></div>
    ${D?`<div class="pbx">${planSVG(D,'plan')}</div>${r.mode==='draw'?legend(D,1)+opSheet(D,D.h||num(r.ht)/100||null):''}`:''}${sz}
-   <div class="shg"><div style="grid-column:1/-1"><span>Полотно:</span> <b>${esc(cv.n)}</b>${r.col?` · <span>колір:</span> <b>${esc(colT(r.col))}</b>`:''}</div>${g.Gn?`<div style="grid-column:1/-1"><span>Гардинна ніша:</span> <b>${fmt(g.G)} м</b> (${(r.D.nis||[]).map(c=>`${LET(c.i)}${LET((c.i+1)%r.D.pts.length)} глиб. ${cm(c.d)} ${UN()}`).join(', ')}; площа вже без ніші)</div>`:''}${g.Zn?`<div style="grid-column:1/-1"><span>Загардинне полотно (окремо):</span> <b>${fmt(g.Z)} м²</b> — ${(r.D.nis||[]).filter(c=>c.z).map(c=>{const q=nisPts(r.D,c);return q?`${LET(c.i)}${LET((c.i+1)%r.D.pts.length)} ${cm(c.z)}×${cm(nisL(q))} ${UN()}`:''}).join(', ')}</div>`:''}${g.Vn?`<div style="grid-column:1/-1"><span>Вирізи:</span> <b>${g.Vn} шт</b>, обвід ${fmt(g.V)} м (площа вже без вирізів)</div>`:''}${g.T?`<div style="grid-column:1/-1"><span>Рівень 2:</span> <b>${fmt(g.A2)} м²</b> · рівень 1: ${fmt(g.A-g.A2)} м² · перехід ${fmt(g.T)} м${r.D&&r.D.lvh?` · перепад ${r.D.lvh} см`:''}</div>`:''}${r.D&&r.mode==='draw'&&r.D.dw&&(r.D.diag||[]).length?`<div class="shw">⚠ Форму ще не підігнано за діагоналями — площа орієнтовна</div>`:nd?`<div class="shw">⚠ Складна форма: бажано зміряти ще ${nd} діаг.</div>`:''}${r.nt?`<div style="grid-column:1/-1;white-space:pre-line"><span>Примітка:</span> ${esc(r.nt)}</div>`:''}</div>${(r.ph||[]).length?`<div class="shph">${r.ph.slice(0,4).map(id=>`<img data-ph="${esc(id)}" alt="">`).join('')}</div>`:''}
+   <div class="shg"><div style="grid-column:1/-1"><span>Полотно:</span> <b>${esc(cv.n)}</b>${r.col?` · <span>колір:</span> <b>${esc(colT(r.col))}</b>`:''}</div>${g.Gn?`<div style="grid-column:1/-1"><span>Гардинна ніша:</span> <b>${fmt(g.G)} м</b> (${(r.D.nis||[]).map(c=>`${LET(c.i)}${LET((c.i+1)%r.D.pts.length)} глиб. ${cm(c.d)} ${UN()}`).join(', ')})</div>`:''}${g.Zn?`<div style="grid-column:1/-1"><span>Загардинне полотно (окремо):</span> <b>${fmt(g.Z)} м²</b> — ${(r.D.nis||[]).filter(c=>c.z).map(c=>{const q=nisPts(r.D,c);return q?`${LET(c.i)}${LET((c.i+1)%r.D.pts.length)} ${cm(c.z)}×${cm(nisL(q))} ${UN()}`:''}).join(', ')}</div>`:''}${g.Vn?`<div style="grid-column:1/-1"><span>Вирізи:</span> <b>${g.Vn} шт</b>, обвід ${fmt(g.V)} м</div>`:''}${netA(g)<g.A-.004?`<div style="grid-column:1/-1"><span>Полотно без вирізів і ніш:</span> <b>${fmt(netA(g))} м²</b></div>`:''}${g.T?`<div style="grid-column:1/-1"><span>Рівень 2:</span> <b>${fmt(g.A2)} м²</b> · рівень 1: ${fmt(g.A-g.A2)} м² · перехід ${fmt(g.T)} м${r.D&&r.D.lvh?` · перепад ${r.D.lvh} см`:''}</div>`:''}${r.D&&r.mode==='draw'&&r.D.dw&&(r.D.diag||[]).length?`<div class="shw">⚠ Форму ще не підігнано за діагоналями — площа орієнтовна</div>`:nd?`<div class="shw">⚠ Складна форма: бажано зміряти ще ${nd} діаг.</div>`:''}${r.nt?`<div style="grid-column:1/-1;white-space:pre-line"><span>Примітка:</span> ${esc(r.nt)}</div>`:''}</div>${(r.ph||[]).length?`<div class="shph">${r.ph.slice(0,4).map(id=>`<img data-ph="${esc(id)}" alt="">`).join('')}</div>`:''}
    ${its.length?`<table><tbody>${its.map(l=>`<tr><td>${esc(l.n)}</td><td class="n">${fmt(l.q)} ${esc(l.u)}</td></tr>`).join('')}</tbody></table>`:''}</div>`});
  const hd=`<div class="dh"><div>${(S.logo||BRD())?`<img src="${S.logo||'brand-logo-doc.png'}" alt="">`:`<div class="co">${esc(S.name)}</div>`}${S.phone?`<div class="req">Тел.: ${esc(S.phone)}</div>`:''}</div>
   <div style="text-align:end"><h3>Лист заміру</h3><div class="req">№ ${esc(E.id.toUpperCase())}<br>${dUA(c.date)}</div></div></div>
@@ -2068,7 +2070,7 @@ function edDraw(){
   :ED.mode==='light'&&ED.lrow?(ED.lrow.pts.length?'Тепер торкніться кінця ряду.':'Торкніться початку ряду (наприклад, першого світильника).')
   :ED.mode==='light'?(ED.lsel>=0?'Синім — відстані до стін, жовтим — до сусіднього світильника, '+UN()+'. Торкніться цифри, щоб змінити. Світильник — ще раз: усі відстані разом. Червоний ✕ — видалити.':'Оберіть світильник унизу й торкніться місця на плані: відстані до стін виставляться самі. Торкніться світильника, щоб побачити їх і змінити. Світлова лінія чи трек — кнопки з ━ унизу.')
   :(ED.mode==='cut'||ED.mode==='lev')&&ED.ct==='p'?(ED.cdraw?'Торкайтеся кутів контуру. Замкнути — торкніться першої (жовтої) точки.':'Креслення вирізу: торкніться першого кута всередині кімнати, далі інші кути. Потім торкніться цифри сторони, щоб змінити довжину.')
-  :ED.mode==='cut'?(ED.ct==='n'?'Гардинна ніша: торкніться стіни, вздовж якої йде ніша, і введіть глибину. Далі програма спитає про загардинне полотно (окреме, бірюзове). Їхня площа віднімається від основного.':'Колона, люк, труба: оберіть форму (прямокутник, коло, «Креслити»), торкніться місця й введіть розміри. Відстані до стін виставляться самі, торкніться цифри відстані, щоб змінити. «Ніша» — гардинна ніша вздовж стіни. Площа віднімається. Торкніться двічі, щоб змінити.')
+  :ED.mode==='cut'?(ED.ct==='n'?'Гардинна ніша: торкніться стіни, вздовж якої йде ніша, і введіть глибину. Далі програма спитає про загардинне полотно (окреме, бірюзове).':'Колона, люк, труба: оберіть форму (прямокутник, коло, «Креслити»), торкніться місця й введіть розміри. Відстані до стін виставляться самі, торкніться цифри відстані, щоб змінити. «Ніша» — гардинна ніша вздовж стіни. Торкніться двічі, щоб змінити.')
   :ED.mode==='lev'?'Другий рівень: «По периметру» — короб від стін, або прямокутник чи коло всередині. Рахується площа рівня 2 і довжина переходу.'
   :ED.mode==='prof'?(ED.psel!=null?'Торкніться стіни — стане вибраний профіль. «На всі стіни» — скрізь.':'Оберіть профіль унизу й торкніться стіни (або плашки з розміром під кресленням). «На всі стіни» ставить один профіль скрізь.')+' Брус: оберіть «Брус» унизу й ведіть пальцем по плану.'
   :ED.mode==='line'&&isBr(ED.lid)&&!ED.ladd&&!ED.lstart?(ED.lgs!=null?'Тягніть брус або білі кружки. Цифра — змінити розмір.':'Притисніть і ведіть — буде брус. З кутами — дотиками по точках, в кінці «✓ Готово».')
@@ -2327,7 +2329,7 @@ async function nisForm(D,c){const p=D.pts,n=p.length,A=p[c.i],B=p[(c.i+1)%n],l=M
  const f=await form('Гардинна ніша вздовж '+w,[{k:'d',l:'Глибина ніші (від стіни), см'+(c.d?' · 0 — видалити':''),v:c.d?cm(c.d).replace(/\s/g,''):''},{k:'L',l:`Довжина, см (порожньо — вся стіна ${cm(l)})`,v:c.L?cm(c.L).replace(/\s/g,''):''},{k:'o',l:`Відступ від кута ${LET(c.i)}, см (порожньо — від кута)`,v:c.o?cm(c.o).replace(/\s/g,''):''}]);
  if(!f)return null;const d=inU(f.d);if(!(d>0))return c.d?0:(toast('Вкажіть глибину ніші'),null);const o=inU(f.o)||0,L=inU(f.L)||0;
  if(o+L>l+1e-6||o>=l)return toast('Ніша довша за стіну'),null;if(d>=l)return toast('Ніша глибша, ніж можливо'),null;
- let z=0;if(await ask(`Чи буде загардинне полотно в ніші ${w}? Це окреме полотно за нішею — його площа віднімається від основного.`,'Ні')){
+ let z=0;if(await ask(`Чи буде загардинне полотно в ніші ${w}? Це окреме полотно за нішею, його площа показується окремо.`,'Ні')){
   const g=await form('Загардинне полотно',[{k:'z',l:`Ширина загардинного, см (порожньо — як глибина ніші ${cm(d)})`,v:c.z?cm(c.z).replace(/\s/g,''):''}]);
   if(g){z=inU(g.z)||d;if(z>=l){toast('Загардинне ширше, ніж можливо');z=0}}}
  const R=v=>Math.round(v*1e4)/1e4,nn={i:c.i,d:R(d),L:R(L),o:R(o)};if(z)nn.z=R(z);return nn}
@@ -2874,7 +2876,7 @@ function roomPts(r){
  return null}
 /* вирізи у .glc — як записує сам Аркулятор (зразок від 22.12): точки згори зліва вниз і далі по колу; прямокутник, довільний контур, коло — 24 відрізками */
 const glcCuts=r=>r.mode==='draw'&&r.D&&r.D.closed?(r.D.cuts||[]).map(c=>{let p=(c.t==='c'?Array.from({length:24},(_,k)=>[c.x+c.w/2*Math.cos(k/12*Math.PI),c.y+c.w/2*Math.sin(k/12*Math.PI)]):figPts(c)).map(q=>q.slice());return{c,p}}).filter(x=>x.p.length>=3&&figA(x.c)>0):[];
-const glcA=r=>geo(r).A+glcCuts(r).reduce((a,x)=>a+figA(x.c),0);   /* Аркулятор пише площу стелі разом з вирізами, виріз — окремо (M, O) */
+const glcA=r=>netA(geo(r))+glcCuts(r).reduce((a,x)=>a+figA(x.c),0);   /* Аркулятор пише площу стелі разом з вирізами, виріз — окремо (M, O) */
 function toGlc(est){
  const rooms=est.rooms.map(r=>({r,p:roomPts(r)})).filter(x=>x.p),L=[],d=serial(est.client.date);
  const tot=rooms.reduce((a,x)=>a+glcA(x.r),0);
@@ -2885,7 +2887,7 @@ function toGlc(est){
  for(const{r,p:pts}of rooms){
   const PD=prodOf(r),rot=PD?pts.map(([x,y])=>[x*PD.cs+y*PD.sn,-x*PD.sn+y*PD.cs]):pts,mnX=Math.min(...rot.map(q=>q[0]));
   /* .glc має вісь Y вниз, як і креслення — не перевертаємо, інакше стеля дзеркалиться */
-  const mnY=Math.min(...rot.map(q=>q[1])),TR=([x,y])=>[(x-mnX)*1000+ox,(y-mnY)*1000+1000],P=rot.map(TR),n=P.length,g=geo(r);
+  const mnY=Math.min(...rot.map(q=>q[1])),TR=([x,y])=>[(x-mnX)*1000+ox,(y-mnY)*1000+1000],P=rot.map(TR),n=P.length,g0=geo(r),g={...g0,A:netA(g0)};
   const CT=glcCuts(r).map(({c,p})=>{let q=p.map(([x,y])=>TR(PD?[x*PD.cs+y*PD.sn,-x*PD.sn+y*PD.cs]:[x,y]));if(sgnArea(q)>0)q.reverse();let k=0;q.forEach((v,i)=>{if(v[0]+v[1]<q[k][0]+q[k][1]-.01)k=i});return{c,q:[...q.slice(k),...q.slice(0,k)]}});
   const cM=CT.reduce((a,x)=>a+figA(x.c),0),cO=CT.reduce((a,x)=>a+figP(x.c),0),cE=CT.reduce((a,{c,q})=>{if(c.t!=='c')q.forEach((v,i)=>{const u=q[(i+q.length-1)%q.length],w=q[(i+1)%q.length];(v[0]-u[0])*(w[1]-v[1])-(v[1]-u[1])*(w[0]-v[0])<0?a[0]++:a[1]++});return a},[0,0]);
   ox+=(Math.max(...rot.map(q=>q[0]))-mnX+1.5)*1000;
@@ -3000,7 +3002,7 @@ function roomNote(r){const a=[],D=r.mode==='draw'&&r.D&&r.D.closed?r.D:null,g=ge
   const ns=(D.nis||[]).map(c=>{const q=nisPts(D,c);return q?`${LET(c.i)}${LET((c.i+1)%D.pts.length)} ${cm0(nisL(q))}×${cm0(c.d)} см`:''}).filter(Boolean);if(ns.length)a.push('гардинна ніша: '+ns.join(', '));
   const zs=(D.nis||[]).filter(c=>c.z).map(c=>{const q=nisPts(D,c);return q?`${LET(c.i)}${LET((c.i+1)%D.pts.length)} ${cm0(nisL(q))}×${cm0(c.z)} см (${fmt(nisL(q)*c.z)} м²)`:''}).filter(Boolean);if(zs.length)a.push('ЗАГАРДИННЕ полотно окремо: '+zs.join(', '));
   if(g.T)a.push(`2-й рівень ${fmt(g.A2)} м², перехід ${fmt(g.T)} м`+(D.lvh?`, перепад ${D.lvh} см`:''));
-  if((D.cuts||[]).length||ns.length)a.push('площа основного полотна без вирізів/ніш'+(g.Zn?'/загардинного':'')+' '+fmt(g.A)+' м²');
+  if((D.cuts||[]).length||ns.length)a.push('площа основного полотна без вирізів/ніш'+(g.Zn?'/загардинного':'')+' '+fmt(netA(g))+' м²');
   const pf={};for(const k in D.prof||{}){const it=S.items.find(x=>x.id===D.prof[k]);if(it&&+k<D.pts.length)(pf[it.n]=pf[it.n]||[]).push(LET(+k)+LET((+k+1)%D.pts.length))}
   for(const nm in pf)a.push(nm.toLowerCase()+': стіни '+pf[nm].join(', '));
   const on=opNote(D);if(on.length)a.push(on.join(', '));
@@ -3374,7 +3376,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v118';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7seven-v119';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7seven-v','')/100).toFixed(2);
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
