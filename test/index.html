@@ -219,7 +219,7 @@ body.noest .pr,body.noest #bar,body.noest .sum,body.noest nav.tabs [data-v=est],
 @media print{.doc .shpg+.shpg{break-before:page;page-break-before:always}.doc .pbx{break-inside:avoid;padding:2mm}.doc .pbx svg.plan{height:118mm;max-height:none}.doc .pon{display:none}.doc .shpg+.shpg .pon{display:block;margin-bottom:6px}.doc .shpg+.shpg .shr{border-top:0;margin-top:0}.doc .shr table{font-size:12px;margin:4px 0 8px}.doc .shr td{padding:3px 4px}.doc .sts div,.doc .szg div{-webkit-print-color-adjust:exact;print-color-adjust:exact}#sheet .sign,#sheet .shtot,.doc .szg{break-inside:avoid}}
 .lbl{font-size:14px;color:var(--mut)}.colb{display:flex;align-items:center;gap:10px;width:100%;margin-top:4px;text-align:start;color:var(--ink)}.colb span{flex:1}.colb em{font-style:normal}.colb i,.colg i{display:block;border:1px solid #8a93a3;border-radius:6px}.colb i{width:44px;height:26px;flex:none}
 .colw{max-height:52vh;overflow:auto;margin-top:8px}.colw h5{margin:10px 0 6px;font-size:14px}.colg{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}.colg button{display:block;padding:5px;font-size:13px;min-height:0;font-weight:600}.colg i{height:30px;margin-bottom:4px}.colg .on{outline:2px solid var(--acc)}
-#upd{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#16181d;color:#fff;border:1px solid #fff3;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 8px 24px #0006;font-weight:700}
+#upd{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 #upd.hide{display:none}
 .shp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
 .shp button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;min-height:84px;font-size:13px;font-weight:700}
@@ -360,6 +360,7 @@ header.top{border-bottom:1px solid #1d1d24}
  <div class="card">
   <h2>Програма</h2>
   <div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px"><span>Версія <b id="verT"></b></span><button id="updChk">Перевірити оновлення</button></div>
+  <div id="upd" class="hide"><b>Є нова версія програми</b><button id="updGo" class="pri">Оновити</button></div>
  </div>
  <div class="card">
   <h2>Резервна копія</h2>
@@ -494,7 +495,6 @@ header.top{border-bottom:1px solid #1d1d24}
 <dialog id="dlgLL" style="max-width:560px"><div id="dlgLLc" style="max-height:70vh;overflow:auto"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button id="dlgLLx" class="pri">Закрити</button></div></dialog>
 <dialog id="dlg"><p id="dlgT" style="margin-top:0;font-weight:700"></p><div class="row" style="justify-content:flex-end"><button id="dlgN" class="ghost">Скасувати</button><button id="dlgY" class="pri">Так</button></div></dialog>
 <div class="toast" id="toast"></div>
-<div id="upd" class="hide"><span>Є нова версія програми</span><button id="updGo" class="pri sm">Оновити</button></div>
 
 <script>/* === lightlines.js: вбудовано, щоб програма не чекала на окремий файл (слабкий інтернет). Правити lightlines.js, потім python3 tools/vbuduvaty.py === */
 /*! lightlines.js — розрахунок світлових ліній 7Seven: підбір кутів/трійників/хрестовин з каталогу, довжини нарізки, стики, розкрій хлистів.
@@ -3397,7 +3397,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7test-v121';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7test-v122';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7test-v','')/100).toFixed(2)+' (тест)';
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7test-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7test'))await caches.delete(k)}catch(e){}
