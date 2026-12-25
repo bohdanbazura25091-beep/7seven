@@ -76,8 +76,9 @@ main{max-width:760px;margin:0 auto;padding:16px}
 .qty input{width:64px;text-align:center;min-height:40px;padding:6px}
 .qty input.auto{color:var(--acc);font-weight:800}
 details summary{cursor:pointer;font-weight:800;padding:6px 0;min-height:36px}
-nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:10;background:var(--card);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:10;background:var(--card);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{border:0;border-radius:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mut);min-height:60px}
+nav.tabs button{min-width:0;padding-left:0;padding-right:0;font-size:clamp(9px,2.7vw,12px);position:relative}#fbN{position:absolute;top:5px;left:calc(50% + 6px);background:#e0253a;color:#fff;border-radius:9px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;font-size:11px;font-weight:800;line-height:18px;text-align:center}
 nav.tabs button.on{color:var(--acc)}
 nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
 .bar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));z-index:9;padding:8px 16px calc(8px + env(safe-area-inset-bottom)*0);pointer-events:none}
@@ -391,6 +392,7 @@ header.top{border-bottom:1px solid #1d1d24}
   </div>
   <div id="clOn" class="hide">
    <div class="row"><button id="clNow">Синхронізувати зараз</button><button id="clOutB" class="ghost">Вийти</button></div>
+   <div id="fbAdm" class="hide" style="margin-top:12px"></div>
    <div id="clAdm" class="hide" style="margin-top:12px"></div>
   </div>
  </div>
@@ -466,7 +468,7 @@ header.top{border-bottom:1px solid #1d1d24}
  <button data-v="sheet"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/></svg>Лист заміру</button>
  <button data-v="est"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h8"/></svg>Кошторис</button>
  <button data-v="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Історія</button>
- <button data-v="set"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Налаштування</button>
+ <button data-v="set"><span id="fbN" class="hide" aria-label="нових повідомлень"></span><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Налаштування</button>
 </nav>
 
 <div class="ed hide" id="ed">
@@ -509,7 +511,7 @@ header.top{border-bottom:1px solid #1d1d24}
 <dialog id="dlgF"><p style="margin-top:0;font-weight:700">Файли для 1С</p><p class="mut" style="margin-top:0">Натисніть на кожен файл, щоб зберегти, або збережіть усі одним архівом. Для кожної стелі — окреме замовлення в 1С зі своїм номером: перетягніть її 5 файлів у вкладку «Файли» цього замовлення.</p>
  <div id="dlgFl" style="display:grid;gap:8px"></div><div class="row" style="justify-content:flex-end;margin-top:12px;flex-wrap:wrap"><button id="dlgFz">Усі одним ZIP</button><button id="dlgFx" class="pri">Готово</button></div></dialog>
 <dialog id="dlgHp" style="max-width:560px"><div id="dlgHpc" style="max-height:70vh;overflow:auto"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button id="dlgHpx" class="pri">Закрити</button></div></dialog>
-<dialog id="dlgW"><p style="margin-top:0;font-weight:700">Чого не вистачає?</p><p class="mut" style="margin-top:0">Напишіть, що заважає або що додати. Далі оберіть, куди надіслати: Telegram, Viber, пошта.</p><textarea id="dlgWt" rows="5" style="width:100%;box-sizing:border-box" aria-label="Ваше повідомлення"></textarea><div class="row" style="justify-content:flex-end;margin-top:12px"><button id="dlgWx" class="ghost">Скасувати</button><button id="dlgWy" class="pri">Надіслати</button></div></dialog>
+<dialog id="dlgW"><p style="margin-top:0;font-weight:700">Чого не вистачає?</p><p class="mut" style="margin-top:0">Напишіть, що заважає або що додати. Повідомлення одразу отримає керівник.</p><textarea id="dlgWt" rows="5" maxlength="2000" style="width:100%;box-sizing:border-box" aria-label="Ваше повідомлення"></textarea><div class="row" style="justify-content:flex-end;margin-top:12px"><button id="dlgWx" class="ghost">Скасувати</button><button id="dlgWy" class="pri">Надіслати</button></div></dialog>
 <dialog id="dlgLL" style="max-width:560px"><div id="dlgLLc" style="max-height:70vh;overflow:auto"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button id="dlgLLx" class="pri">Закрити</button></div></dialog>
 <dialog id="dlg"><p id="dlgT" style="margin-top:0;font-weight:700"></p><div class="row" style="justify-content:flex-end"><button id="dlgN" class="ghost">Скасувати</button><button id="dlgY" class="pri">Так</button></div></dialog>
 <div class="toast" id="toast"></div>
@@ -2720,7 +2722,7 @@ function form(title,fields){return new Promise(res=>{const d=$('#dlgL');
  ins.forEach(x=>x.onkeydown=e=>{if(e.key==='Enter')done(true)});
  d.showModal();if(ins[0]&&ins[0].select)ins[0].select()})}
 $('#ed3').onclick=()=>open3d(ED.D,ED.r);
-/* коротка інструкція з картинками й «Чого не вистачає?» (з v 1.26). Текст замірник надсилає через системне «Поділитися», сама програма нікуди нічого не шле */
+/* коротка інструкція з картинками й «Чого не вистачає?» (з v 1.26). З v 1.28 повідомлення саме йде власнику через хмару фірми (fbSync) */
 const HP=(()=>{const R='<path d="M14 12h68v48H14z" fill="#ececea" stroke="#16181d" stroke-width="3"/>',b=(x,y,t,c)=>`<rect x="${x-13}" y="${y-8}" width="26" height="16" rx="5" fill="${c||'#16181d'}"/><text x="${x}" y="${y+4}" font-size="10" font-weight="800" text-anchor="middle" fill="#fff">${t}</text>`,o=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="5" fill="${c||'#fff'}" stroke="#16181d" stroke-width="2"/>`,r='#e0253a';
  return[['Накресліть кімнату','Оберіть форму або торкайтеся кутів по черзі. Замкнути — торкніться першої, жовтої точки.','<path d="M14 60V12h68v30" fill="none" stroke="#16181d" stroke-width="3"/>'+o(14,60,'#f59e0b')+o(14,12)+o(82,12)+o(82,42)],
  ['Впишіть розміри','Торкніться червоного «?» на стіні й введіть довжину з рулетки. Наступна стіна відкриється сама. Можна сказати голосом: 🎤.',R+b(48,12,'500')+b(82,36,'?',r)],
@@ -2733,9 +2735,9 @@ const HP=(()=>{const R='<path d="M14 12h68v48H14z" fill="#ececea" stroke="#16181
 $('#hpB').onclick=()=>{$('#dlgHpc').innerHTML='<h2 style="margin-top:0">Як користуватись</h2>'+HP.map(([t,x,g],i)=>`<div class="hp"><svg viewBox="0 0 96 72" aria-hidden="true">${g}</svg><div><b>${i+1}. ${t}</b><span>${x}</span></div></div>`).join('');$('#dlgHp').showModal();$('#dlgHpc').scrollTop=0};
 $('#dlgHpx').onclick=()=>$('#dlgHp').close();
 $('#hpW').onclick=()=>$('#dlgW').showModal();$('#dlgWx').onclick=()=>$('#dlgW').close();
-$('#dlgWy').onclick=async()=>{const t=$('#dlgWt').value.trim();if(!t)return toast('Напишіть кілька слів');const m=`Креслярка ${$('#verT').textContent}. Чого не вистачає: ${t}`,ok=()=>{$('#dlgWt').value='';$('#dlgW').close()};
- if(navigator.share){try{await navigator.share({text:m});return ok()}catch(e){if(e.name==='AbortError')return}}
- try{await navigator.clipboard.writeText(m);ok();toast('Скопійовано. Вставте в Telegram або Viber')}catch(e){toast('Не вдалося скопіювати')}};
+$('#dlgWy').onclick=async()=>{const t=$('#dlgWt').value.trim();if(!t)return toast('Напишіть кілька слів');const q=load('7s_fb',[]),m={ts:Date.now(),t:t.slice(0,2000),v:$('#verT').textContent};q.push(m);
+ if(!save('7s_fb',q)&&!load('7s_fb',[]).some(x=>x.ts===m.ts))return toast('Не вдалося зберегти: немає місця на телефоні');$('#dlgWt').value='';$('#dlgW').close();
+ if(!CL.tok)return toast('Збережено. Надішлеться, коли увійдете в хмару');await fbSync();toast(!load('7s_fb',[]).some(x=>x.ts===m.ts)?'Надіслано. Дякуємо!':CL.tok&&!CL.org?'Збережено. Надішлеться, коли власник підтвердить доступ':'Збережено. Надішлеться, коли з\'явиться зв\'язок')};
 $('#edT').onclick=async()=>{if(!ED)return;const f=await form('Назва приміщення',[{k:'n',l:'Наприклад: кухня, ванна, коридор',v:ED.r.name}]);const n=f&&f.n.trim();if(n){ED.r.name=n;$('#edT').textContent=n;save('7s_draft',E)}};
 /* ---------- 3D view ---------- */
 let V=null;const v3c=$('#v3c');
@@ -3198,7 +3200,7 @@ function clDirty(){if(!CL.tok||!CL.org)return;clearTimeout(clT);clT=setTimeout((
 const clRow=h=>{const c=h.client||{};return{id:h.id,org_id:CL.org,client_name:c.name||null,phone:c.phone||null,addr:c.addr||null,mdate:/^\d{4}-\d\d-\d\d$/.test(c.date||'')?c.date:null,
  status:h.status||null,ord:h.ord||null,total:Number.isFinite(+h.total)?+h.total:null,area:Number.isFinite(+h.area)?+h.area:null,deleted:false,data:h,...(CL.role==='owner'&&!CL.m[h.id]&&CL.au[h.id]&&CL.au[h.id]!=='-'?{created_by:CL.au[h.id]}:{})}};
 async function clSync(manual){if(!CL.tok)return;if(clRun){clAgain=true;return}clRun=true;clAgain=false;let up=0,down=0;
- try{if(!CL.org||manual)await clHello();if(!CL.org){if(manual)toast(CL.pend?'Очікує підтвердження власника':'Немає доступу до фірми');return}
+ try{if(!CL.org||manual)await clHello();if(CL.org)fbSync();if(!CL.org){if(manual)toast(CL.pend?'Очікує підтвердження власника':'Немає доступу до фірми');return}
   if(CL.role==='owner')CL.lim=null;else try{const q=await sb('/rest/v1/settings?select=data&org_id=eq.'+CL.org),sd=q&&q[0]&&q[0].data||{},l=sd.lim,gl=!!(sd.glc&&sd.glc[CL.tok.uid]);if(gl!==!!CL.glc){CL.glc=gl;clSave();clUI()}const v=l&&l[CL.tok.uid]||null;
    if(JSON.stringify(v)!==JSON.stringify(CL.lim||null)){CL.lim=v;clSave();if(ED){const c=pal().find(x=>x.id===ED.sel);if(!c||!vis(c))ED.sel=(pal().find(vis)||{}).id;edBars()}}}catch(e){}
   /* 1) підтягнути зміни з хмари */
@@ -3250,6 +3252,23 @@ async function glcSet(uid,on){const c=(await sb('/rest/v1/settings?select=data,s
  if(!q||!q.length)throw new Error('хмара не прийняла зміну')}
 $('#clAdm').addEventListener('change',async e=>{const c=e.target,mu=c.closest('[data-mu]');if(!mu||!c.matches('[data-mk]'))return;c.disabled=true;
  try{await glcSet(mu.dataset.mu,c.checked);toast(c.checked?'Файл для Аркулятора увімкнено':'Файл для Аркулятора вимкнено')}catch(x){c.checked=!c.checked;toast('Не вдалося: '+x.message)}finally{c.disabled=false}});
+/* «Чого не вистачає?» (з v 1.28): повідомлення — файл backups/<фірма>/fb/<час>-<людина>.json (правила files_* у schema.sql: класти може людина фірми, видаляти — лише власник).
+   Черга 7s_fb чекає на телефоні, доки не відправиться; власник бачить усе в «Налаштування → Хмара», цифра на вкладці — нові */
+let fbP=null;
+function fbSync(){return fbP||(fbP=fbRun().catch(()=>{}).finally(()=>{fbP=null;fbUI()}))}
+async function fbRun(){if(!CL.tok)return;if(!CL.org)await clHello();if(!CL.org)return;const D='/storage/v1/object/',P=CL.org+'/fb';
+ for(const m of load('7s_fb',[])){await sb(D+'backups/'+P+'/'+m.ts+'-'+CL.tok.uid+'.json',{method:'POST',headers:{'x-upsert':'true'},body:JSON.stringify({t:m.t,v:m.v,n:(CL.tok.md||{}).name||CL.tok.em||''})});save('7s_fb',load('7s_fb',[]).filter(x=>x.ts!==m.ts))}
+ if(CL.role!=='owner'){CL.fb=null;return}
+ const L=((await sb(D+'list/backups',{method:'POST',body:JSON.stringify({prefix:P,limit:200,offset:0,sortBy:{column:'name',order:'desc'}})}))||[]).map(x=>x.name).filter(n=>/^\d+-[\w-]+\.json$/.test(n)),old=CL.fb||{},fb={};
+ for(const n of L){fb[n]=old[n];if(!fb[n]){const j=await sb(D+'authenticated/backups/'+P+'/'+n).catch(()=>null);if(j&&j.t)fb[n]={t:String(j.t).slice(0,2000),v:String(j.v||'').slice(0,20),n:String(j.n||'').slice(0,80)};else delete fb[n]}}
+ CL.fb=fb;clSave()}
+function fbUI(){const own=!!(CL.tok&&CL.org&&CL.role==='owner'),b=$('#fbAdm'),K=own?Object.keys(CL.fb||{}).sort((a,c)=>parseInt(c)-parseInt(a)):[],open=!$('#v-set').classList.contains('hide'),nw=K.filter(k=>parseInt(k)>(CL.fbs||0)).length;
+ b.classList.toggle('hide',!own);$('#fbN').textContent=nw||'';$('#fbN').classList.toggle('hide',!nw||open);
+ if(own)b.innerHTML=`<b>Чого не вистачає людям (${K.length})</b>`+(K.map(k=>{const m=CL.fb[k],d=new Date(parseInt(k)),u=k.replace(/^\d+-|\.json$/g,'');return`<div class="hist" data-fb="${esc(k)}"><div class="i"><b>${parseInt(k)>(CL.fbs||0)?'🔴 ':''}${esc(CL.mn[u]||m.n||'Без імені')}</b><span style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.t)}</span><span class="mut">${d.toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${esc(m.v)}</span></div><button class="ghost" data-fx>Видалити</button></div>`}).join('')||'<p class="mut" style="margin:4px 0 10px">Повідомлень немає.</p>')}
+$('#fbAdm').addEventListener('click',async e=>{const x=e.target.closest('[data-fx]');if(!x)return;const k=x.closest('[data-fb]').dataset.fb;if(!await ask('Видалити повідомлення?'))return;
+ try{await sb('/storage/v1/object/backups/'+CL.org+'/fb/'+k,{method:'DELETE'});if(CL.fb)delete CL.fb[k];clSave();fbUI();toast('Видалено')}catch(q){toast('Не вдалося: '+q.message)}});
+/* вийшли з налаштувань — усе показане вважається прочитаним */
+function fbSeen(){const m=Math.max(0,...Object.keys(CL.fb||{}).map(k=>parseInt(k)));if(m>(CL.fbs||0)){CL.fbs=m;clSave()}}
 async function clAdmin(){const b=$('#clAdm');if(CL.role!=='owner'||!CL.org){b.classList.add('hide');return}
  try{const [rq,mb,st]=await Promise.all([sb('/rest/v1/join_requests?select=user_id,email,name,phone,created_at&order=created_at'),sb('/rest/v1/members?select=user_id,role,email,name&order=role'),sb('/rest/v1/settings?select=data&org_id=eq.'+CL.org).catch(()=>[])]);
   const sd=st&&st[0]&&st[0].data||{},lim=sd.lim||{},glc=sd.glc||{},lc=u=>lim[u]?((lim[u].h||[]).length):0;
@@ -3282,7 +3301,7 @@ async function clLogin(reg){const em=$('#clEm').value.trim(),pw=$('#clPw').value
  finally{b.disabled=false;b.textContent=bt;clUI()}}
 $('#clIn').onclick=()=>clLogin(false);$('#clReg').onclick=()=>clLogin(true);
 $('#clNow').onclick=async()=>{await clSync(true);clAdmin()};
-$('#clOutB').onclick=async()=>{if(!await ask('Вийти з хмари? Заміри на цьому телефоні залишаться.'))return;CL.tok=null;CL.org='';CL.role='';CL.pend=false;CL.m={};CL.cur='';CL.au={};CL.lim=null;CL.glc=false;clSave();clUI();$('#clAdm').classList.add('hide')};
+$('#clOutB').onclick=async()=>{if(!await ask('Вийти з хмари? Заміри на цьому телефоні залишаться.'))return;CL.tok=null;CL.org='';CL.role='';CL.pend=false;CL.m={};CL.cur='';CL.au={};CL.lim=null;CL.glc=false;CL.fb=null;CL.fbs=0;clSave();clUI();fbUI();$('#clAdm').classList.add('hide')};
 addEventListener('online',()=>clDirty());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&clT){clearTimeout(clT);clT=null;clSync()}else if(!document.hidden&&CL.tok)clSync()});
 setInterval(()=>{if(CL.tok&&!document.hidden&&navigator.onLine)clSync()},120000);
@@ -3326,12 +3345,13 @@ let BK=null;
 const bkFrom=()=>({v:$$('main>section').find(x=>/^v-/.test(x.id)&&!x.classList.contains('hide')).id.slice(2),y:scrollY,hf,hwho,hper,hcal,q:$('#hq').value});
 $('#bk').onclick=()=>{const b=BK;if(!b)return;if(b.v==='hist'){({hf,hwho,hper,hcal}=b);$('#hq').value=b.q}show(b.v);scrollTo(0,b.y)};
 function show(v,from){
+ if(!$('#v-set').classList.contains('hide')&&v!=='set')fbSeen();
  BK=from&&from.v!==v?from:null;$('#bk').classList.toggle('hide',!BK);$('header.top').classList.toggle('bk',!!BK);
  for(const s of ['zamir','sheet','est','hist','set','price'])$('#v-'+s).classList.toggle('hide',s!==v);
  $$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='price'?'set':v)));
  $('#bar').classList.toggle('hide',v!=='zamir');
  if(v==='est')rDoc();if(v==='sheet')rSheet();if(v==='hist')rHist();if(v==='set')clUI();if(v==='price')rSet();if(v==='zamir'){rRooms();calBan()}
- scrollTo(0,0);
+ fbUI();scrollTo(0,0);
 }
 $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#goEst').onclick=()=>show('est',bkFrom());
@@ -3516,7 +3536,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v127';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7seven-v128';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7seven-v','')/100).toFixed(2);
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
