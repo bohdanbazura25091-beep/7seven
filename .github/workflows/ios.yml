@@ -55,8 +55,8 @@ jobs:
         if: always()
         with: { name: 'ios-${{ matrix.device }}-${{ matrix.mac }}', path: shots }
 
+  # не чекає на симулятори: черга на Mac буває довгою, а TestFlight бачать лише свої. Перед публікацією в App Store дочекатися зеленого test
   testflight:
-    needs: test
     if: contains(github.event.head_commit.message, '[testflight]')
     runs-on: macos-latest
     timeout-minutes: 40
