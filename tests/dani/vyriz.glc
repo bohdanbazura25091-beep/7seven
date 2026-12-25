@@ -1,0 +1,263 @@
+OBJ_ZAKNO_**_тест
+OBJ_ADDR_**_
+OBJ_ZAMER_**_
+OBJ_DOC1C_**_
+OBJ_1C_exp_file_**_
+MVDeliveryMethod_**_
+MVDeliveryAddress_**_
+OBJ_ZakName_**_
+OBJ_ZakTelef_**_
+GgoCount 1
+GgoAllSqw 16
+ORG_NAME_**_
+ORG_ADDR_**_
+ORG_TELEF_**_
+DilerID_**_
+CODE_1C_**_
+ManagerID_**_
+MVDate2_**_
+MailDate_**_
+FtpDate_**_
+MVTextW200_**_
+ROOMBEGIN
+RoomName кімн. №1
+UID1 00000000-0000-4000-8000-000000000001
+Doc1CID 261222056412
+RoomHeight 0
+Date1 -1
+Date2 -1
+RoomWWidth 5
+NumOrCharGgo False
+WITHOUT_POLOTNO False
+WITHOUT_HARPOON False
+POINTS
+AnglePoint 2947, 400
+AnglePoint 2947, 4400
+AnglePoint 6947, 4400
+AnglePoint 6947, 400
+POINTSEND
+OTRARCS
+WallWid3 0, 0
+WallWid3 1, 0
+WallWid3 2, 0
+WallWid3 3, 0
+OTRARCSEND
+BLUEPOINTS
+BLUEPOINTSEND
+otrlist_
+NPLine
+PoBeg 2947, 400
+PoEnd 2947, 4400
+Wid1 100
+PoNumber2 1
+IdntBeg B
+IdntEnd A
+IdntBeg2 
+IdntEnd2 
+FixedBeg False
+END
+NPLine
+PoBeg 2947, 4400
+PoEnd 6947, 4400
+Wid1 100
+PoNumber1 1
+PoNumber2 2
+IdntBeg A
+IdntEnd D
+IdntBeg2 
+IdntEnd2 
+FixedBeg False
+END
+NPLine
+PoBeg 6947, 4400
+PoEnd 6947, 400
+Wid1 100
+PoNumber1 2
+PoNumber2 3
+IdntBeg D
+IdntEnd C
+IdntBeg2 
+IdntEnd2 
+FixedBeg False
+END
+NPLine
+PoBeg 6947, 400
+PoEnd 2947, 400
+Wid1 100
+PoNumber1 3
+IdntBeg C
+IdntEnd B
+IdntBeg2 
+IdntEnd2 
+FixedBeg False
+END
+otrlist_end
+dim_lines_
+dim_lines_end
+StartPointA -1
+VIREZS
+ONEVIREZ
+LevlVal 0
+TprTipe 0
+det_number 0
+Otkos 0
+ZoneColor 16750950
+VirezLine
+PoBeg 3525.71, 1070.02
+PoEnd 3525.71, 1570.02
+Wid1 100
+PoNumber1 4
+PoNumber2 5
+END
+VirezLine
+PoBeg 3525.71, 1570.02
+PoEnd 4525.71, 1570.02
+Wid1 100
+PoNumber1 5
+PoNumber2 6
+END
+VirezLine
+PoBeg 4525.71, 1570.02
+PoEnd 4525.71, 1070.02
+Wid1 100
+PoNumber1 6
+PoNumber2 7
+END
+VirezLine
+PoBeg 4525.71, 1070.02
+PoEnd 3525.71, 1070.02
+Wid1 100
+PoNumber1 7
+PoNumber2 4
+END
+ONEVIREZEND
+VIREZSEND
+GlobPlanX 0
+GlobPlanY 0
+ZONESLIST
+OneZone
+ZoneGUI1 00000000-0000-4000-8000-000000000001
+LevlVal 0
+TprTipe 0
+det_number 0
+Otkos 0
+ZoneColor 13041663
+ZoneLine
+PoBeg 2947, 400
+PoEnd 2947, 4400
+Wid1 -10
+TipeOtr 1
+IdntBeg B
+IdntEnd A
+END
+ZoneLine
+PoBeg 2947, 4400
+PoEnd 6947, 4400
+Wid1 -10
+TipeOtr 1
+IdntBeg A
+IdntEnd D
+END
+ZoneLine
+PoBeg 6947, 4400
+PoEnd 6947, 400
+Wid1 -10
+TipeOtr 1
+IdntBeg D
+IdntEnd C
+END
+ZoneLine
+PoBeg 6947, 400
+PoEnd 2947, 400
+Wid1 -10
+TipeOtr 1
+IdntBeg C
+IdntEnd B
+END
+ZoneDepth 0
+ZoneDepth2 0
+Dep_X1 -1
+Dep_Y1 -1
+Dep_Alp 0
+DepthBase0 0
+PPGrpID 0
+PPLevlNum 0
+ZoneColor 13041663
+Zcol_num 0
+Zrow_num 0
+HandMade False
+VrzCount 1
+OneGVirez
+LevlVal 0
+TprTipe 0
+det_number 0
+Otkos 0
+ZoneColor 16750950
+VirezLine
+PoBeg 3525.71, 1070.02
+PoEnd 3525.71, 1570.02
+Wid1 100
+END
+VirezLine
+PoBeg 3525.71, 1570.02
+PoEnd 4525.71, 1570.02
+Wid1 100
+END
+VirezLine
+PoBeg 4525.71, 1570.02
+PoEnd 4525.71, 1070.02
+Wid1 100
+END
+VirezLine
+PoBeg 4525.71, 1070.02
+PoEnd 3525.71, 1070.02
+Wid1 100
+END
+OneGVirezEnd
+OneZoneEND
+ZONESLISTEND
+ALLDIMLINES
+ALLDIMLINESEND
+GValsBegin
+A 16
+B 13.54
+C 14.72
+D 19
+E 8
+F 0
+I 0
+J 0
+G 14.72
+L 0
+M 0.5
+O 3
+P 0
+Q 0
+R 0
+GValsEnd
+GValSclad 0
+UseSclad False
+UpackID 0
+MontID 0
+RulonID 
+CWid1 4000
+CHei1 4000
+CWid2 3680
+CHei2 3680
+PARAMS2_BEGIN
+FirstLineWidth 4000
+FullLineWidth 4000
+StretchParamPer 8
+StretchParamPer_2 0
+ColorLineName 303
+LineLineName Лакова біла 4.00 м
+ArtNoName CL007
+HarpoonArtNo 
+ParLevel15 0
+AlgnButton_1 0
+AlgnButton_2 1
+AlgnButton_3 0
+FotoFileName 
+FotoScale 0
+PARAMS2_END
+ROOMEND

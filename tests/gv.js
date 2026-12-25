@@ -1,9 +1,9 @@
 const {chromium}=require('playwright');const fs=require('fs');const S=process.argv[2];let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,x===undefined?'':JSON.stringify(x))};
-const SRC='/root/.claude/uploads/608b099e-82bb-5185-86da-58845cd8cb6a/d9469814-__________.glc';
+const SRC=process.cwd()+'/tests/dani/vyriz.glc';
 (async()=>{const b=await chromium.launch(),e=[];const mk=async f=>{const c=await b.newContext({serviceWorkers:'block'});await c.route('**/index.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(f,'utf8').replace('window.__7s={','window.T={toGlc,parseGlc,get E(){return E},prodOf,enc1251};window.__7s={')}));const p=await c.newPage();p.on('pageerror',x=>e.push(x.message));await p.goto('http://localhost:8765/index.html');await p.waitForTimeout(300);return p};
 const p=await mk(process.cwd()+'/index.html');const src=new TextDecoder('windows-1251').decode(fs.readFileSync(SRC));
 const pr=async t=>p.evaluate(t=>{const x=T.parseGlc(t,'a.glc');return x},t);
-const est=await pr(src);ok('ваш файл прочитано',est.rooms.length===1&&est.rooms[0].D.cuts.length===1,est.rooms[0].D.cuts);
+const est=await pr(src);ok('файл Аркулятора прочитано',est.rooms.length===1&&est.rooms[0].D.cuts.length===1,est.rooms[0].D.cuts);
 const out=async es=>p.evaluate(es=>T.toGlc(es).txt,es);const o=await out(est);
 const cut=(t,a,z)=>{const L=t.split(/\r?\n/);return L.slice(L.indexOf(a),L.indexOf(z)+1)};
 const pts=t=>cut(t,'POINTS','POINTSEND').filter(l=>/^Angle/.test(l)).map(l=>l.slice(11).split(',').map(Number));const org=t=>{const q=pts(t);return[Math.min(...q.map(x=>x[0])),Math.min(...q.map(x=>x[1]))]};
