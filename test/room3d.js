@@ -105,7 +105,7 @@ function build(){for(const t of trash)t.dispose();trash=[];halos=[];scene=new T.
  const glowS=O.segs.filter(s=>s.k==='glow'),ls=O.lines.filter(l=>l.k==='line');
  const ext=N&&(glowS.length||ls.length||O.marks.length)?p=>{let v=0;for(const s of glowS)v+=1.1*Math.exp(-dSeg(p[0],p[2],s.a,s.b)/.13);for(const l of ls)v+=.55*Math.exp(-dSeg(p[0],p[2],l.a,l.b)/.1);for(const q of O.marks)if(!['pipe','det','vent'].includes(q.k))v+=(q.k==='lus'||q.k==='pend'?.5:.3)*Math.exp(-Math.hypot(p[0]-q.x,p[2]-q.y)/(q.k==='lus'||q.k==='pend'?.45:.12));return v}:null;
  const lmC=LT.map(res(box[2],.05,16,128),res(box[3],.05,16,128),(u,v)=>{const p=ab(u,v);p[1]=H;return p},[0,-1,0],p=>[dPoly(p[0],p[2],O.o2),...O.lv.map(v=>{const q=v.inner||v.p;return inP(p[0],p[2],q)===!!v.inner?dPoly(p[0],p[2],q)*.8:9})],ext,false);
- const holes=[...O.cuts.map(c=>[c,.07,'#8d8b88']),...O.nis.map(c=>[c,.14,'#e9e7e3']),...(O.gars||[]).map(c=>[c.q,.035,N?'#8d8578':'#d6d8da'])].map(([p,d,c])=>[p.map(q=>{/* отвір під стіною трохи всередину, щоб контур не торкався краю */const e=dPoly(q[0],q[1],o);if(e>.004)return q;const m=p.reduce((s,z)=>[s[0]+z[0]/p.length,s[1]+z[1]/p.length],[0,0]),l=Math.hypot(m[0]-q[0],m[1]-q[1])||1;return[q[0]+(m[0]-q[0])/l*.006,q[1]+(m[1]-q[1])/l*.006]}),d,c]).filter(([p])=>Math.abs(area(p))>.0005&&p.every(q=>inP(q[0],q[1],o)));
+ const holes=[...O.cuts.map(c=>[c,.07,'#8d8b88']),...O.nis.map(c=>[c,.14,c.bk?'#26282b':'#e9e7e3']),...(O.gars||[]).map(c=>[c.q,.035,c.bk?(N?'#171615':'#26282b'):N?'#8d8578':'#d6d8da'])].map(([p,d,c])=>[p.map(q=>{/* отвір під стіною трохи всередину, щоб контур не торкався краю */const e=dPoly(q[0],q[1],o);if(e>.004)return q;const m=p.reduce((s,z)=>[s[0]+z[0]/p.length,s[1]+z[1]/p.length],[0,0]),l=Math.hypot(m[0]-q[0],m[1]-q[1])||1;return[q[0]+(m[0]-q[0])/l*.006,q[1]+(m[1]-q[1])/l*.006]}),d,c]).filter(([p])=>Math.abs(area(p))>.0005&&p.every(q=>inP(q[0],q[1],o)));
  const gl=O.gloss==='gl',sat=O.gloss==='sat',cm=op=>mat({color:O.col,lightMap:lmC,...(op<1?{transparent:true,opacity:op}:{})});
  const ceil=add(flat(o,holes.map(h=>h[0]),H,true,1,box),cm(gl?.62:sat?.9:1));
  const skirt=(p,y0,y1,m,inward)=>{const sg=Math.sign(area(p))*(inward?1:-1);for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length];if(sg<0)[a,b]=[b,a];const U=q=>[(q[0]-box[0])/box[2],(q[1]-box[1])/box[3]];add(quad([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],[...U(a),...U(b),...U(b),...U(a)]),m)}};
@@ -129,7 +129,7 @@ function build(){for(const t of trash)t.dispose();trash=[];halos=[];scene=new T.
   /* плінтус — з проміжками на дверях */
   let u=0;const ds=O.ops.filter(q=>q.i===s.i&&q.z<.05).sort((a,b)=>a.o-b.o);for(const d of ds){box3(u,0,d.o-.05,.08,0,.014,plin);u=d.o+d.w+.05}if(L-u>.01)box3(u,0,L,.08,0,.014,plin);
   /* край стелі */
-  const k=s.k;if(k==='shadow')W(0,H-.018,L,H,.003,'#15171b');else if(k==='glow')W(0,H-.02,L,H,.004,null,mat({color:N?'#fff1d2':'#fbfaf4'}));else if(k==='std')box3(0,H-.012,L,H,0,.008,white);else if(k==='other')W(0,H-.03,L,H,.004,s.c||'#888888');
+  const k=s.k;if(k==='shadow')W(0,H-.018,L,H,.003,'#15171b');else if(k==='glow')W(0,H-.02,L,H,.004,null,mat({color:N?'#fff1d2':'#fbfaf4'}));else if(k==='std')box3(0,H-.012,L,H,0,.008,O.vs==='b'?'#1b1d20':white);else if(k==='other')W(0,H-.03,L,H,.004,s.c||'#888888');
   for(const q of O.ops){if(q.i!==s.i)continue;const a=q.o,b=q.o+q.w,z=q.z,t=q.T;
    if(q.t==='d'){box3(a-.06,0,a,t+.06,0,.022,'#f4f2ee');box3(b,0,b+.06,t+.06,0,.022,'#f4f2ee');box3(a,t,b,t+.06,0,.022,'#f4f2ee');W(a,0,b,t,.006,'#e9e5de');const e=.13;if(q.w>.5&&t>1.2){box3(a+e,.22,b-e,t*.42,.006,.012,'#efece6');box3(a+e,t*.5,b-e,t-.18,.006,.012,'#efece6')}box3(b-.12,t*.48,b-.07,t*.48+.02,.006,.05,'#8d9096')}
    else{const m=.055,kk=Math.max(1,Math.round(q.w/.75));W(a,z,b,t,.004,null,sky);const F=(x0,y0,x1,y1)=>box3(x0,y0,x1,y1,0,.03,'#ffffff');F(a,z,b,z+m);F(a,t-m,b,t);F(a,z+m,a+m,t-m);F(b-m,z+m,b,t-m);for(let j=1;j<kk;j++){const c=a+q.w*j/kk;F(c-m*.6,z+m,c+m*.6,t-m)}if(z>.05)box3(a-.05,z-.03,b+.05,z,0,.16,'#ffffff')}}}
@@ -162,14 +162,14 @@ function build(){for(const t of trash)t.dispose();trash=[];halos=[];scene=new T.
    for(let i=0;i<6;i++){const a=i*Math.PI/3,c=Math.cos(a),s=Math.sin(a),X=x+.32*c,Z=z+.32*s;rod([x+.02*c,h-.54,z+.02*s],[X,h-.55,Z],.006,br);turn('cu',[[.004,.012],[.02,.02],[.021,.017],[.017,-.004],[.012,-.018],[.004,-.022],[0,-.022]],X,h-.55,Z,br);ball(.026,X,h-.497,Z,lit);const g=ball(.058,X,h-.49,Z,glass);g.renderOrder=4;HA(X,h-.49,Z,.5,.42)}}
   else{sh(x,h,z,.085);turn('rim',RIM,x,h-.001,z,wm);cyl(.029,.029,.001,x,h-.0024,z,lens);HA(x,h-.035,z,.45,.6)}}
  /* гардина: у заглибленому профілі — темні доріжки для бігунків */
- for(const q of O.gars||[]){const dx=q.b[0]-q.a[0],dz=q.b[1]-q.a[1],len=Math.hypot(dx,dz);if(len<.05)continue;const ry=-Math.atan2(dz,dx),mx=(q.a[0]+q.b[0])/2,mz=(q.a[1]+q.b[1])/2,dk=mat({color:N?'#15130f':'#5b5e63'});
+ for(const q of O.gars||[]){const dx=q.b[0]-q.a[0],dz=q.b[1]-q.a[1],len=Math.hypot(dx,dz);if(len<.05)continue;const ry=-Math.atan2(dz,dx),mx=(q.a[0]+q.b[0])/2,mz=(q.a[1]+q.b[1])/2,dk=mat({color:q.bk?(N?'#3a3732':'#63676d'):N?'#15130f':'#5b5e63'});
   for(const e of q.one?[0]:[-.26,.26])bx(len-.01,.003,.009,mx+q.n[0]*q.w*e,H+.032,mz+q.n[1]*q.w*e,dk,ry)}
  const rimL=mat({color:N?'#c9b48c':'#c4c7cb'}),milk=mat({color:N?'#ffe9bf':'#f3f4f4'});
  for(const l of O.lines){const dx=l.b[0]-l.a[0],dz=l.b[1]-l.a[1],len=Math.hypot(dx,dz);if(len<1e-4)continue;const mx=(l.a[0]+l.b[0])/2,mz=(l.a[1]+l.b[1])/2,ry=-Math.atan2(dz,dx),h=hAt(mx,mz),w=l.w||.04;
   /* шинопровід: корпус і дві світліші грані */
   const rail=()=>{bx(len+.03,.022,.034,mx,h-.011,mz,bk,ry);for(const e of[-1,1])bx(len+.03,.0015,.004,mx-dz/len*.014*e,h-.0225,mz+dx/len*.014*e,gr,ry)},slot=()=>bx(len+.035,.006,.035,mx,h-.002,mz,bk,ry);
   if(l.k==='brus')bx(len+.05,.01,.05,mx,h-.004,mz,mat({color:N?'#3a2716':'#8b5e34'}),ry);
-  else if(l.k==='shafa')bx(len+.05,.01,.05,mx,h-.004,mz,mat({color:N?'#24272c':'#aeb3ba'}),ry);
+  else if(l.k==='shafa')bx(len+.05,.01,.05,mx,h-.004,mz,mat({color:O.shk==='b'?(N?'#0f0f10':'#232528'):N?'#8d8578':'#e4e5e6'}),ry);
   else if(l.md&&l.md.length){/* модулі, поставлені на плані */const nt=l.k==='track',y0=nt?.022:.005;nt?rail():slot();
    for(const m of l.md){const P=t=>[l.a[0]+dx*t/len,l.a[1]+dz*t/len],q=P(m.t);
     if(m.k==='tspot'){bx(.11,.012,.024,q[0],h-y0-.004,q[1],bk,ry);spotH(q[0],h-y0,q[1]);continue}
