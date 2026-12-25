@@ -452,9 +452,9 @@ html.app{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adj
   <p class="mut" id="llPr" style="margin:10px 0"></p>
   <button id="llUp" type="button">Оновити ціни з сайту</button>
  </div>
- <div class="card hide" id="tmCard">
-  <h2>Модулі на трек</h2>
-  <p class="mut" style="margin:0 0 8px">Довжина — щоб модуль на плані й у 3D був справжнього розміру. Потужність — щоб програма сама порахувала блоки живлення. Поки потужність порожня, блок не рахується.</p>
+ <div class="card" id="tmCard">
+  <h2>Світильники на трек</h2>
+  <p class="mut" style="margin:0 0 8px">Довжина — щоб світильник на плані й у 3D був справжнього розміру. Потужність — щоб програма сама порахувала блоки живлення демпферного треку (накладному блок не потрібен). Поки потужність порожня, блок не рахується.</p>
   <div id="tmWs"></div>
   <div class="g2" style="margin-top:8px"><label>Блок живлення, Вт<input id="tmBz" inputmode="decimal" placeholder="напр. 100"></label><label>Запас потужності, %<input id="tmZp" inputmode="decimal" placeholder="20"></label></div>
  </div>
@@ -778,7 +778,7 @@ return { norm, adiff, dirOf, dist, SNAP_SET, cleanCatalog, raysAt, matchNode, es
 <script>
 /* помилки JavaScript показуються червоною смугою зверху, щоб їх можна було сфотографувати */
 (function(){function show(m){try{let b=document.getElementById('jsErr');if(!b){b=document.createElement('div');b.id='jsErr';b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#b00020;color:#fff;font:12px/1.35 system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;white-space:pre-wrap;word-break:break-all';b.onclick=()=>b.remove();document.body.appendChild(b)}b.textContent=(b.textContent+'\n'+m).slice(-700)}catch(e){}}
-window.addEventListener('error',e=>show('Помилка: '+(e.message||'')+' ('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')'));
+window.addEventListener('error',e=>/ResizeObserver loop/.test(e.message||'')||show('Помилка: '+(e.message||'')+' ('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')'));
 window.addEventListener('unhandledrejection',e=>show('Помилка (promise): '+((e.reason&&e.reason.message)||e.reason)))})();
 if(typeof HTMLDialogElement!=='function'||!HTMLDialogElement.prototype.showModal){document.documentElement.classList.add('nodlg');
  for(const d of document.querySelectorAll('dialog')){d.showModal=d.show=function(){this.setAttribute('open','')};d.close=function(){if(!this.hasAttribute('open'))return;this.removeAttribute('open');this.dispatchEvent(new Event('close'))};
@@ -834,9 +834,10 @@ function migrate(){for(const c of S.canv||[])if(/^Матове MSD$/i.test((c.n|
  if(!S.v99){S.v99=1;S.canv=S.canv||[];const ad=[{id:'ex',n:'Ексклюзив',p:0},{id:'prn',n:'Принт в рулонах',p:0}].filter(d=>!S.canv.some(c=>c.id===d.id||c.n===d.n));let j=S.canv.findIndex(c=>/^Глянцеве/i.test(c.n||''));S.canv=[...S.canv];S.canv.splice(j<0?S.canv.length:j+1,0,...ad)}
  if(!S.v108){S.v108=1;if(!S.items.some(x=>x.id==='brus')){let j=S.items.findIndex(x=>x.id==='trek');if(j<0)j=S.items.findIndex(x=>x.id==='line');S.items=[...S.items];S.items.splice(j<0?S.items.length:j+1,0,{...DEF.items.find(x=>x.id==='brus'),f:''})}}
  if(!S.v125){S.v125=1;S.items=[...S.items];for(const[id,af]of[['ntrek','trek'],['shafa','brus']])if(!S.items.some(x=>x.id===id)){let j=S.items.findIndex(x=>x.id===af);if(j<0)j=S.items.findIndex(x=>x.id==='line');S.items.splice(j<0?S.items.length:j+1,0,{...DEF.items.find(x=>x.id===id),f:''})}}
- /* вибір модулів на трек поки прихований (з v 1.27): позиції з'являються лише з S.tmOn, інакше прибираються */
- {const M=[{id:'tspot',n:'Спот на трек',u:'шт',p:0,f:''},{id:'tlin',n:'Лінійний модуль на трек',u:'шт',p:0,f:''},{id:'tbz',n:'Блок живлення треку',u:'шт',p:0,f:'BZ'}];
-  if(S.tmOn){for(const o of M)if(!S.items.some(x=>x.id===o.id))S.items=[...S.items,o]}else if(S.items.some(x=>x.id==='tgrid'||M.some(o=>o.id===x.id)))S.items=S.items.filter(x=>x.id!=='tgrid'&&!M.some(o=>o.id===x.id))}
+ /* світильники на трек (з v 1.41): окремо демпферний і накладний. f:'TM' — щоб v 1.40 і старіші не показували їх серед звичайних світильників. Пробні позиції з v 1.26 прибираються */
+ {const M=[{id:'dspot',n:'Спот на демпферний трек',u:'шт',p:0,f:'TM'},{id:'dlin',n:'Лінійний на демпферний трек',u:'шт',p:0,f:'TM'},{id:'nspot',n:'Спот на накладний трек',u:'шт',p:0,f:'TM'},{id:'nlin',n:'Лінійний на накладний трек',u:'шт',p:0,f:'TM'},{id:'tbp',n:'Блок живлення треку',u:'шт',p:0,f:'BZ'}],O=['tgrid','tspot','tlin','tbz'];
+  if(S.items.some(x=>O.includes(x.id)))S.items=S.items.filter(x=>!O.includes(x.id));
+  if(!S.v141){S.v141=1;S.items=[...S.items,...M.filter(o=>!S.items.some(x=>x.id===o.id))]}}
  for(const it of S.items){if(it.f===undefined){it.f=AF[it.a]||'';delete it.a}}
  if(!S.v4){S.v4=1;const k=S.items.findIndex(x=>x.id==='v50');S.items=S.items.filter(x=>!(['v100','v150'].includes(x.id)&&/^Витяжка Ø/.test(x.n)));
   if(k>=0){const it=S.items.find(x=>x.id==='v50');it.id='vent';if(/^Витяжка Ø/.test(it.n))it.n='Витяжка'}
@@ -1256,7 +1257,7 @@ function rRooms(){
    :`<div class="g3" style="margin-top:10px"><label>Площа, м²<input data-k="A" inputmode="decimal" value="${esc(r.A)}"></label><label>Периметр, м<input data-k="P" inputmode="decimal" value="${esc(r.P)}"></label><label>Кутів<input data-k="C" inputmode="numeric" value="${esc(r.C)}"></label></div><label style="margin-top:10px">з них зовнішніх кутів<input data-k="F" inputmode="numeric" value="${esc(r.F||'')}" placeholder="0"></label>`}
   <div class="chips" data-chips></div>
   <details class="items" data-io="${esc(r.id)}" ${IO.has(r.id)?'open':''}><summary>Освітлення, профілі, роботи</summary>
-   ${S.items.map(it=>`<div class="it" data-it="${esc(it.id)}"><div class="nm">${esc(it.n)}<small><span class="pr">${fmt(it.p)} грн / </span>${esc(it.u)}${it.f?' · авто':''}</small></div>
+   ${S.items.filter(it=>!tmHid(it)).map(it=>`<div class="it" data-it="${esc(it.id)}"><div class="nm">${esc(it.n)}<small><span class="pr">${fmt(it.p)} грн / </span>${esc(it.u)}${it.f?' · авто':''}</small></div>
    <div class="qty"><button data-d="-1" aria-label="Менше">−</button><input inputmode="decimal" aria-label="Кількість"><button data-d="1" aria-label="Більше">+</button></div></div>`).join('')}
   </details></div>`}).join('');
  rLive();fillPh($('#rooms'));
@@ -1535,7 +1536,7 @@ async function oldIn(d){if(!d||!Array.isArray(d.hist))throw 0;
  H=d.hist;S=Object.assign({},DEF,d.set||{});migrate();if(!S.ll||S.ll===DEF.ll)S.ll=JSON.parse(JSON.stringify(DEF.ll));save('7s_hist',H);save('7s_set',S);rSet();rRooms();rHist();toast('Відновлено')}
 
 /* ---------- settings ---------- */
-function tmSetUI(){const c=$('#tmWs');$('#tmCard').classList.toggle('hide',!S.tmOn);if(!c||!S.tmOn)return;c.innerHTML=S.items.filter(it=>tmK(it)).map(it=>`<div style="margin-top:8px"><b>${esc(it.n)}</b><div class="g2" style="margin-top:4px"><label>Довжина, см<input data-tm="L" data-id="${esc(it.id)}" inputmode="decimal" value="${esc(String(Math.round(tmL(it.id)*1e4)/100).replace('.',','))}"></label><label>Потужність, Вт<input data-tm="W" data-id="${esc(it.id)}" inputmode="decimal" placeholder="не вказано" value="${esc(S.tm.W[it.id]||'')}"></label></div></div>`).join('')||'<p class="mut">У прайсі немає модулів на трек.</p>';
+function tmSetUI(){const c=$('#tmWs');$('#tmCard').classList.toggle('hide',!!limOn()&&!pal().some(x=>tmK(x)&&vis(x)));if(!c)return;c.innerHTML=S.items.filter(it=>tmK(it)&&vis(it)).map(it=>`<div style="margin-top:8px"><b>${esc(it.n)}</b><div class="g2" style="margin-top:4px"><label>Довжина, см<input data-tm="L" data-id="${esc(it.id)}" inputmode="decimal" value="${esc(String(Math.round(tmL(it.id)*1e4)/100).replace('.',','))}"></label><label>Потужність, Вт<input data-tm="W" data-id="${esc(it.id)}" inputmode="decimal" placeholder="не вказано" value="${esc(S.tm.W[it.id]||'')}"></label></div></div>`).join('')||'<p class="mut">У прайсі немає світильників на трек.</p>';
  $('#tmBz').value=S.tm.bz||'';$('#tmZp').value=S.tm.zp??''}
 $('#tmCard').addEventListener('change',e=>{const t=e.target,v=Math.max(0,num(t.value));if(t.dataset.tm){if(v)S.tm[t.dataset.tm][t.dataset.id]=v;else delete S.tm[t.dataset.tm][t.dataset.id]}else if(t.id==='tmBz')S.tm.bz=v;else if(t.id==='tmZp')S.tm.zp=v;else return;saveS();tmSetUI();toast('Збережено')});
 function rSet(){
@@ -1643,46 +1644,51 @@ function ray(o,x,y,dx,dy){let best=Infinity;for(let i=0;i<o.length;i++){const a=
  const t=((a[0]-x)*ey-(a[1]-y)*ex)/den,s=((a[0]-x)*dy-(a[1]-y)*dx)/den;if(t>1e-6&&s>=-1e-9&&s<=1+1e-9&&t<best)best=t}return best}
 function centroid(o){let a=0,cx=0,cy=0;for(let i=0;i<o.length;i++){const[x1,y1]=o[i],[x2,y2]=o[(i+1)%o.length],c=x1*y2-x2*y1;a+=c;cx+=(x1+x2)*c;cy+=(y1+y2)*c}return a?[cx/(3*a),cy/(3*a)]:o[0]}
 const LUX=[['Вітальня',150],['Спальня',120],['Кухня',200],['Дитяча',200],['Ванна, санвузол',150],['Коридор, передпокій',100],['Кабінет',300],['Гардероб, комора',75]];
-const pal=()=>S.items.filter(it=>it.u==='шт'&&!it.f);
+const pal=()=>S.items.filter(it=>it.u==='шт'&&(!it.f||it.f==='TM'));
 /* що власник сховав від цього замірника (з v 1.12): CL.lim={h:[id],n:[назви]} із хмари. Лише вибір у кресленні — вже поставлене, прайс і розрахунок не міняються */
 const limOn=()=>typeof CL==='object'&&CL.tok&&CL.role!=='owner'&&CL.lim||null,vis=it=>{const l=limOn();return!l||!((l.h||[]).includes(it.id)||(l.n||[]).includes(it.n))};
 /* групи у вкладці «Світло»: торкнулись групи — бачите перелік */
-const LGRP=[['lamp','🔆 Світильники'],['lus','💡 Люстри'],['trk','▤ На трек'],['oth','⚙ Інше']],grpOf=it=>{const k=kindOf(it);return tmK(it)?'trk':k==='lus'||k==='pend'?'lus':k==='pipe'||k==='vent'||k==='det'?'oth':'lamp'};
+const LGRP=[['lamp','🔆 Світильники'],['lus','💡 Люстри'],['trk','▤ Світильники на трек'],['oth','⚙ Інше']],grpOf=it=>{const k=kindOf(it);return tmK(it)?'trk':k==='lus'||k==='pend'?'lus':k==='pipe'||k==='vent'||k==='det'?'oth':'lamp'};
 const r1=n=>Math.round(n*100)/100;
-/* ---- модулі на магнітний трек (з v 1.26): звичайні D.marks {x,y,id}, що стоять на відрізку треку. Вид — за назвою позиції прайсу (шт, «трек» + спот / лінійн / модул). Поки приховано: працює лише з S.tmOn.
+/* ---- світильники на трек (з v 1.26, увімкнено з v 1.41): звичайні D.marks {x,y,id}, що стоять на відрізку треку. Вид — за назвою позиції прайсу (шт, «трек» + спот / лінійн / модул), «накладн» чи «демпф» у назві — на який саме трек.
    Довжини, потужність і блок живлення — S.tm (Прайс → «Модулі на трек») ---- */
-const tmK=it=>{if(!S.tmOn||!it||it.u!=='шт'||it.f)return'';const n=(it.n||'').toLowerCase();return!/трек/.test(n)||!/спот|ліній|модул/.test(n)?'':/ліній/.test(n)?'tlin':'tspot'};
+const tmK=it=>{if(!it||it.u!=='шт'||it.f&&it.f!=='TM')return'';const n=(it.n||'').toLowerCase();return!/трек/.test(n)||!/спот|ліній|модул/.test(n)?'':/ліній/.test(n)?'tlin':'tspot'};
 const tmI=id=>S.items.find(x=>x.id===id),isTm=id=>!!tmK(tmI(id)),tmL=id=>Math.max(.02,(num(S.tm.L[id])||{tspot:6,tlin:30}[tmK(tmI(id))]||6)/100);
-const tmTr=D=>(D.lines||[]).filter(l=>!isBr(l.id)&&kindOf(tmI(l.id))==='track'&&Math.hypot(l.b[0]-l.a[0],l.b[1]-l.a[1])>1e-3);
+/* id світильника: лише треки його виду; без виду в назві — будь-які */
+const tmFit=(it,tr)=>!it||!/наклад|демпф/i.test(it.n||'')||isNt(it)===isNt(tr),tmSh=n=>n.replace(/\s+на\s.*трек.*$/i,'');
+/* цьому замірникові світильників для такого треку не показуємо — порожній трек у 3D лишається зі світлом, як до v 1.41 */
+const tmOld=tr=>!pal().some(x=>tmK(x)&&vis(x)&&tmFit(x,tr)),tmHid=it=>!!tmK(it)&&!vis(it)||it.id==='tbp'&&!pal().some(x=>tmK(x)&&vis(x));
+const tmTr=(D,id)=>(D.lines||[]).filter(l=>!isBr(l.id)&&kindOf(tmI(l.id))==='track'&&(!id||tmFit(tmI(id),tmI(l.id)))&&Math.hypot(l.b[0]-l.a[0],l.b[1]-l.a[1])>1e-3);
 /* найближчий відрізок треку: t — м від початку, d — відстань до точки */
-function tmAt(D,p){let m=null;for(const l of tmTr(D)){const dx=l.b[0]-l.a[0],dy=l.b[1]-l.a[1],len=Math.hypot(dx,dy),t=Math.max(0,Math.min(len,((p[0]-l.a[0])*dx+(p[1]-l.a[1])*dy)/len)),d=Math.hypot(l.a[0]+dx/len*t-p[0],l.a[1]+dy/len*t-p[1]);if(!m||d<m.d-1e-9)m={l,t,d,len,ux:dx/len,uy:dy/len}}return m}
+function tmAt(D,p,id){let m=null;for(const l of tmTr(D,id)){const dx=l.b[0]-l.a[0],dy=l.b[1]-l.a[1],len=Math.hypot(dx,dy),t=Math.max(0,Math.min(len,((p[0]-l.a[0])*dx+(p[1]-l.a[1])*dy)/len)),d=Math.hypot(l.a[0]+dx/len*t-p[0],l.a[1]+dy/len*t-p[1]);if(!m||d<m.d-1e-9)m={l,t,d,len,ux:dx/len,uy:dy/len}}return m}
 const tmPt=(a,t,L)=>{const h=Math.min(L,a.len)/2;t=Math.max(h,Math.min(a.len-h,t));return[Math.round((a.l.a[0]+a.ux*t)*1e4)/1e4,Math.round((a.l.a[1]+a.uy*t)*1e4)/1e4]};
-const tmOf=(D,l)=>(D.marks||[]).filter(m=>isTm(m.id)).map(m=>({m,a:tmAt(D,[m.x,m.y])})).filter(x=>x.a&&x.a.l===l&&x.a.d<.03).map(x=>({m:x.m,t:x.a.t,L:tmL(x.m.id),k:tmK(tmI(x.m.id))}));
-const tmHit=(D,m)=>{const a=tmAt(D,[m.x,m.y]);return!!a&&tmOf(D,a.l).some(q=>q.m!==m&&Math.abs(q.t-a.t)<(q.L+tmL(m.id))/2-1e-3)};
+const tmOf=(D,l)=>(D.marks||[]).filter(m=>isTm(m.id)).map(m=>({m,a:tmAt(D,[m.x,m.y],m.id)})).filter(x=>x.a&&x.a.l===l&&x.a.d<.03).map(x=>({m:x.m,t:x.a.t,L:tmL(x.m.id),k:tmK(tmI(x.m.id))}));
+const tmHit=(D,m)=>{const a=tmAt(D,[m.x,m.y],m.id);return!!a&&tmOf(D,a.l).some(q=>q.m!==m&&Math.abs(q.t-a.t)<(q.L+tmL(m.id))/2-1e-3)};
 /* блоки живлення: на кожен окремий трек свій; порожня потужність — не рахуємо */
 function tmPow(D){const T=S.tm||{},bz=num(T.bz),W=T.W||{},left=(D.marks||[]).filter(m=>isTm(m.id)&&num(W[m.id])>0),r={n:0,w:0};if(!left.length)return r;const S2=new Map();
- for(const m of left){const a=tmAt(D,[m.x,m.y]);if(!a||a.d>.03)continue;const w=num(W[m.id]);r.w+=w;const k=Math.min(...lComp(D,[a.l]).map(l=>D.lines.indexOf(l)));S2.set(k,(S2.get(k)||0)+w)}
+ for(const m of left){const a=tmAt(D,[m.x,m.y],m.id);if(!a||a.d>.03)continue;const w=num(W[m.id]);r.w+=w;/* накладний — 220 В, без блока */if(isNt(tmI(a.l.id)))continue;const k=Math.min(...lComp(D,[a.l]).map(l=>D.lines.indexOf(l)));S2.set(k,(S2.get(k)||0)+w)}
  if(bz>0)for(const w of S2.values())r.n+=Math.ceil(w*(1+num(T.zp)/100)/bz-1e-9);return r}
-const tmT=D=>{const r=tmPow(D);return r.w?`Модулі на трек: ${fmt(r.w)} Вт${r.n?` · блок живлення ${fmt(num(S.tm.bz))} Вт — ${r.n} шт`:''}`:''};
+const tmT=D=>{const r=tmPow(D);return r.w?`Світильники на трек: ${fmt(r.w)} Вт${r.n?` · блок живлення ${fmt(num(S.tm.bz))} Вт — ${r.n} шт`:''}`:''};
 /* трек змінили (зсунули, повернули, вкоротили) — модулі їдуть за ним; трек видалили — модулі теж */
 function tmFollow(){const D=ED.D,o=ED.tmb;if(o&&o.D===D){const rm=[];for(const b of o.L){const{m,l}=b;if(!D.marks.includes(m)||m.x!==b.x||m.y!==b.y)continue;
-   const a=tmAt(D,[m.x,m.y]);if(!D.lines.includes(l)){if(!a||a.d>.03)rm.push(m);continue}
+   const a=tmAt(D,[m.x,m.y],m.id);if(!D.lines.includes(l)){if(!a||a.d>.03)rm.push(m);continue}
    const da=[l.a[0]-b.a[0],l.a[1]-b.a[1]],db=[l.b[0]-b.b[0],l.b[1]-b.b[1]];if(Math.hypot(...da)<1e-6&&Math.hypot(...db)<1e-6)continue;
    if(Math.hypot(da[0]-db[0],da[1]-db[1])<2e-4){m.x=Math.round((m.x+da[0])*1e4)/1e4;m.y=Math.round((m.y+da[1])*1e4)/1e4;continue}
    if(a&&a.d<1e-3)continue;const len=Math.hypot(l.b[0]-l.a[0],l.b[1]-l.a[1]);if(len<1e-3)continue;[m.x,m.y]=tmPt({l,len,ux:(l.b[0]-l.a[0])/len,uy:(l.b[1]-l.a[1])/len},b.f*len,tmL(m.id))}
   if(rm.length){D.marks=D.marks.filter(m=>!rm.includes(m));ED.lsel=-1}}
- ED.tmb={D,L:(D.marks||[]).filter(m=>isTm(m.id)).map(m=>{const a=tmAt(D,[m.x,m.y]);return a&&a.d<.03?{m,l:a.l,f:a.t/a.len,x:m.x,y:m.y,a:a.l.a.slice(),b:a.l.b.slice()}:null}).filter(Boolean)}}
+ ED.tmb={D,L:(D.marks||[]).filter(m=>isTm(m.id)).map(m=>{const a=tmAt(D,[m.x,m.y],m.id);return a&&a.d<.03?{m,l:a.l,f:a.t/a.len,x:m.x,y:m.y,a:a.l.a.slice(),b:a.l.b.slice()}:null}).filter(Boolean)}}
 /* відстані вибраного модуля вздовж треку: до сусіднього модуля або до кінця відрізка (від центру) */
-function tmLabels(D,m,u){const a=tmAt(D,[m.x,m.y]);if(!a)return[];const O=tmOf(D,a.l).filter(q=>q.m!==m),r=[];
+function tmLabels(D,m,u){const a=tmAt(D,[m.x,m.y],m.id);if(!a)return[];const O=tmOf(D,a.l).filter(q=>q.m!==m),r=[];
  for(const s of[-1,1]){let t=s<0?0:a.len,nb=null;for(const q of O)if((q.t-a.t)*s>1e-3&&(q.t-t)*s<0){t=q.t;nb=q.m}const d=Math.abs(t-a.t);if(d<1e-3)continue;const e=[a.l.a[0]+a.ux*t,a.l.a[1]+a.uy*t];
   r.push({tm:1,a,s,rt:t,nb,t:d,ex:e[0],ey:e[1],x:(m.x+e[0])/2-a.uy*u*1.6,y:(m.y+e[1])/2+a.ux*u*1.6+u*.35})}return r}
-async function tmRow(){const D=ED.D,T=tmTr(D);if(!T.length)return toast('Спершу накресліть трек (кнопка ━)');const it=tmI(ED.sel),G=[];for(const l of T)if(!G.some(g=>g.includes(l)))G.push(lComp(D,[l]).filter(x=>T.includes(x)));
- const len=g=>g.reduce((a,l)=>a+Math.hypot(l.b[0]-l.a[0],l.b[1]-l.a[1]),0),cur=D.marks[ED.lsel],ca=cur&&isTm(cur.id)&&tmAt(D,[cur.x,cur.y]),g0=Math.max(0,ca?G.findIndex(g=>g.includes(ca.l)):0);
- const f=await form(`«${it.n}» рівномірно по треку. Такі самі модулі на ньому заміняться.`,[...(G.length>1?[{k:'g',t:'select',l:'Трек',v:g0,o:G.map((g,i)=>[i,`${i+1}: ${tmI(g[0].id).n}, ${cm(len(g))} ${UN()}`])}]:[]),{k:'n',l:'Скільки штук',v:''}]);if(!f)return;
- const n=Math.round(num(f.n)),g=G[f.g===undefined?0:+f.g];if(!(n>0)||n>200)return toast('Вкажіть кількість');push();const L=tmL(ED.sel),tot=len(g);D.marks=D.marks.filter(m=>{if(m.id!==ED.sel)return true;const a=tmAt(D,[m.x,m.y]);return!(a&&a.d<.03&&g.includes(a.l))});
+const tmNo=id=>{const n=tmI(id);return`Спершу накресліть ${isNt(n)?'накладний ':/демпф/i.test(n&&n.n||'')?'демпферний ':''}трек (кнопка ━)`};
+async function tmRow(){const D=ED.D,T=tmTr(D,ED.sel);if(!T.length)return toast(tmNo(ED.sel));const it=tmI(ED.sel),G=[];for(const l of T)if(!G.some(g=>g.includes(l)))G.push(lComp(D,[l]).filter(x=>T.includes(x)));
+ const len=g=>g.reduce((a,l)=>a+Math.hypot(l.b[0]-l.a[0],l.b[1]-l.a[1]),0),cur=D.marks[ED.lsel],ca=cur&&isTm(cur.id)&&tmAt(D,[cur.x,cur.y],cur.id),g0=Math.max(0,ca?G.findIndex(g=>g.includes(ca.l)):0);
+ const f=await form(`«${it.n}» рівномірно по треку. Такі самі світильники на ньому заміняться.`,[...(G.length>1?[{k:'g',t:'select',l:'Трек',v:g0,o:G.map((g,i)=>[i,`${i+1}: ${tmI(g[0].id).n}, ${cm(len(g))} ${UN()}`])}]:[]),{k:'n',l:'Скільки штук',v:''}]);if(!f)return;
+ const n=Math.round(num(f.n)),g=G[f.g===undefined?0:+f.g];if(!(n>0)||n>200)return toast('Вкажіть кількість');push();const L=tmL(ED.sel),tot=len(g);D.marks=D.marks.filter(m=>{if(m.id!==ED.sel)return true;const a=tmAt(D,[m.x,m.y],m.id);return!(a&&a.d<.03&&g.includes(a.l))});
  for(let i=0;i<n;i++){let t=(i+.5)*tot/n;for(const l of g){const k=Math.hypot(l.b[0]-l.a[0],l.b[1]-l.a[1]);if(t<=k+1e-9||l===g.at(-1)){const q=tmPt({l,len:k,ux:(l.b[0]-l.a[0])/k,uy:(l.b[1]-l.a[1])/k},t,L);D.marks.push({x:q[0],y:q[1],id:ED.sel});break}t-=k}}
- ED.lsel=-1;edDraw();toast(D.marks.some(m=>m.id===ED.sel&&tmHit(D,m))?`Поставлено ${n} шт, але деякі модулі накладаються`:`Поставлено ${n} шт`)}
-function tmSVG(D,m,u){const it=tmI(m.id),k=tmK(it),a=tmAt(D,[m.x,m.y]),c=mCol(it,pal().indexOf(it)),L=Math.max(tmL(m.id),u*.9),h=u*.95,g=a&&a.d<.05?Math.atan2(a.uy,a.ux)*180/Math.PI:0;
+ ED.lsel=-1;edDraw();toast(D.marks.some(m=>m.id===ED.sel&&tmHit(D,m))?`Поставлено ${n} шт, але деякі накладаються`:`Поставлено ${n} шт`)}
+function tmSVG(D,m,u){const it=tmI(m.id),k=tmK(it),a=tmAt(D,[m.x,m.y],m.id),c=mCol(it,pal().indexOf(it)),L=Math.max(tmL(m.id),u*.9),h=u*.95,g=a&&a.d<.05?Math.atan2(a.uy,a.ux)*180/Math.PI:0;
  return`<g transform="rotate(${g} ${m.x} ${m.y})">`+(k==='tspot'?`<circle cx="${m.x}" cy="${m.y}" r="${u*.6}" fill="#fff" stroke="${c}" stroke-width="${u*.18}"/><circle cx="${m.x}" cy="${m.y}" r="${u*.25}" fill="${c}"/>`
   :`<rect x="${m.x-L/2}" y="${m.y-h/2}" width="${L}" height="${h}" rx="${u*.15}" fill="#fff" stroke="${c}" stroke-width="${u*.16}"/>`+`<line x1="${m.x-L/2+u*.25}" y1="${m.y}" x2="${m.x+L/2-u*.25}" y2="${m.y}" stroke="${c}" stroke-width="${u*.25}"/>`)+'</g>'}
 /* одиниці креслення: S.un — 'mm' | 'cm' | 'm', обираються у вікні введення розміру й запам'ятовуються. Внутрішньо все в метрах */
@@ -1838,8 +1844,8 @@ function lightLabels(D,m,u){if(isTm(m.id))return tmLabels(D,m,u);const o=outline
  let nb=null,bd=Infinity;for(const q of D.marks||[]){if(q===m||isTm(q.id))continue;const d=Math.hypot(q.x-m.x,q.y-m.y);if(d<bd&&d>1e-3){bd=d;nb=q}}
  if(nb)r.push({nb,t:bd,ex:nb.x,ey:nb.y,x:(m.x+nb.x)/2,y:(m.y+nb.y)/2-u*.5});
  return r}
-async function lightLabelEdit(m,l){if(l.tm){const f=await form(`Від центру модуля до ${l.nb?'центру сусіднього':'кінця треку'}, см`,[{k:'d',l:'Відстань, см',v:cm(l.t).replace(/\s/g,'')}]),v=f&&inU(f.d);if(!f)return;if(!(v>0))return toast('Вкажіть відстань');
-  push();[m.x,m.y]=tmPt(l.a,l.rt-l.s*v,tmL(m.id));edDraw();const n=tmAt(ED.D,[m.x,m.y]);if(Math.abs(Math.abs(n.t-l.rt)-v)>.002)toast('Далі не можна: кінець треку');else if(tmHit(ED.D,m))toast('Модулі накладаються');return}
+async function lightLabelEdit(m,l){if(l.tm){const f=await form(`Від центру світильника до ${l.nb?'центру сусіднього':'кінця треку'}, см`,[{k:'d',l:'Відстань, см',v:cm(l.t).replace(/\s/g,'')}]),v=f&&inU(f.d);if(!f)return;if(!(v>0))return toast('Вкажіть відстань');
+  push();[m.x,m.y]=tmPt(l.a,l.rt-l.s*v,tmL(m.id));edDraw();const n=tmAt(ED.D,[m.x,m.y]);if(Math.abs(Math.abs(n.t-l.rt)-v)>.002)toast('Далі не можна: кінець треку');else if(tmHit(ED.D,m))toast('Світильники накладаються');return}
  const D=ED.D,f=await form(l.nb?'Відстань до сусіднього світильника, см':'Відстань до стіни, см',[{k:'d',l:'Відстань, см',v:cm(l.t).replace(/\s/g,'')}]);if(!f)return;
  const v=inU(f.d);if(!(v>0))return toast('Вкажіть відстань');push();const R=z=>Math.round(z*1e4)/1e4;
  if(l.nb){const dx=(m.x-l.nb.x)/l.t,dy=(m.y-l.nb.y)/l.t;m.x=R(l.nb.x+dx*v);m.y=R(l.nb.y+dy*v)}
@@ -2029,7 +2035,7 @@ async function opTap(p){const D=ED.D,u=U(),n=D.pts.length;if(!D.closed)return;D.
  const A=D.pts[bi],B=D.pts[(bi+1)%n],L=Math.hypot(B[0]-A[0],B[1]-A[1]),w=Math.min(ED.ot==='w'?1.2:0.8,L),t=((p[0]-A[0])*(B[0]-A[0])+(p[1]-A[1])*(B[1]-A[1]))/L;
  const o=Math.round(Math.max(0,Math.min(t-w/2,L-w))*20)/20;push();const c={i:bi,t:ED.ot||'d',o,w};D.ops.push(c);ED.osel=D.ops.length-1;edDraw();return opEdit(c,true)}
 /* ---- гардина: ставити, міняти, тягнути (з v 1.38) ---- */
-const gVis=()=>{const it=S.items.find(x=>x.id==='karn');return!it||vis(it)},wallPal=D=>wallIt().filter(it=>!isKn(it)||Object.values(D.prof||{}).includes(it.id)),gSel=()=>{const x=ED&&ED.gs>=0?gList(ED.D)[ED.gs]:null;return x&&gGeo(ED.D,x)?x:null};
+const garI={id:'karn',n:'Ніша під карниз'},gVis=()=>vis(garI),wallPal=D=>wallIt().filter(it=>!isKn(it)||Object.values(D.prof||{}).includes(it.id)),gSel=()=>{const x=ED&&ED.gs>=0?gList(ED.D)[ED.gs]:null;return x&&gGeo(ED.D,x)?x:null};
 const gDel=(D,x)=>{const a=x.fr?D.gd:D.nis,k=a.indexOf(x.c);if(k>=0)a.splice(k,1)};
 function gHit(D,p,u){let k=-1,bd=u*.9;gList(D).forEach((x,i)=>{const g=gGeo(D,x);if(!g)return;const d=inPoly(p[0],p[1],g.q)?0:dSeg(p,g.P(g.E0(g.z+g.w/2),g.z+g.w/2),g.P(g.E1(g.z+g.w/2),g.z+g.w/2))-g.w/2;if(d<bd){bd=d;k=i}});return k}
 /* чи вміщається: профіль має лишатися всередині кімнати */
@@ -2239,7 +2245,7 @@ function edBars(){if(ED.mode==='line'&&ED.lgs!=null){const l=lGrpOf(ED.D,ED.lgs)
   :m==='light'?(ED.lrow?'<button class="sm" data-a="rstop">✕ Скасувати ряд</button>':'')+'<button class="sm" data-a="del" style="color:#e0253a">🗑 Видалити</button><button class="sm" data-a="row">⋯ Рядом</button><button class="sm" data-a="grid">▦ Сіткою</button><button class="sm" data-a="calc">💡 Розрахувати й розставити</button><button class="sm" data-a="center">По центру</button><button class="sm" data-a="dist">Відстані</button>'
   :m==='cut'?(ED.cdraw?'<button class="sm" data-a="cstop">✕ Скасувати малювання</button>':'')+'<button class="sm" data-a="cdel" style="color:#e0253a">🗑 Видалити вибране</button>'
   :m==='lev'?`<button class="sm" data-a="lvh">Перепад: ${ED.D.lvh?ED.D.lvh+' см':'—'}</button><button class="sm" data-a="vdel" style="color:#e0253a">🗑 Видалити рівень</button>${ED.cdraw?'<button class="sm" data-a="cstop">✕ Скасувати малювання</button>':''}`
-  :m==='prof'?'<button class="sm" data-a="all">На всі стіни</button>'+(vsOn(ED.D)?`<button class="sm" data-a="vs"><span style="color:${ED.D.vs==='b'?'#111':'#9aa1ab'}">${ED.D.vs==='b'?'●':'○'}</span> Вставка: ${bv(ED.D.vs)}</button>`:''):m==='line'?(ED.lstart?'<button class="sm on2" data-a="ldone">✓ Готово</button>':'')+'<button class="sm" data-a="lnew">➕ '+(sh?'Нова ніша':bm?'Новий брус':'Нова лінія')+'</button>'+(sh&&shOn(ED.D)?`<button class="sm" data-a="shk"><span style="color:${ED.D.shk==='b'?'#111':'#9aa1ab'}">${ED.D.shk==='b'?'●':'○'}</span> Ніша: ${bv(ED.D.shk)}</button>`:'')+(ED.lgs!=null&&!ED.lstart?`<button class="sm ${ED.ladd?'on2':''}" data-a="ladd">↱ Додати точку</button><button class="sm" data-a="ldel" style="color:#e0253a">🗑 Видалити ${sh?'нішу':bm?'брус':'лінію'}</button>`:'')+'<button class="sm ghost" data-a="lclr">'+(sh?'Видалити всі ніші під шафу':bm?'Видалити весь брус':'Видалити всі лінії')+'</button>':(m==='diag'||m==='wall')&&ED.D.dw&&ED.D.diag.length?'<button class="sm on2" data-a="dfit">⤢ Підігнати за діагоналями</button>':'';
+  :m==='prof'?'<button class="sm" data-a="all">На всі стіни</button>'+(ED.psel===''&&vsOn(ED.D)?`<button class="sm" data-a="vs"><span style="color:${ED.D.vs==='b'?'#111':'#9aa1ab'}">${ED.D.vs==='b'?'●':'○'}</span> Вставка: ${bv(ED.D.vs)}</button>`:''):m==='line'?(ED.lstart?'<button class="sm on2" data-a="ldone">✓ Готово</button>':'')+(ED.lgs!=null&&!ED.lstart&&!bm&&kindOf(tmI(ED.lid))==='track'?pal().filter(it=>tmK(it)&&vis(it)&&tmFit(it,tmI(ED.lid))).map(it=>`<button class="sm on2" data-a="tmadd" data-id="${esc(it.id)}">＋ ${esc(tmSh(it.n))}</button>`).join(''):'')+'<button class="sm" data-a="lnew">➕ '+(sh?'Нова ніша':bm?'Новий брус':'Нова лінія')+'</button>'+(sh&&shOn(ED.D)?`<button class="sm" data-a="shk"><span style="color:${ED.D.shk==='b'?'#111':'#9aa1ab'}">${ED.D.shk==='b'?'●':'○'}</span> Ніша: ${bv(ED.D.shk)}</button>`:'')+(ED.lgs!=null&&!ED.lstart?`<button class="sm ${ED.ladd?'on2':''}" data-a="ladd">↱ Додати точку</button><button class="sm" data-a="ldel" style="color:#e0253a">🗑 Видалити ${sh?'нішу':bm?'брус':'лінію'}</button>`:'')+'<button class="sm ghost" data-a="lclr">'+(sh?'Видалити всі ніші під шафу':bm?'Видалити весь брус':'Видалити всі лінії')+'</button>':(m==='diag'||m==='wall')&&ED.D.dw&&ED.D.diag.length?'<button class="sm on2" data-a="dfit">⤢ Підігнати за діагоналями</button>':'';
  $('#edO').textContent=m==='line'?'∟ Кути':'∟ 90°';$('#edO').title=m==='line'?'Лише кути 30°, 45°, 60°, 90°…':'Тільки прямі кути';
  P.classList.toggle('hide',!['light','line','cut','lev','open','prof','gar'].includes(m));P.style.flexWrap=(m==='light'||m==='line')&&!bm&&ED.lgrp?'wrap':'';if(ED.lgrp)P.scrollLeft=0;A.classList.toggle('hide',!A.innerHTML)}
 function fit(){const W=sv.clientWidth||360,H=sv.clientHeight||500,b=bbox(ED.D);
@@ -2272,7 +2278,7 @@ function edDraw(){tmFollow();
   :ED.mode==='gar'?(gSel()?'Тягніть гардину або торкніться синьої цифри, щоб ввести точно. Унизу можна змінити вид.':({full:'Від стіни до стіни: торкніться стіни з вікном. Між стіною й гардиною — загардинник, окреме полотно.',free:'Врізна: кінці вільні, полотно одне, без загардинника. Торкніться стіни з вікном — стане по центру вікна.',ret:'Гардина не на всю стіну, а кінці завернуті до стіни: загардинник окремий. Торкніться стіни.',open:'Полотно не доходить до стіни, в ніші — звичайний карниз. Торкніться стіни.'})[ED.gt||'full'])
   :ED.mode==='open'?(ED.osel>=0?'Торкніться ще раз або «✎ Розміри» — ширина, висота, відстані від кутів, підлоги й стелі. Сині цифри — відстані від кутів, їх теж можна торкнутись.':'Оберіть «🚪 Двері» чи «🪟 Вікно» й торкніться стіни, далі введіть розміри й відстані. Це орієнтири для світла, на площу не впливають.')
   :ED.mode==='light'&&ED.lrow?(ED.lrow.pts.length?'Тепер торкніться кінця ряду.':'Торкніться початку ряду (наприклад, першого світильника).')
-  :ED.mode==='light'&&isTm(ED.sel)?(ED.lsel>=0?'Тягніть модуль уздовж треку. Цифра — відстань до кінця треку або сусіднього модуля. Червоний ✕ — видалити.':'Торкніться треку там, де буде модуль. Багато одразу — «⋯ Рівномірно по треку».')
+  :ED.mode==='light'&&isTm(ED.sel)?(ED.lsel>=0?'Тягніть світильник уздовж треку. Цифра — відстань до кінця треку або сусіднього світильника. Червоний ✕ — видалити.':'Торкніться треку там, де буде світильник. Багато одразу — «⋯ Рівномірно по треку».')
   :ED.mode==='light'?(ED.lsel>=0?'Синім — відстані до стін, жовтим — до сусіднього світильника, '+UN()+'. Торкніться цифри, щоб змінити. Світильник — ще раз: усі відстані разом. Червоний ✕ — видалити.':'Оберіть світильник унизу й торкніться місця на плані: відстані до стін виставляться самі. Торкніться світильника, щоб побачити їх і змінити. Світлова лінія чи трек — кнопки з ━ унизу.')
   :(ED.mode==='cut'||ED.mode==='lev')&&ED.ct==='p'?(ED.cdraw?'Торкайтеся кутів контуру. Замкнути — торкніться першої (жовтої) точки.':'Креслення вирізу: торкніться першого кута всередині кімнати, далі інші кути. Потім торкніться цифри сторони, щоб змінити довжину.')
   :ED.mode==='cut'?('Колона, люк, труба: оберіть форму (прямокутник, коло, «Креслити»), торкніться місця й введіть розміри. Відстані до стін виставляться самі, торкніться цифри відстані, щоб змінити. Гардина й ніша під карниз — у «Профілі». Торкніться двічі, щоб змінити.')
@@ -2357,7 +2363,7 @@ function objHit(p,u){const D=ED.D;
   if(k>=0)return{t:'f',o:arr[k],k,x0:arr[k].x,y0:arr[k].y,cut:ED.mode==='cut'}}
  return null}
 function objDrag(ob,p,p0){if(ob.t==='g')return gDrag(ob,p,p0);const c=v=>Math.round(v*100)/100,dx=c(p[0]-p0[0]),dy=c(p[1]-p0[1]),R=v=>Math.round(v*1e4)/1e4;
- if(ob.t==='m'&&isTm(ob.o.id)){const a=tmAt(ED.D,[ob.x0+p[0]-p0[0],ob.y0+p[1]-p0[1]]);if(a)[ob.o.x,ob.o.y]=tmPt(a,c(a.t),tmL(ob.o.id));ED.lsel=ob.i}
+ if(ob.t==='m'&&isTm(ob.o.id)){const a=tmAt(ED.D,[ob.x0+p[0]-p0[0],ob.y0+p[1]-p0[1]],ob.o.id);if(a)[ob.o.x,ob.o.y]=tmPt(a,c(a.t),tmL(ob.o.id));ED.lsel=ob.i}
  else if(ob.t==='m'){ob.o.x=R(ob.x0+dx);ob.o.y=R(ob.y0+dy);ED.lsel=ob.i}
  else if(ob.t==='l'){/* точка продовження їде разом зі своєю лінією */ED.lstart=ob.s0?[R(ob.s0[0]+dx),R(ob.s0[1]+dy)]:null;ob.G.forEach((s,i)=>{s.a=[R(ob.a0[i][0]+dx),R(ob.a0[i][1]+dy)];s.b=[R(ob.b0[i][0]+dx),R(ob.b0[i][1]+dy)]});if(ED.mode!=='line'||brK(ED.lid)!==brK(ob.id)){ED.mode='line';ED.lid=ob.id;ED.lsel=-1;ED.lgs=ob.g;edBars()}ED.lgs=ob.g}
  else if(ob.t==='n'){if(ob.g!==ED.lg)ED.lstart=null;const q=lNodeSnap(ED.D,ob.n,[ob.p0[0]+p[0]-p0[0],ob.p0[1]+p[1]-p0[1]],U());if(!q)return;
@@ -2653,10 +2659,10 @@ async function tap(p){
  if(ED.mode==='light'){
   if(!D.closed)return;
   const sm=D.marks[ED.lsel];
-  if(sm)for(const l of lightLabels(D,sm,u))if(Math.abs(p[0]-l.x)<u*2.2&&Math.abs(p[1]-l.y)<u*1.1&&!D.marks.some(m=>Math.hypot(m.x-p[0],m.y-p[1])<u*1.2))return lightLabelEdit(sm,l);
+  const onT=isTm(ED.sel)&&(a=>a&&a.d<u*.7)(tmAt(D,p,ED.sel));if(sm&&!onT)for(const l of lightLabels(D,sm,u))if(Math.abs(p[0]-l.x)<u*2.2&&Math.abs(p[1]-l.y)<u*1.1&&!D.marks.some(m=>Math.hypot(m.x-p[0],m.y-p[1])<u*1.2))return lightLabelEdit(sm,l);
   const i=D.marks.findIndex(m=>Math.hypot(m.x-p[0],m.y-p[1])<u*1.2);
-  if(i<0&&isTm(ED.sel)){const a=tmAt(D,p);if(!a||a.d>u*1.6){ED.lsel=-1;edDraw();return toast(a?'Торкніться треку там, де буде модуль':'Спершу накресліть трек (кнопка ━)')}
-   push();const q=tmPt(a,Math.round(a.t*20)/20,tmL(ED.sel)),m={x:q[0],y:q[1],id:ED.sel};D.marks.push(m);ED.lsel=D.marks.length-1;edDraw();if(tmHit(D,m))toast('Модулі накладаються: посуньте пальцем');return}
+  if(i<0&&isTm(ED.sel)){const a=tmAt(D,p,ED.sel);if(!a||a.d>u*1.6){ED.lsel=-1;edDraw();const o=tmAt(D,p);return toast(o&&o.d<=u*1.6?`«${tmI(ED.sel).n}» сюди не підходить: це ${isNt(tmI(o.l.id))?'накладний':'демпферний'} трек`:a?'Торкніться треку там, де буде світильник':tmNo(ED.sel))}
+   push();const q=tmPt(a,Math.round(a.t*20)/20,tmL(ED.sel)),m={x:q[0],y:q[1],id:ED.sel};D.marks.push(m);ED.lsel=D.marks.length-1;edDraw();if(tmHit(D,m))toast('Світильники накладаються: посуньте пальцем');return}
   {const k=i<0?(D.lines||[]).findIndex(l=>dSeg(p,l.a,l.b)<u*.8):-1;if(k>=0){const l=D.lines[k];ED.mode='line';ED.lid=l.id;ED.lgs=l.g;ED.lsel=-1;edBars();return edDraw()}}
   if(i>=0){if(ED.lsel===i)return lightDist();ED.lsel=i}
   else if(ED.sel){push();const o=outline(D,16),r5=v=>Math.round(v*20)/20;let x=p[0],y=p[1];const L=ray(o,x,y,-1,0),T=ray(o,x,y,0,-1);
@@ -2862,7 +2868,7 @@ function v3data(){const D=V.D,r=V.r||{},sg=Math.sign(sgnArea(D.pts))||1,H=D.h||2
  const nis=(D.nis||[]).filter(c=>c.m==null||c.m==='n').map(c=>{const q=nisPts(D,c);if(q&&c.bk)q.bk=1;return q}).filter(Boolean),gars=gList(D).map(x=>[x,gGeo(D,x)]).filter(([,g])=>g&&g.t!=='open').map(([x,g])=>({q:g.q,w:g.w,a:g.P(g.E0(g.z+g.w/2),g.z+g.w/2),b:g.P(g.E1(g.z+g.w/2),g.z+g.w/2),n:[g.nx,g.ny],bk:x.c.bk?1:0,one:/^(uno|f4|sksingle|sksinglexl)$/.test(g.m)||g.m==='x'&&g.w<.08}));for(const g of segs)if(g.k==='niche')nis.push([g.a,g.b,[g.b[0]+g.ni[0]*.16,g.b[1]+g.ni[1]*.16],[g.a[0]+g.ni[0]*.16,g.a[1]+g.ni[1]*.16]]);
  const o=outline(D,20),hx=r.col&&r.col!==COL0?colHex(r):'';
  return{H,night:V.night,o,o2:outline(D,5),segs,ops,nis,gars,vs:D.vs,shk:D.shk,cuts:(D.cuts||[]).map(figPts),lvh:num(D.lvh)/100||.1,lv:(D.lv||[]).map(c=>c.t==='o'?{inner:offPoly(o,c.w)}:{p:figPts(c)}),
-  lines:(D.lines||[]).map(l=>{const q=it(l.id);return{md:tmOf(D,l).map(x=>({k:x.k,t:x.t,L:x.L})),a:l.a,b:l.b,k:isBr(l.id)?(brK(l.id)==='s'?'shafa':'brus'):kindOf(q)==='track'?(isNt(q)?'track':'dtrack'):'line'}}),marks:(D.marks||[]).filter(m=>!isTm(m.id)).map(m=>{const q=it(m.id);return{x:m.x,y:m.y,k:/тарілк/i.test(q&&q.n||'')?'plate':kindOf(q),r:(ventD(q)||.1)/2}}),
+  lines:(D.lines||[]).map(l=>{const q=it(l.id);return{old:kindOf(q)==='track'&&tmOld(q),md:tmOf(D,l).map(x=>({k:x.k,t:x.t,L:x.L})),a:l.a,b:l.b,k:isBr(l.id)?(brK(l.id)==='s'?'shafa':'brus'):kindOf(q)==='track'?(isNt(q)?'track':'dtrack'):'line'}}),marks:(D.marks||[]).filter(m=>!isTm(m.id)).map(m=>{const q=it(m.id);return{x:m.x,y:m.y,k:/тарілк/i.test(q&&q.n||'')?'plate':kindOf(q),r:(ventD(q)||.1)/2}}),
   gloss:/глян|lak|лак/.test(V.cn)?'gl':/сатин/.test(V.cn)?'sat':'mat',col:hx?'#'+hx.replace('#',''):'#fafaf8',wall:S.v3w||'#ece7df',floor:S.v3f||'oak'}}
 async function v3start(){const v=V;try{await r3load();if(V!==v)return;R3D.init($('#v3g'),()=>{if(V){V.gl=false;v3ui(false);draw3d()}});v3ui(true);V.gl=true;const b=R3D.show(v3data(),true);v3hint(b)}catch(e){if(V===v){V.gl=false;v3ui(false);draw3d()}}}
 const v3hint=b=>{$('#v3i').textContent=V.night&&!b.hasL?'Світла ще немає — додайте світильники або лінії на кресленні':'Кружок — ходити, палець по екрану — дивитися'};
@@ -2924,8 +2930,9 @@ function draw3d(){if(V.gl){try{v3hint(R3D.show(v3data()));return}catch(e){V.gl=f
   if(isBr(l.id)){const ex=dx/len*w,ey=dy/len*w;poly(q.map((t,i)=>i===0||i===3?[t[0]-ex,t[1]-ey,t[2]]:[t[0]+ex,t[1]+ey,t[2]]),brK(l.id)==='s'?(N?'#24272c':'#aeb3ba'):N?'#3a2c20':'#8b5e34');continue}
   const md=k==='track'?tmOf(D,l):[];if(md.length){poly(q,'#1b1d22');const ux=dx/len,uy=dy/len;for(const m of md){const x=l.a[0]+ux*m.t,y=l.a[1]+uy*m.t;if(m.k==='tspot'){poly(circ(x,y,z0-0.06,0.03,10),'#2b2e35');if(N)glow(x,y,z0-0.06,0.6,'255,230,180',.35);continue}
     const e=.65,h=m.L/2,A=[x-ux*h,y-uy*h],B=[x+ux*h,y+uy*h];poly([[A[0]+nx*e,A[1]+ny*e,z0],[B[0]+nx*e,B[1]+ny*e,z0],[B[0]-nx*e,B[1]-ny*e,z0],[A[0]-nx*e,A[1]-ny*e,z0]],N?'#fffdf0':'#ffffff');if(N)glow(x,y,z0,.6,'255,245,215',.3)}continue}
-  if(k==='track'&&!isNt(it)){poly(q,'#1b1d22');for(const[a,b]of dtS(len)){const P=t=>[l.a[0]+dx*t,l.a[1]+dy*t],A=P(a),B=P(b),e=.65;poly([[A[0]+nx*e,A[1]+ny*e,z0],[B[0]+nx*e,B[1]+ny*e,z0],[B[0]-nx*e,B[1]-ny*e,z0],[A[0]-nx*e,A[1]-ny*e,z0]],N?'#fffdf0':'#ffffff');if(N)for(let j=0;j<=4;j++){const c=P(a+(b-a)*j/4);glow(c[0],c[1],z0,.35,'255,245,215',.14)}}}
-  else if(k==='track'){poly(q,'#1b1d22');const n=Math.max(1,Math.floor(len/0.6));for(let j=0;j<n;j++){const t=(j+.5)/n,x=l.a[0]+dx*t,y=l.a[1]+dy*t;poly(circ(x,y,z0-0.06,0.03,10),'#2b2e35');if(N)glow(x,y,z0-0.06,0.6,'255,230,180',.35)}}
+  if(k==='track'&&tmOld(it)&&!isNt(it)){poly(q,'#1b1d22');for(const[a,b]of dtS(len)){const P=t=>[l.a[0]+dx*t,l.a[1]+dy*t],A=P(a),B=P(b),e=.65;poly([[A[0]+nx*e,A[1]+ny*e,z0],[B[0]+nx*e,B[1]+ny*e,z0],[B[0]-nx*e,B[1]-ny*e,z0],[A[0]-nx*e,A[1]-ny*e,z0]],N?'#fffdf0':'#ffffff');if(N)for(let j=0;j<=4;j++){const c=P(a+(b-a)*j/4);glow(c[0],c[1],z0,.35,'255,245,215',.14)}}}
+  else if(k==='track'&&tmOld(it)){poly(q,'#1b1d22');const n=Math.max(1,Math.floor(len/0.6));for(let j=0;j<n;j++){const t=(j+.5)/n,x=l.a[0]+dx*t,y=l.a[1]+dy*t;poly(circ(x,y,z0-0.06,0.03,10),'#2b2e35');if(N)glow(x,y,z0-0.06,0.6,'255,230,180',.35)}}
+  else if(k==='track')poly(q,'#1b1d22');
   else{poly(q,N?'#fffdf0':'#ffffff','#c9ccd3',.8);if(N){const n=Math.max(2,Math.ceil(len/0.25));for(let j=0;j<=n;j++)glow(l.a[0]+dx*j/n,l.a[1]+dy*j/n,z0,0.35,'255,245,215',.14)}}}
  // lights on ceiling
  const pl=pal();
@@ -3001,6 +3008,7 @@ $('#edA').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b||!ED)retu
  if(a==='grid')return lightCalc(true);
  if(a==='row')return lightRow();
  if(a==='tmrow')return tmRow();
+ if(a==='tmadd'){ED.mode='light';ED.sel=b.dataset.id;ED.lgrp=null;ED.lgs=null;ED.lg=null;ED.lstart=null;ED.lsel=-1;ED.ladd=false;edBars();edDraw();return toast('Торкніться треку там, де буде світильник')}
  if(a==='rstop'){ED.lrow=null;edBars();return edDraw()}
  if(a==='vs'||a==='shk'){push();D[a]=D[a]==='b'?'w':'b';edBars();return edDraw()}
  if(a==='gt'){const x=gSel(),t=b.dataset.g;ED.gt=t;if(!x){edBars();return edDraw()}if(gGeo(D,x).t===t)return;return gEdit(x,t)}
@@ -3010,7 +3018,7 @@ $('#edA').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b||!ED)retu
  if(a==='odel'){if(ED.osel<0)return;push();D.ops.splice(ED.osel,1);ED.osel=-1;edBars();return edDraw()}
  if(a==='dist')return lightDist();
  if(a==='del'){if(ED.lsel<0)return toast('Спочатку торкніться світильника');push();D.marks.splice(ED.lsel,1);ED.lsel=-1;return edDraw()}
- if(a==='center'){const m=D.marks[ED.lsel];if(!m)return toast('Спочатку торкніться світильника');if(isTm(m.id))return toast('Модуль стоїть на треку: тягніть його вздовж');const c=centroid(outline(D,16));push();m.x=r3(c[0]);m.y=r3(c[1]);return edDraw()}
+ if(a==='center'){const m=D.marks[ED.lsel];if(!m)return toast('Спочатку торкніться світильника');if(isTm(m.id))return toast('Світильник стоїть на треку: тягніть його вздовж');const c=centroid(outline(D,16));push();m.x=r3(c[0]);m.y=r3(c[1]);return edDraw()}
  if(a==='all')return profPick(D.pts.map((_,i)=>i));
  if(a==='cstop'){ED.cdraw=null;edBars();return edDraw()}
  if(a==='cdel'){if(ED.nsel>=0&&D.nis&&D.nis[ED.nsel]){push();D.nis.splice(ED.nsel,1);ED.nsel=-1;return edDraw()}if(!(ED.csel>=0)||!D.cuts||!D.cuts[ED.csel])return toast('Спочатку торкніться вирізу або ніші');push();D.cuts.splice(ED.csel,1);ED.csel=-1;return edDraw()}
@@ -3327,7 +3335,7 @@ const clRow=h=>{const c=h.client||{};return{id:h.id,org_id:CL.org,client_name:c.
 async function clSync(manual){if(!CL.tok)return;if(clRun){clAgain=true;return}clRun=true;clAgain=false;let up=0,down=0;
  try{if(!CL.org||manual)await clHello();if(CL.org)fbSync();if(!CL.org){if(manual)toast(CL.pend?'Очікує підтвердження власника':'Немає доступу до фірми');return}
   if(CL.role==='owner')CL.lim=null;else try{const q=await sb('/rest/v1/settings?select=data&org_id=eq.'+CL.org),sd=q&&q[0]&&q[0].data||{},l=sd.lim,on=k=>!!(sd[k]&&sd[k][CL.tok.uid]);if(['glc','nag','rul'].filter(k=>{const v=on(k),c=v!==!!CL[k];CL[k]=v;return c}).length){clSave();clUI()}const v=l&&l[CL.tok.uid]||null;
-   if(JSON.stringify(v)!==JSON.stringify(CL.lim||null)){CL.lim=v;clSave();if(ED){const c=pal().find(x=>x.id===ED.sel);if(!c||!vis(c))ED.sel=(pal().find(vis)||{}).id;edBars()}}}catch(e){}
+   if(JSON.stringify(v)!==JSON.stringify(CL.lim||null)){CL.lim=v;clSave();tmSetUI();if(!$('#rooms').contains(document.activeElement))rRooms();if(ED){const c=pal().find(x=>x.id===ED.sel);if(!c||!vis(c))ED.sel=(pal().find(vis)||{}).id;edBars()}}}catch(e){}
   /* 1) підтягнути зміни з хмари */
   let got=[];for(let pg=0;pg<50;pg++){const q='/rest/v1/estimates?select=id,saved,deleted,data,updated_at,created_by&org_id=eq.'+CL.org+(CL.role==='measurer'?'&created_by=eq.'+CL.tok.uid:'')+(CL.cur?'&updated_at=gt.'+encodeURIComponent(CL.cur):'')+'&order=updated_at.asc&limit=500';
    const rows=await sb(q);got=got.concat(rows);if(rows.length)CL.cur=rows[rows.length-1].updated_at;if(rows.length<500)break}
@@ -3365,8 +3373,8 @@ $('#hwho').onclick=e=>{const b=e.target.closest('button');if(!b)return;hwho=b.da
 /* власник вибирає, що замірник бачить у «Світлі» й «Профілі». Зберігається в settings.data.lim[<id людини>] */
 async function limDlg(uid,nm){const get=async()=>(await sb('/rest/v1/settings?select=data,saved&org_id=eq.'+CL.org))[0]||null;
  const o=await get(),l=o&&o.data&&o.data.lim&&o.data.lim[uid]||{},off=it=>(l.h||[]).includes(it.id)||(l.n||[]).includes(it.n);
- const G=[...LGRP.map(([g,n])=>[n,pal().filter(it=>grpOf(it)===g)]),['━ Лінії',lineIt().filter(it=>!isBr(it.id))],['▬ Профіль, брус, ніша під шафу',[...lineIt().filter(it=>isBr(it.id)),...wallIt()]]],F=[{t:'note',l:'Зніміть галочку з того, чого замірник не має бачити.'}],A=[];
- for(const[n,L]of G){if(!L.length)continue;F.push({t:'note',l:n});for(const it of L){A.push(it);F.push({k:'i'+(A.length-1),l:it.n,t:'check',v:!off(it)})}}
+ const G=[...LGRP.map(([g,n])=>[n,pal().filter(it=>grpOf(it)===g)]),['━ Лінії',lineIt().filter(it=>!isBr(it.id))],['▤ Гардина',[garI]],['▬ Профіль, брус, ніша під шафу',[...lineIt().filter(it=>isBr(it.id)),...wallIt().filter(it=>!isKn(it))]]],F=[{t:'note',l:'Зніміть галочку з того, чого замірник не має бачити.'}],A=[];
+ for(const[n,L]of G){if(!L.length)continue;F.push({t:'note',l:n});for(const it of L){A.push(it);F.push({k:'i'+(A.length-1),l:it===garI?'Гардина й ніша під карниз':it.n,t:'check',v:!off(it)})}}
  const f=await form('Що бачить: '+nm,F);if(!f)return false;
  const H0=A.filter((it,i)=>!f['i'+i]),c=await get(),d=c&&c.data||{},lim={...(d.lim||{})};if(H0.length)lim[uid]={h:H0.map(x=>x.id),n:H0.map(x=>x.n)};else delete lim[uid];
  const q=await sb('/rest/v1/settings?on_conflict=org_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({org_id:CL.org,data:{...d,lim},saved:Math.max(Date.now(),(c&&+c.saved||0)+1)})});
@@ -3751,7 +3759,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7test-v140';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7test-v141';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7test-v','')/100).toFixed(2)+' (тест)';
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7test-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7test'))await caches.delete(k)}catch(e){}
