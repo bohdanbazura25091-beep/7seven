@@ -924,7 +924,7 @@ function dictOff(){if(dictRec){try{dictRec.abort()}catch(e){}dictRec=null}}
 /* DG — діагоналі, які вже є; повертає функцію зі списком надиктованих діагоналей */
 function dictUI(n,W,DG){const f=$('#dlgLf'),ins=[...f.querySelectorAll('input[data-k]')];let dgs=[],bad=0;if(ins.length<2)return()=>[];
  const box=document.createElement('div');box.className='dct';
- box.innerHTML=`<div class="dctl">🎤 Сказати голосом</div><div class="fmic"><textarea rows="2" autocomplete="off" placeholder="Наприклад: чотириста п'ять, двісті десять, сто п'ятдесят…"></textarea>${SR&&!S.noVoice?'<button type="button" class="mic" aria-label="Слухати">🎤</button>':''}</div><div class="dcth">Торкніться поля й натисніть мікрофон на клавіатурі. Кажіть довжини по черзі, від стіни ${W(0)}. Після паузи можна диктувати далі: нові числа підуть у наступні стіни. «${W(1)} двісті десять» або «друга двісті десять» — саме в цю стіну.${n>=4?' «Діагональ '+LET(0)+LET(2)+' чотириста» — діагональ.':''} Нічого не зміниться, доки не натиснете OK.</div><div class="dctr"></div>`;
+ box.innerHTML=`<div class="dctl">🎤 Сказати голосом</div><div class="fmic"><textarea rows="2" autocomplete="off" placeholder="По черзі: 400, 300… або «${W(1)} 240»"></textarea>${SR&&!S.noVoice?'<button type="button" class="mic" aria-label="Слухати">🎤</button>':''}</div><div class="dctr"></div>`;
  const us=f.querySelector('.useg');if(us)us.after(box);else f.prepend(box);const ta=box.querySelector('textarea'),res=box.querySelector('.dctr'),mb=box.querySelector('.mic');
  ins.forEach(x=>{if(x.value.trim())x.dataset.pre=1;x.addEventListener('input',()=>{x.dataset.man=1;x.classList.remove('dv')})});
  const run=()=>{const it=dictParse(ta.value,n);
@@ -2513,7 +2513,7 @@ function sizeChips(){const D=ED.D,el=$('#edS'),p=D.pts,n=p.length,sg=D.closed?n:
   b.push(`<button type="button" class="${!m?'q':au[i]?'au':''}" data-sw="${i}" title="${au[i]?'Підлаштовується під протилежну стіну, доки не введете вручну':''}">${w} ${au[i]?'≈':''}${v}${pit?` · <span style="color:${pc}">${esc(pit.n)}</span>`:''}</button>`)}
  if(D.closed&&n>=4&&ED.mode!=='prof'){for(const d of D.diag)b.push(`<button type="button" class="dg" data-sd="${d.a},${d.b}">${LET(d.a)}${LET(d.b)} ${cm(d.L)}</button>`);
   for(let j=2;j<n-1;j++)if(b.every(x=>!x.includes('data-sw')||!x.includes('class="q"'))&&!D.diag.some(d=>(d.a===0&&d.b===j)||(d.a===j&&d.b===0)))b.push(`<button type="button" class="ap" data-sd="0,${j}" title="Орієнтовно за кресленням. Торкніться, щоб ввести виміряну">${LET(0)}${LET(j)} ≈${cm(Math.hypot(p[j][0]-p[0][0],p[j][1]-p[0][1]))}</button>`)}
- if(D.closed&&n>=3&&ED.mode==='wall')b.push('<button type="button" class="dg" data-sall>🎤 Розміри голосом</button>');
+ if(D.closed&&n>=3&&ED.mode==='wall'){const q=p.some((_,i)=>D.len[i]==null);/* поки є «?» — кнопка першою, далі в кінці */b[q?'unshift':'push']('<button type="button" class="dg" data-sall>🎤 Розміри голосом</button>')}
  el.innerHTML=b.join('');el.classList.remove('hide')}
 $('#edS').onclick=e=>{if(e.target.closest('[data-sall]'))return allLens(false,true);const w=e.target.closest('[data-sw]'),d=e.target.closest('[data-sd]'),pp=e.target.closest('[data-sp]');if(pp)return profPick([+pp.dataset.sp]);
  if(w)return wallDlg(+w.dataset.sw);if(d){const[a,b]=d.dataset.sd.split(',').map(Number);return diagDlg(a,b)}};
@@ -3655,7 +3655,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v132';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7seven-v134';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7seven-v','')/100).toFixed(2);
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
