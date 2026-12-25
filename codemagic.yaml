@@ -1,0 +1,15 @@
+# Запасна збірка для iPhone / iPad на codemagic.io, коли в GitHub немає вільних Mac. Запускається лише вручну: Start new build.
+# Змінні (Environment variables, група appstore, усі Secret): ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8
+workflows:
+  testflight:
+    name: iPhone → TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      groups: [appstore]
+      vars:
+        TEAM_ID: X3FSZY45WH
+      xcode: latest
+    scripts:
+      - name: Зібрати й надіслати в TestFlight
+        script: KEY_ID="$ASC_KEY_ID" ISSUER="$ASC_ISSUER_ID" P8="$ASC_KEY_P8" bash ios/testflight.sh
