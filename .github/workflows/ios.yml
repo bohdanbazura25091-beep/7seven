@@ -58,8 +58,12 @@ jobs:
   # не чекає на симулятори: черга на Mac буває довгою, а TestFlight бачать лише свої. Перед публікацією в App Store дочекатися зеленого test
   testflight:
     if: contains(github.event.head_commit.message, '[testflight]')
-    runs-on: macos-latest
+    # дві черги одразу: відправить та, де раніше знайдеться вільний Mac
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { include: [{ mac: macos-latest, n: 1 }, { mac: macos-15-intel, n: 2 }] }
     env:
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -74,11 +78,13 @@ jobs:
           [ -n "$P8" ] && [ -n "$TEAM_ID" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER" ] || { echo "::error::Не додано секрети Apple"; exit 1; }
           K="$RUNNER_TEMP/AuthKey.p8"; printf '%s\n' "$P8" > "$K"
           A="-allowProvisioningUpdates -authenticationKeyPath $K -authenticationKeyID $KEY_ID -authenticationKeyIssuerID $ISSUER"
+          # Apple приймає лише збірки з новим SDK — беремо найновіший Xcode (не beta), який є на машині
+          X=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"
           xcodebuild -version
           # помилку показуємо анотацією — її видно без перегляду журналу
           run() { "$@" > x.log 2>&1 && { tail -5 x.log; return 0; }; tail -60 x.log; grep -iE "error[: ]" x.log | sort -u | head -8 | while read -r l; do echo "::error::$l"; done; return 1; }
-          run xcodebuild archive -project ios/Kreslyarka.xcodeproj -scheme Kreslyarka -destination 'generic/platform=iOS' -archivePath app.xcarchive DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }} $A
+          run xcodebuild archive -project ios/Kreslyarka.xcodeproj -scheme Kreslyarka -destination 'generic/platform=iOS' -archivePath app.xcarchive DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }}.${{ matrix.n }} $A
           run xcodebuild -exportArchive -archivePath app.xcarchive -exportOptionsPlist ios/ExportOptions.plist -exportPath out $A
-          echo "::notice::Надіслано в TestFlight: збірка ${{ github.run_number }}"
+          echo "::notice::Надіслано в TestFlight: збірка ${{ github.run_number }}.${{ matrix.n }}"
       - if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
