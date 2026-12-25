@@ -18,6 +18,7 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private let site = Site()
     private let notices = Notices()
     private let laser = Laser()
+    private let voice = Voice()
     private var checked = Date.distantPast
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
@@ -58,9 +59,13 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
             low.leadingAnchor.constraint(equalTo: view.leadingAnchor), low.trailingAnchor.constraint(equalTo: view.trailingAnchor)])
         notices.opened = { [weak self] h in self?.emit(["e": "nt", "h": h]) }
         laser.send = { [weak self] o in DispatchQueue.main.async { self?.emit(o) } }
+        voice.send = { [weak self] o in self?.emit(o) }
+        NotificationCenter.default.addObserver(self, selector: #selector(voiceOff), name: UIApplication.didEnterBackgroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(quietCheck), name: UIApplication.didBecomeActiveNotification, object: nil)
         load()
     }
+
+    @objc private func voiceOff() { voice.stop(keep: true, tell: true) }
 
     /// подія для сторінки: window.__app.ev(…). Сторінка ще вантажиться — подія чекає
     private var ready = false, queue: [[String: Any]] = []
@@ -70,7 +75,7 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
         web.evaluateJavaScript("window.__app&&window.__app.ev(\(s))", completionHandler: nil)
     }
 
-    private func load() { ready = false; web.load(URLRequest(url: Site.home)) }
+    private func load() { voice.stop(keep: false, tell: false); ready = false; web.load(URLRequest(url: Site.home)) }
 
     // MARK: нові версії
     /// тихо, не частіше ніж раз на годину; докачане вмикається з наступного запуску
@@ -138,6 +143,9 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
         case "low": paintLow(dark: o["dark"] as? Bool ?? false); reply(true, nil)
         case "upd": loudCheck(); reply(true, nil)
         case "can": reply(["lidar": RoomScan.ready], nil)
+        case "sr":
+            if o["op"] as? String == "start" { voice.start(o["lang"] as? String ?? "uk-UA") { reply($0 ?? "ok", nil) } }
+            else { voice.stop(keep: o["keep"] as? Bool ?? false, tell: true); reply("ok", nil) }
         case "ntAsk": notices.ask { reply($0, nil) }
         case "notify": notices.set(o["list"] as? [[String: Any]] ?? []); reply(true, nil)
         case "bt":

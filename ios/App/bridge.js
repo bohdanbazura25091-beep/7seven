@@ -38,7 +38,32 @@
 
   /* можливості застосунку, яких немає в браузері (з v 1.31): нагадування, Bluetooth, сканування кімнати. Події з iOS приходять у on(o) */
   var wait = [], on = null;
-  window.__app = { can: ['nt', 'bt', 'scan'], call: call, ev: function (o) { if (on) on(o); else wait.push(o); }, listen: function (f) { on = f; wait.splice(0).forEach(f); } };
+  window.__app = { can: ['nt', 'bt', 'scan', 'sr'], call: call, ev: function (o) { if (o.e === 'sr') heard(o); else if (on) on(o); else wait.push(o); }, listen: function (f) { on = f; wait.splice(0).forEach(f); } };
+
+  /* голос: розпізнавання iOS під виглядом звичайного webkitSpeechRecognition — у вбудованій сторінці iOS його немає */
+  var rec = null;
+  function Rec() { this.lang = 'uk-UA'; }
+  function fire(r, n, e) { if (typeof r[n] === 'function') r[n](e || {}); }
+  function bye(r) { if (rec === r) rec = null; if (!r.over) { r.over = true; fire(r, 'onend'); } }
+  function heard(o) {
+    var r = rec; if (!r) return;
+    if (o.k === 'text') {
+      var a = [{ transcript: o.s, confidence: 1 }]; a.isFinal = !!o.f;
+      if (o.f || r.interimResults) fire(r, 'onresult', { resultIndex: 0, results: [a] });
+      if (o.f && !r.continuous) r.stop();
+    } else if (o.k === 'err') fire(r, 'onerror', { error: o.m }); else if (o.k === 'end') bye(r);
+  }
+  Rec.prototype.start = function () {
+    var r = this; if (rec && rec !== r) { var p = rec; rec = null; bye(p); }
+    rec = r; r.over = false;
+    call({ t: 'sr', op: 'start', lang: r.lang || 'uk-UA' }).then(function (x) {
+      if (rec !== r) { if (!rec) call({ t: 'sr', op: 'stop' }); return; }
+      if (x === 'ok') fire(r, 'onstart'); else { fire(r, 'onerror', { error: x }); bye(r); }
+    }, function () { fire(r, 'onerror', { error: 'audio-capture' }); bye(r); });
+  };
+  Rec.prototype.stop = function () { if (rec === this) call({ t: 'sr', op: 'stop', keep: true }); };
+  Rec.prototype.abort = function () { if (rec !== this) return; rec = null; call({ t: 'sr', op: 'stop' }); bye(this); };
+  def(window, 'webkitSpeechRecognition', Rec); def(window, 'SpeechRecognition', Rec);
 
   /* смуга під меню (біля нижньої риски iPhone) — у темі креслярки */
   var mq = window.matchMedia('(prefers-color-scheme: dark)'), was = null;

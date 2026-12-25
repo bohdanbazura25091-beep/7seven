@@ -860,10 +860,10 @@ function shapeTpl(k,d){const R=v=>Math.round(v*1e4)/1e4;
 /* коли без розміру лишилась одна стіна — вона рахується сама й позначається «≈» */
 function autoLast(D){const n=D.pts.length,U=[];for(let i=0;i<n;i++)if(D.len[i]==null)U.push(i);if(U.length!==1)return;const i=U[0],a=D.pts[i],b=D.pts[(i+1)%n];
  D.len[i]=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*1e4)/1e4;D.au=D.au||{};D.au[i]=1;toast(`Остання стіна ${LET(i)}${LET((i+1)%n)} — ${cm(D.len[i])} ${UN()} (пораховано)`)}
-async function allLens(sq,ex){const D=ED.D,n=D.pts.length,W=i=>LET(i)+LET((i+1)%n),au0=D.au||{};
+async function allLens(sq,ex,vo){const D=ED.D,n=D.pts.length,W=i=>LET(i)+LET((i+1)%n),au0=D.au||{};
  const pv=i=>ex&&D.len&&D.len[i]!=null&&!au0[i]?cm(D.len[i]).replace(/\s/g,''):'';
  const fp=form(sq?'Розміри стін, см (досить двох)':'Розміри стін, см',D.pts.map((_,i)=>({k:'w'+i,l:sq&&i>1?`Стіна ${W(i)} (порожньо — як ${W(i-2)})`:`Стіна ${W(i)}`,v:pv(i)})));
- const dgOf=dictUI(n,W,D.diag),f=await fp;dictOff();if(!f)return;
+ const dgOf=dictUI(n,W,D.diag,vo),f=await fp;dictOff();if(!f)return;
  const nd=dgOf(),L={};for(let i=0;i<n;i++){const v=inU(f['w'+i]);if(v>0)L[i]=v}
  const au={};if(sq)for(let i=0;i<4;i++)if(L[i]==null&&L[(i+2)%4]!=null){L[i]=L[(i+2)%4];au[i]=1}
  push();D.len=L;D.au=au;let un=0;for(let k=0;k<n;k++)if(L[k]==null)un++;
@@ -922,9 +922,9 @@ function dictParse(t,n){t=String(t||'').toLowerCase().replace(/[’ʼ`]/g,"'").r
 let dictRec=null;
 function dictOff(){if(dictRec){try{dictRec.abort()}catch(e){}dictRec=null}}
 /* DG — діагоналі, які вже є; повертає функцію зі списком надиктованих діагоналей */
-function dictUI(n,W,DG){const f=$('#dlgLf'),ins=[...f.querySelectorAll('input[data-k]')];let dgs=[],bad=0;if(ins.length<2)return()=>[];
+function dictUI(n,W,DG,vo){const f=$('#dlgLf'),ins=[...f.querySelectorAll('input[data-k]')];let dgs=[],bad=0;if(ins.length<2)return()=>[];
  const box=document.createElement('div');box.className='dct';
- box.innerHTML=`<div class="dctl">🎤 Сказати голосом</div><div class="fmic"><textarea rows="2" autocomplete="off" placeholder="По черзі: 400, 300… або «${W(1)} 240»"></textarea>${SR&&!S.noVoice?'<button type="button" class="mic" aria-label="Слухати">🎤</button>':''}</div><div class="dctr"></div>`;
+ box.innerHTML=`<div class="dctl">Сказати голосом</div><div class="fmic"><textarea rows="2" autocomplete="off" placeholder="${SR&&(vo||!S.noVoice)?'':'Мікрофон — на клавіатурі. '}По черзі: 400, 300… або «${W(1)} 240»"></textarea>${SR&&(vo||!S.noVoice)?'<button type="button" class="mic" aria-label="Слухати">🎤</button>':''}</div><div class="dctr"></div>`;
  const us=f.querySelector('.useg');if(us)us.after(box);else f.prepend(box);const ta=box.querySelector('textarea'),res=box.querySelector('.dctr'),mb=box.querySelector('.mic');
  ins.forEach(x=>{if(x.value.trim())x.dataset.pre=1;x.addEventListener('input',()=>{x.dataset.man=1;x.classList.remove('dv')})});
  const run=()=>{const it=dictParse(ta.value,n);
@@ -941,11 +941,13 @@ function dictUI(n,W,DG){const f=$('#dlgLf'),ins=[...f.querySelectorAll('input[da
   res.innerHTML=(got.length?got.join(' · ')+' '+UN():ta.value.trim()?'Чисел не знайдено':'')+(xs.length?`<div class="dctx">Зайве (стін лише ${n}): ${xs.map(esc).join(', ')}</div>`:'')+(bad?`<div class="dctx">Не розібрав, яка це діагональ. Скажіть, наприклад: «діагональ ${LET(0)}${LET(2)} чотириста»</div>`:'')};
  ta.addEventListener('input',run);f.addEventListener('click',e=>{if(e.target.closest('[data-un]'))setTimeout(show,0)});
  if(mb)mb.onclick=e=>{e.preventDefault();if(dictRec){dictOff();mb.classList.remove('on');return}
-  const r=new SR();r.lang='uk-UA';r.continuous=true;r.interimResults=false;dictRec=r;mb.classList.add('on');
-  r.onresult=ev=>{for(let k=ev.resultIndex;k<ev.results.length;k++)if(ev.results[k].isFinal){const s=ev.results[k][0].transcript.trim();if(s){ta.value=(ta.value.trim()?ta.value.trim()+', ':'')+s;run()}}};
-  r.onerror=ev=>{if(ev.error==='not-allowed')toast('Дозвольте мікрофон для цього сайту');else if(ev.error!=='aborted'&&ev.error!=='no-speech')toast('Мікрофон недоступний: скористайтесь мікрофоном на клавіатурі')};
-  r.onend=()=>{mb.classList.remove('on');if(dictRec===r)dictRec=null};
-  try{r.start()}catch(er){mb.classList.remove('on');dictRec=null}}
+  const r=new SR();r.lang='uk-UA';r.continuous=true;r.interimResults=!!APPX;dictRec=r;let base=ta.value.trim();const lab=box.querySelector('.dctl');mb.classList.add('on');mb.textContent='■';lab.textContent='Слухаю… Кажіть розміри';if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
+  r.onresult=ev=>{let it='';for(let k=ev.resultIndex;k<ev.results.length;k++){const t=ev.results[k][0].transcript.trim();if(!t)continue;if(ev.results[k].isFinal)base=(base?base+', ':'')+t;else it+=' '+t}ta.value=base+(it?(base?',':'')+it:'');run()};ta.addEventListener('input',()=>{base=ta.value.trim()});
+  r.onerror=ev=>{if(ev.error==='not-allowed')toast(APPX?'Дозвольте: Налаштування iPhone → 7Seven → Мікрофон і Розпізнавання мовлення':'Дозвольте мікрофон для цього сайту');else if(ev.error!=='aborted'&&ev.error!=='no-speech')toast('Мікрофон недоступний: скористайтесь мікрофоном на клавіатурі')};
+  const off=()=>{mb.classList.remove('on');mb.textContent='🎤';lab.textContent='Сказати голосом'};r.onend=()=>{if(dictRec===r)dictRec=null;if(!dictRec)off()};
+  try{r.start()}catch(er){off();dictRec=null}};
+ /* «Розміри голосом»: одразу слухаємо; де розпізнавання немає — курсор у поле, там клавіатура з мікрофоном */
+ if(vo){if(mb)mb.click();else ta.focus()}
  return()=>dgs}
 function pickBtns(title,L){return new Promise(res=>{const d=$('#dlgL');$('#dlgLt').textContent=title;
  $('#dlgLf').innerHTML=`<div class="shp">${L.map(([k,n,ic])=>`<button type="button" data-k2="${k}"><svg viewBox="0 0 40 40">${ic}</svg>${n}</button>`).join('')}</div>`;
@@ -2515,7 +2517,7 @@ function sizeChips(){const D=ED.D,el=$('#edS'),p=D.pts,n=p.length,sg=D.closed?n:
   for(let j=2;j<n-1;j++)if(b.every(x=>!x.includes('data-sw')||!x.includes('class="q"'))&&!D.diag.some(d=>(d.a===0&&d.b===j)||(d.a===j&&d.b===0)))b.push(`<button type="button" class="ap" data-sd="0,${j}" title="Орієнтовно за кресленням. Торкніться, щоб ввести виміряну">${LET(0)}${LET(j)} ≈${cm(Math.hypot(p[j][0]-p[0][0],p[j][1]-p[0][1]))}</button>`)}
  if(D.closed&&n>=3&&ED.mode==='wall'){const q=p.some((_,i)=>D.len[i]==null);/* поки є «?» — кнопка першою, далі в кінці */b[q?'unshift':'push']('<button type="button" class="dg" data-sall>🎤 Розміри голосом</button>')}
  el.innerHTML=b.join('');el.classList.remove('hide')}
-$('#edS').onclick=e=>{if(e.target.closest('[data-sall]'))return allLens(false,true);const w=e.target.closest('[data-sw]'),d=e.target.closest('[data-sd]'),pp=e.target.closest('[data-sp]');if(pp)return profPick([+pp.dataset.sp]);
+$('#edS').onclick=e=>{if(e.target.closest('[data-sall]'))return allLens(false,true,true);const w=e.target.closest('[data-sw]'),d=e.target.closest('[data-sd]'),pp=e.target.closest('[data-sp]');if(pp)return profPick([+pp.dataset.sp]);
  if(w)return wallDlg(+w.dataset.sw);if(d){const[a,b]=d.dataset.sd.split(',').map(Number);return diagDlg(a,b)}};
 /* вибір профілю для стін списком: «Стандартний» або позиція типу «стіна» з прайсу */
 /* профіль, вибраний унизу (з v 1.10), ставиться одразу; не вибрано — вікно зі списком, як раніше */
@@ -3655,7 +3657,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v134';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7seven-v135';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7seven-v','')/100).toFixed(2);
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
