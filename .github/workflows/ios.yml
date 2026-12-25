@@ -74,7 +74,11 @@ jobs:
           [ -n "$P8" ] && [ -n "$TEAM_ID" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER" ] || { echo "::error::Не додано секрети Apple"; exit 1; }
           K="$RUNNER_TEMP/AuthKey.p8"; printf '%s\n' "$P8" > "$K"
           A="-allowProvisioningUpdates -authenticationKeyPath $K -authenticationKeyID $KEY_ID -authenticationKeyIssuerID $ISSUER"
-          xcodebuild archive -project ios/Kreslyarka.xcodeproj -scheme Kreslyarka -destination 'generic/platform=iOS' -archivePath app.xcarchive DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }} $A
-          xcodebuild -exportArchive -archivePath app.xcarchive -exportOptionsPlist ios/ExportOptions.plist -exportPath out $A
+          xcodebuild -version
+          # помилку показуємо анотацією — її видно без перегляду журналу
+          run() { "$@" > x.log 2>&1 && { tail -5 x.log; return 0; }; tail -60 x.log; grep -iE "error[: ]" x.log | sort -u | head -8 | while read -r l; do echo "::error::$l"; done; return 1; }
+          run xcodebuild archive -project ios/Kreslyarka.xcodeproj -scheme Kreslyarka -destination 'generic/platform=iOS' -archivePath app.xcarchive DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }} $A
+          run xcodebuild -exportArchive -archivePath app.xcarchive -exportOptionsPlist ios/ExportOptions.plist -exportPath out $A
+          echo "::notice::Надіслано в TestFlight: збірка ${{ github.run_number }}"
       - if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
