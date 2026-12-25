@@ -924,7 +924,7 @@ function dictOff(){if(dictRec){try{dictRec.abort()}catch(e){}dictRec=null}}
 /* DG — діагоналі, які вже є; повертає функцію зі списком надиктованих діагоналей */
 function dictUI(n,W,DG){const f=$('#dlgLf'),ins=[...f.querySelectorAll('input[data-k]')];let dgs=[],bad=0;if(ins.length<2)return()=>[];
  const box=document.createElement('div');box.className='dct';
- box.innerHTML=`<div class="dctl">🎤 Сказати голосом</div><div class="fmic"><textarea rows="2" autocomplete="off" placeholder="Наприклад: чотириста п'ять, двісті десять, сто п'ятдесят…"></textarea>${SR&&!S.noVoice?'<button type="button" class="mic" aria-label="Слухати">🎤</button>':''}</div><div class="dcth">Торкніться поля й натисніть мікрофон на клавіатурі. Кажіть довжини по черзі, від стіни ${W(0)}. Після паузи можна диктувати далі: нові числа підуть у наступні стіни. «${W(1)} двісті десять» або «друга двісті десять» — саме в цю стіну.${n>=4?' «Діагональ '+LET(0)+LET(2)+' чотириста» — діагональ.':''} Нічого не зміниться, доки не натиснете OK.</div><div class="dctr"></div>`;
+ box.innerHTML=`<div class="dctl">🎤 Сказати голосом</div><div class="fmic"><textarea rows="2" autocomplete="off" placeholder="По черзі: 400, 300… або «${W(1)} 240»"></textarea>${SR&&!S.noVoice?'<button type="button" class="mic" aria-label="Слухати">🎤</button>':''}</div><div class="dctr"></div>`;
  const us=f.querySelector('.useg');if(us)us.after(box);else f.prepend(box);const ta=box.querySelector('textarea'),res=box.querySelector('.dctr'),mb=box.querySelector('.mic');
  ins.forEach(x=>{if(x.value.trim())x.dataset.pre=1;x.addEventListener('input',()=>{x.dataset.man=1;x.classList.remove('dv')})});
  const run=()=>{const it=dictParse(ta.value,n);
@@ -3655,7 +3655,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7test-v132';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7test-v133';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7test-v','')/100).toFixed(2)+' (тест)';
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7test-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7test'))await caches.delete(k)}catch(e){}
