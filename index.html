@@ -419,7 +419,7 @@ header.top{border-bottom:1px solid #1d1d24}
  </div>
  <div class="card">
   <h2>Роботи й матеріали</h2>
-  <p class="mut adv">Формула рахує кількість сама. Змінні: <b>A</b> — площа, <b>D</b> — периметр, <b>E</b> — внутрішні кути, <b>F</b> — зовнішні кути, <b>N</b> — усі кути, <b>V</b> — обвід вирізів (колони, труби), м, <b>T</b> — довжина переходу між рівнями, м, <b>G</b> — довжина гардинних ніш, м, <b>Z</b> — площа загардинного полотна, м², <b>TR</b> — повороти треку, <b>TZ</b> — кінці треку (заглушки), шт, <b>BZ</b> — блоки живлення треку, шт, <b>LS</b> — хлистів профілю світлових ліній, шт, <b>LM</b> — нарізка світлових ліній, м. Функції: RoundUp, Round, Max, Min. Приклади: <code>RoundUp(D/2.5)*2.5</code> — профіль планками по 2,5 м; <code>Max(E+F-4;0)</code> — кути понад чотири. Порожньо — кількість вводите вручну.<br>Тип <b>«стіна»</b> — профіль, який призначаєте окремим стінам на кресленні (тіньовий, парящий, ніша під карниз): його метраж рахується сам, а <b>D</b> тоді — лише стіни зі стандартним профілем, <b>P</b> — увесь периметр. Тип <b>«лінія»</b> — світлові лінії, треки, що креслите на плані.</p>
+  <p class="mut adv">Формула рахує кількість сама. Змінні: <b>A</b> — площа, <b>D</b> — периметр, <b>E</b> — внутрішні кути, <b>F</b> — зовнішні кути, <b>N</b> — усі кути, <b>V</b> — обвід вирізів (колони, труби), м, <b>T</b> — довжина переходу між рівнями, м, <b>G</b> — довжина гардинних ніш, м, <b>Z</b> — площа загардинного полотна, м², <b>TR</b> — повороти треку, <b>TZ</b> — кінці треку (заглушки), шт, <b>LS</b> — хлистів профілю світлових ліній, шт, <b>LM</b> — нарізка світлових ліній, м. Функції: RoundUp, Round, Max, Min. Приклади: <code>RoundUp(D/2.5)*2.5</code> — профіль планками по 2,5 м; <code>Max(E+F-4;0)</code> — кути понад чотири. Порожньо — кількість вводите вручну.<br>Тип <b>«стіна»</b> — профіль, який призначаєте окремим стінам на кресленні (тіньовий, парящий, ніша під карниз): його метраж рахується сам, а <b>D</b> тоді — лише стіни зі стандартним профілем, <b>P</b> — увесь периметр. Тип <b>«лінія»</b> — світлові лінії, треки, що креслите на плані.</p>
   <div id="pItems"></div>
   <button id="addItem" class="sm">+ Позиція</button>
  </div>
@@ -432,7 +432,7 @@ header.top{border-bottom:1px solid #1d1d24}
   <p class="mut" id="llPr" style="margin:10px 0"></p>
   <button id="llUp" type="button">Оновити ціни з сайту</button>
  </div>
- <div class="card" id="tmCard">
+ <div class="card hide" id="tmCard">
   <h2>Модулі на трек</h2>
   <p class="mut" style="margin:0 0 8px">Довжина — щоб модуль на плані й у 3D був справжнього розміру. Потужність — щоб програма сама порахувала блоки живлення. Поки потужність порожня, блок не рахується.</p>
   <div id="tmWs"></div>
@@ -777,7 +777,7 @@ const dUA=s=>s?s.split('-').reverse().join('.'):'';
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Не вдалося зберегти: пам\'ять пристрою заповнена')}if(k==='7s_hist'&&typeof clDirty==='function')clDirty()};
 
-const DEF={tm:{L:{tspot:6,tlin:30,tgrid:22},W:{},bz:0,zp:20},ll:{widths:{line:35},stock:2000,kerf:3,bom:'info',prof:{35:'2353'}},name:'7Seven',phone:'',req:'',foot:'Кошторис дійсний 14 днів. Гарантія на полотно та монтаж.',logo:'',minA:0,noEst:true,
+const DEF={tm:{L:{tspot:6,tlin:30},W:{},bz:0,zp:20},ll:{widths:{line:35},stock:2000,kerf:3,bom:'info',prof:{35:'2353'}},name:'7Seven',phone:'',req:'',foot:'Кошторис дійсний 14 днів. Гарантія на полотно та монтаж.',logo:'',minA:0,noEst:true,
  canv:[{id:'mat',n:'Матове',p:350},{id:'sat',n:'Сатинове',p:380},{id:'gl',n:'Глянцеве',p:420},{id:'ex',n:'Ексклюзив',p:0},{id:'prn',n:'Принт в рулонах',p:0},{id:'tk',n:'Тканинне Descor',p:900}],
  items:[
   {id:'prof',n:'Профіль ПВХ з монтажем',u:'м.п.',p:120,f:'RoundUp(D/2.5)*2.5'},
@@ -805,11 +805,7 @@ const DEF={tm:{L:{tspot:6,tlin:30,tgrid:22},W:{},bz:0,zp:20},ll:{widths:{line:35
   {id:'shafa',n:'Ніша під шафу-купе',u:'м.п.',p:0,a:'',t:'line'},
   {id:'trot',n:'Поворот треку',u:'шт',p:300,f:'TR'},
   {id:'tend',n:'Заглушка треку',u:'шт',p:100,f:'TZ'},
-  {id:'film',n:'Захист стін плівкою',u:'м²',p:25,a:''},
-  {id:'tspot',n:'Спот на трек',u:'шт',p:0,a:''},
-  {id:'tlin',n:'Лінійний модуль на трек',u:'шт',p:0,a:''},
-  {id:'tgrid',n:'Решітка на трек',u:'шт',p:0,a:''},
-  {id:'tbz',n:'Блок живлення треку',u:'шт',p:0,f:'BZ'}
+  {id:'film',n:'Захист стін плівкою',u:'м²',p:25,a:''}
  ]};
 let S=Object.assign({},DEF,load('7s_set',{}));
 const BRD=()=>/^\s*7\s*seven\s*$/i.test(S.name||'7Seven');
@@ -818,7 +814,9 @@ function migrate(){for(const c of S.canv||[])if(/^Матове MSD$/i.test((c.n|
  if(!S.v99){S.v99=1;S.canv=S.canv||[];const ad=[{id:'ex',n:'Ексклюзив',p:0},{id:'prn',n:'Принт в рулонах',p:0}].filter(d=>!S.canv.some(c=>c.id===d.id||c.n===d.n));let j=S.canv.findIndex(c=>/^Глянцеве/i.test(c.n||''));S.canv=[...S.canv];S.canv.splice(j<0?S.canv.length:j+1,0,...ad)}
  if(!S.v108){S.v108=1;if(!S.items.some(x=>x.id==='brus')){let j=S.items.findIndex(x=>x.id==='trek');if(j<0)j=S.items.findIndex(x=>x.id==='line');S.items=[...S.items];S.items.splice(j<0?S.items.length:j+1,0,{...DEF.items.find(x=>x.id==='brus'),f:''})}}
  if(!S.v125){S.v125=1;S.items=[...S.items];for(const[id,af]of[['ntrek','trek'],['shafa','brus']])if(!S.items.some(x=>x.id===id)){let j=S.items.findIndex(x=>x.id===af);if(j<0)j=S.items.findIndex(x=>x.id==='line');S.items.splice(j<0?S.items.length:j+1,0,{...DEF.items.find(x=>x.id===id),f:''})}}
- if(!S.v126){S.v126=1;S.items=[...S.items];for(const id of['tspot','tlin','tgrid','tbz'])if(!S.items.some(x=>x.id===id)){const o={...DEF.items.find(x=>x.id===id)};o.f=o.f||'';delete o.a;S.items.push(o)}}
+ /* вибір модулів на трек поки прихований (з v 1.27): позиції з'являються лише з S.tmOn, інакше прибираються */
+ {const M=[{id:'tspot',n:'Спот на трек',u:'шт',p:0,f:''},{id:'tlin',n:'Лінійний модуль на трек',u:'шт',p:0,f:''},{id:'tbz',n:'Блок живлення треку',u:'шт',p:0,f:'BZ'}];
+  if(S.tmOn){for(const o of M)if(!S.items.some(x=>x.id===o.id))S.items=[...S.items,o]}else if(S.items.some(x=>x.id==='tgrid'||M.some(o=>o.id===x.id)))S.items=S.items.filter(x=>x.id!=='tgrid'&&!M.some(o=>o.id===x.id))}
  for(const it of S.items){if(it.f===undefined){it.f=AF[it.a]||'';delete it.a}}
  if(!S.v4){S.v4=1;const k=S.items.findIndex(x=>x.id==='v50');S.items=S.items.filter(x=>!(['v100','v150'].includes(x.id)&&/^Витяжка Ø/.test(x.n)));
   if(k>=0){const it=S.items.find(x=>x.id==='v50');it.id='vent';if(/^Витяжка Ø/.test(it.n))it.n='Витяжка'}
@@ -1488,7 +1486,7 @@ async function oldIn(d){if(!d||!Array.isArray(d.hist))throw 0;
  H=d.hist;S=Object.assign({},DEF,d.set||{});migrate();if(!S.ll||S.ll===DEF.ll)S.ll=JSON.parse(JSON.stringify(DEF.ll));save('7s_hist',H);save('7s_set',S);rSet();rRooms();rHist();toast('Відновлено')}
 
 /* ---------- settings ---------- */
-function tmSetUI(){const c=$('#tmWs');if(!c)return;c.innerHTML=S.items.filter(it=>tmK(it)).map(it=>`<div style="margin-top:8px"><b>${esc(it.n)}</b><div class="g2" style="margin-top:4px"><label>Довжина, см<input data-tm="L" data-id="${esc(it.id)}" inputmode="decimal" value="${esc(String(Math.round(tmL(it.id)*1e4)/100).replace('.',','))}"></label><label>Потужність, Вт<input data-tm="W" data-id="${esc(it.id)}" inputmode="decimal" placeholder="не вказано" value="${esc(S.tm.W[it.id]||'')}"></label></div></div>`).join('')||'<p class="mut">У прайсі немає модулів на трек.</p>';
+function tmSetUI(){const c=$('#tmWs');$('#tmCard').classList.toggle('hide',!S.tmOn);if(!c||!S.tmOn)return;c.innerHTML=S.items.filter(it=>tmK(it)).map(it=>`<div style="margin-top:8px"><b>${esc(it.n)}</b><div class="g2" style="margin-top:4px"><label>Довжина, см<input data-tm="L" data-id="${esc(it.id)}" inputmode="decimal" value="${esc(String(Math.round(tmL(it.id)*1e4)/100).replace('.',','))}"></label><label>Потужність, Вт<input data-tm="W" data-id="${esc(it.id)}" inputmode="decimal" placeholder="не вказано" value="${esc(S.tm.W[it.id]||'')}"></label></div></div>`).join('')||'<p class="mut">У прайсі немає модулів на трек.</p>';
  $('#tmBz').value=S.tm.bz||'';$('#tmZp').value=S.tm.zp??''}
 $('#tmCard').addEventListener('change',e=>{const t=e.target,v=Math.max(0,num(t.value));if(t.dataset.tm){if(v)S.tm[t.dataset.tm][t.dataset.id]=v;else delete S.tm[t.dataset.tm][t.dataset.id]}else if(t.id==='tmBz')S.tm.bz=v;else if(t.id==='tmZp')S.tm.zp=v;else return;saveS();tmSetUI();toast('Збережено')});
 function rSet(){
@@ -1601,10 +1599,10 @@ const limOn=()=>typeof CL==='object'&&CL.tok&&CL.role!=='owner'&&CL.lim||null,vi
 /* групи у вкладці «Світло»: торкнулись групи — бачите перелік */
 const LGRP=[['lamp','🔆 Світильники'],['lus','💡 Люстри'],['trk','▤ На трек'],['oth','⚙ Інше']],grpOf=it=>{const k=kindOf(it);return tmK(it)?'trk':k==='lus'||k==='pend'?'lus':k==='pipe'||k==='vent'||k==='det'?'oth':'lamp'};
 const r1=n=>Math.round(n*100)/100;
-/* ---- модулі на магнітний трек (з v 1.26): звичайні D.marks {x,y,id}, що стоять на відрізку треку. Вид — за назвою позиції прайсу (шт, «трек» + спот / лінійн / решіт / модул).
+/* ---- модулі на магнітний трек (з v 1.26): звичайні D.marks {x,y,id}, що стоять на відрізку треку. Вид — за назвою позиції прайсу (шт, «трек» + спот / лінійн / модул). Поки приховано: працює лише з S.tmOn.
    Довжини, потужність і блок живлення — S.tm (Прайс → «Модулі на трек») ---- */
-const tmK=it=>{if(!it||it.u!=='шт'||it.f)return'';const n=(it.n||'').toLowerCase();return!/трек/.test(n)||!/спот|ліній|решіт|модул/.test(n)?'':/решіт/.test(n)?'tgrid':/ліній/.test(n)?'tlin':'tspot'};
-const tmI=id=>S.items.find(x=>x.id===id),isTm=id=>!!tmK(tmI(id)),tmL=id=>Math.max(.02,(num(S.tm.L[id])||{tspot:6,tlin:30,tgrid:22}[tmK(tmI(id))]||6)/100);
+const tmK=it=>{if(!S.tmOn||!it||it.u!=='шт'||it.f)return'';const n=(it.n||'').toLowerCase();return!/трек/.test(n)||!/спот|ліній|модул/.test(n)?'':/ліній/.test(n)?'tlin':'tspot'};
+const tmI=id=>S.items.find(x=>x.id===id),isTm=id=>!!tmK(tmI(id)),tmL=id=>Math.max(.02,(num(S.tm.L[id])||{tspot:6,tlin:30}[tmK(tmI(id))]||6)/100);
 const tmTr=D=>(D.lines||[]).filter(l=>!isBr(l.id)&&kindOf(tmI(l.id))==='track'&&Math.hypot(l.b[0]-l.a[0],l.b[1]-l.a[1])>1e-3);
 /* найближчий відрізок треку: t — м від початку, d — відстань до точки */
 function tmAt(D,p){let m=null;for(const l of tmTr(D)){const dx=l.b[0]-l.a[0],dy=l.b[1]-l.a[1],len=Math.hypot(dx,dy),t=Math.max(0,Math.min(len,((p[0]-l.a[0])*dx+(p[1]-l.a[1])*dy)/len)),d=Math.hypot(l.a[0]+dx/len*t-p[0],l.a[1]+dy/len*t-p[1]);if(!m||d<m.d-1e-9)m={l,t,d,len,ux:dx/len,uy:dy/len}}return m}
@@ -1636,7 +1634,7 @@ async function tmRow(){const D=ED.D,T=tmTr(D);if(!T.length)return toast('Спе�
  ED.lsel=-1;edDraw();toast(D.marks.some(m=>m.id===ED.sel&&tmHit(D,m))?`Поставлено ${n} шт, але деякі модулі накладаються`:`Поставлено ${n} шт`)}
 function tmSVG(D,m,u){const it=tmI(m.id),k=tmK(it),a=tmAt(D,[m.x,m.y]),c=mCol(it,pal().indexOf(it)),L=Math.max(tmL(m.id),u*.9),h=u*.95,g=a&&a.d<.05?Math.atan2(a.uy,a.ux)*180/Math.PI:0;
  return`<g transform="rotate(${g} ${m.x} ${m.y})">`+(k==='tspot'?`<circle cx="${m.x}" cy="${m.y}" r="${u*.6}" fill="#fff" stroke="${c}" stroke-width="${u*.18}"/><circle cx="${m.x}" cy="${m.y}" r="${u*.25}" fill="${c}"/>`
-  :`<rect x="${m.x-L/2}" y="${m.y-h/2}" width="${L}" height="${h}" rx="${u*.15}" fill="#fff" stroke="${c}" stroke-width="${u*.16}"/>`+(k==='tlin'?`<line x1="${m.x-L/2+u*.25}" y1="${m.y}" x2="${m.x+L/2-u*.25}" y2="${m.y}" stroke="${c}" stroke-width="${u*.25}"/>`:[...Array(4)].map((_,i)=>`<circle cx="${m.x-L/2+L*(i+.5)/4}" cy="${m.y}" r="${Math.min(u*.2,L/10)}" fill="${c}"/>`).join('')))+'</g>'}
+  :`<rect x="${m.x-L/2}" y="${m.y-h/2}" width="${L}" height="${h}" rx="${u*.15}" fill="#fff" stroke="${c}" stroke-width="${u*.16}"/>`+`<line x1="${m.x-L/2+u*.25}" y1="${m.y}" x2="${m.x+L/2-u*.25}" y2="${m.y}" stroke="${c}" stroke-width="${u*.25}"/>`)+'</g>'}
 /* одиниці креслення: S.un — 'mm' | 'cm' | 'm', обираються у вікні введення розміру й запам'ятовуються. Внутрішньо все в метрах */
 const UF={mm:1000,cm:100,m:1},UL={mm:'мм',cm:'см',m:'м'},un=()=>UF[S.un]?S.un:(S.mm?'mm':'cm');
 const cm0=v=>(Math.round(v*200)/2).toLocaleString('uk-UA'),cm=v=>{const u=un();return u==='mm'?mmS(v*1000):u==='m'?(Math.round(v*1000)/1000).toLocaleString('uk-UA',{maximumFractionDigits:3}):cm0(v)};
@@ -2729,7 +2727,7 @@ const HP=(()=>{const R='<path d="M14 12h68v48H14z" fill="#ececea" stroke="#16181
  ['Кути','Торкніться кута — введіть градуси. Щоб зрушити кут, притримайте його й тягніть: з’явиться лупа.',R+o(82,60,'#2563eb')+'<circle cx="38" cy="34" r="17" fill="#fff" stroke="#e0253a" stroke-width="3"/><path d="M27 40h16V26" fill="none" stroke="#16181d" stroke-width="3"/>'],
  ['Діагоналі','Кімната коса — відкрийте «Діаг.». Червоні «?» показують, яких діагоналей бракує. Потім «Підігнати за діагоналями».','<path d="M14 12l68 6-6 42H14z" fill="#ececea" stroke="#16181d" stroke-width="3"/><path d="M14 60L82 18" stroke="#e0253a" stroke-width="2" stroke-dasharray="5 4"/><circle cx="48" cy="39" r="8" fill="#e0253a"/><text x="48" y="43" font-size="11" font-weight="800" text-anchor="middle" fill="#fff">?</text>'],
  ['Світло','«Світло» → оберіть світильник → торкніться місця на плані. Цифри — відстані до стін, їх можна змінити. Багато одразу — «Рядом» або «Сіткою».',R+[30,48,66].map(x=>`<circle cx="${x}" cy="28" r="4.5" fill="#f59e0b"/><circle cx="${x}" cy="46" r="4.5" fill="#f59e0b"/>`).join('')],
- ['Трек і модулі','«Світло» → ━ трек → ведіть пальцем. Потім «▤ На трек» → спот, лінійний модуль або решітка → торкніться треку.',R+'<path d="M24 36h48" stroke="#06b6d4" stroke-width="5" stroke-linecap="round"/><circle cx="33" cy="36" r="5" fill="#fff" stroke="#16181d" stroke-width="2"/><rect x="45" y="31.500" width="22" height="9" rx="2" fill="#fff" stroke="#16181d" stroke-width="2"/>'],
+ ['Трек','«Світло» → «Магнітний трек (демпферний)» або «Накладний трек» → торкніться, де він починається, потім — де повертає або закінчується.',R+'<path d="M26 26h44v22" fill="none" stroke="#06b6d4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'],
  ['Вікна, двері, вирізи','«Вікна» — торкніться стіни й введіть розміри. «Виріз» — колона, люк або ніша.',R+'<path d="M34 12h26" stroke="#2563eb" stroke-width="7"/><rect x="38" y="34" width="16" height="13" fill="#fff" stroke="#e0253a" stroke-width="2" stroke-dasharray="4 3"/>'],
  ['Готово','«💾 Зберегти» — замір потрапить в «Історію». «3D» — показати кімнату клієнту. Помилились — ↶.','<path d="M12 20l36-10 36 10v34H12z" fill="#ececea" stroke="#16181d" stroke-width="3"/><path d="M12 20l22 10h28l22-10M34 30v24M62 30v24" fill="none" stroke="#16181d" stroke-width="2"/>']]})();
 $('#hpB').onclick=()=>{$('#dlgHpc').innerHTML='<h2 style="margin-top:0">Як користуватись</h2>'+HP.map(([t,x,g],i)=>`<div class="hp"><svg viewBox="0 0 96 72" aria-hidden="true">${g}</svg><div><b>${i+1}. ${t}</b><span>${x}</span></div></div>`).join('');$('#dlgHp').showModal();$('#dlgHpc').scrollTop=0};
@@ -2816,7 +2814,7 @@ function draw3d(){if(V.gl){try{v3hint(R3D.show(v3data()));return}catch(e){V.gl=f
   const w=(k==='track'?0.035:0.05)/2,nx=-dy/len*w,ny=dx/len*w,q=[[l.a[0]+nx,l.a[1]+ny],[l.b[0]+nx,l.b[1]+ny],[l.b[0]-nx,l.b[1]-ny],[l.a[0]-nx,l.a[1]-ny]].map(p=>[p[0],p[1],z0]);
   if(isBr(l.id)){const ex=dx/len*w,ey=dy/len*w;poly(q.map((t,i)=>i===0||i===3?[t[0]-ex,t[1]-ey,t[2]]:[t[0]+ex,t[1]+ey,t[2]]),brK(l.id)==='s'?(N?'#24272c':'#aeb3ba'):N?'#3a2c20':'#8b5e34');continue}
   const md=k==='track'?tmOf(D,l):[];if(md.length){poly(q,'#1b1d22');const ux=dx/len,uy=dy/len;for(const m of md){const x=l.a[0]+ux*m.t,y=l.a[1]+uy*m.t;if(m.k==='tspot'){poly(circ(x,y,z0-0.06,0.03,10),'#2b2e35');if(N)glow(x,y,z0-0.06,0.6,'255,230,180',.35);continue}
-    const e=.65,h=m.L/2,A=[x-ux*h,y-uy*h],B=[x+ux*h,y+uy*h];if(m.k==='tlin')poly([[A[0]+nx*e,A[1]+ny*e,z0],[B[0]+nx*e,B[1]+ny*e,z0],[B[0]-nx*e,B[1]-ny*e,z0],[A[0]-nx*e,A[1]-ny*e,z0]],N?'#fffdf0':'#ffffff');else for(let j=0;j<5;j++)poly(circ(A[0]+(B[0]-A[0])*(j+.5)/5,A[1]+(B[1]-A[1])*(j+.5)/5,z0,.009,8),N?'#fffdf0':'#ffffff');if(N)glow(x,y,z0,.6,'255,245,215',.3)}continue}
+    const e=.65,h=m.L/2,A=[x-ux*h,y-uy*h],B=[x+ux*h,y+uy*h];poly([[A[0]+nx*e,A[1]+ny*e,z0],[B[0]+nx*e,B[1]+ny*e,z0],[B[0]-nx*e,B[1]-ny*e,z0],[A[0]-nx*e,A[1]-ny*e,z0]],N?'#fffdf0':'#ffffff');if(N)glow(x,y,z0,.6,'255,245,215',.3)}continue}
   if(k==='track'&&!isNt(it)){poly(q,'#1b1d22');for(const[a,b]of dtS(len)){const P=t=>[l.a[0]+dx*t,l.a[1]+dy*t],A=P(a),B=P(b),e=.65;poly([[A[0]+nx*e,A[1]+ny*e,z0],[B[0]+nx*e,B[1]+ny*e,z0],[B[0]-nx*e,B[1]-ny*e,z0],[A[0]-nx*e,A[1]-ny*e,z0]],N?'#fffdf0':'#ffffff');if(N)for(let j=0;j<=4;j++){const c=P(a+(b-a)*j/4);glow(c[0],c[1],z0,.35,'255,245,215',.14)}}}
   else if(k==='track'){poly(q,'#1b1d22');const n=Math.max(1,Math.floor(len/0.6));for(let j=0;j<n;j++){const t=(j+.5)/n,x=l.a[0]+dx*t,y=l.a[1]+dy*t;poly(circ(x,y,z0-0.06,0.03,10),'#2b2e35');if(N)glow(x,y,z0-0.06,0.6,'255,230,180',.35)}}
   else{poly(q,N?'#fffdf0':'#ffffff','#c9ccd3',.8);if(N){const n=Math.max(2,Math.ceil(len/0.25));for(let j=0;j<=n;j++)glow(l.a[0]+dx*j/n,l.a[1]+dy*j/n,z0,0.35,'255,245,215',.14)}}}
@@ -3518,7 +3516,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v126';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7seven-v127';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7seven-v','')/100).toFixed(2);
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
