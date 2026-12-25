@@ -77,6 +77,11 @@ final class SmokeTests: XCTestCase {
         XCTAssertEqual(answer(app), "добре")
     }
 
+    func testH_appBridge() {
+        let app = start("const c=await window.__app.call({t:'can'});await window.__app.call({t:'notify',list:[]});return c&&typeof c.lidar==='boolean'&&!document.querySelector('#appC').classList.contains('hide')?'добре':'немає містка'")
+        XCTAssertEqual(answer(app), "добре")
+    }
+
     func testE_backupFile() {
         let app = start("document.querySelector('#bakS').click();return 'добре'")
         XCTAssertEqual(answer(app), "добре")

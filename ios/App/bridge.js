@@ -36,6 +36,10 @@
   def(navigator, 'clipboard', { writeText: function (s) { return call({ t: 'clip', s: fix(String(s)) }).then(function () {}); } });
   window.print = function () { call({ t: 'print', s: document.title || '7Seven' }); };
 
+  /* можливості застосунку, яких немає в браузері (з v 1.31): нагадування, Bluetooth, сканування кімнати. Події з iOS приходять у on(o) */
+  var wait = [], on = null;
+  window.__app = { can: ['nt', 'bt', 'scan'], call: call, ev: function (o) { if (on) on(o); else wait.push(o); }, listen: function (f) { on = f; wait.splice(0).forEach(f); } };
+
   /* смуга під меню (біля нижньої риски iPhone) — у темі креслярки */
   var mq = window.matchMedia('(prefers-color-scheme: dark)'), was = null;
   function low() {

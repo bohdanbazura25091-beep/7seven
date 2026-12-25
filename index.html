@@ -370,6 +370,15 @@ html.app{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adj
   <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="sVoice"> Голосове введення розмірів (кнопка 🎤 біля полів у см)</label>
   <p class="mut" style="margin:6px 0 0">Кошторис за замовчуванням вимкнено (режим замірника): немає вкладки «Кошторис» і цін, а креслення, розміри й кнопка «Передати у виробництво» — на вкладці «Лист заміру». Увімкніть, якщо рахуєте ціну для клієнта.</p>
  </div>
+ <div class="card hide" id="appC">
+  <h2>Нагадування й рулетка</h2>
+  <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="ntOn"> Нагадувати про заміри й монтажі</label>
+  <div id="ntX" class="hide"><label>За скільки нагадати<select id="ntM"><option value="30">30 хвилин</option><option value="60">1 годину</option><option value="120">2 години</option></select></label>
+  <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="ntE"> Увечері о 19:00 — що завтра</label></div>
+  <p style="margin:14px 0 4px"><b>Лазерна рулетка</b></p><p class="mut" id="lzS" style="margin:0 0 10px"></p>
+  <div class="row"><button id="lzF" type="button"></button><button id="lzT" type="button" class="ghost hide">Навчити заново</button><button id="lzX" type="button" class="ghost hide">Від'єднати</button></div>
+  <div class="row" id="lzL" style="flex-wrap:wrap;margin-top:8px"></div>
+ </div>
  <div class="card">
   <h2>Програма</h2>
   <div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px"><span>Версія <b id="verT"></b></span><button id="updChk">Перевірити оновлення</button></div>
@@ -506,7 +515,7 @@ html.app{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adj
  <div class="tb" id="plB"></div>
 </div>
 <input id="fPh" type="file" accept="image/*" multiple class="hide">
-<div class="ed hide" id="ai"><div class="eb"><button id="aiX" class="sm" aria-label="Закрити">✕</button><span class="t">З фото</span></div>
+<div class="ed hide" id="ai"><div class="eb"><button id="aiX" class="sm" aria-label="Закрити">✕</button><span class="t" id="aiT">З фото</span></div>
  <div class="aib" id="aiB"></div>
  <div class="tb"><button id="aiOk" class="pri hide" style="width:100%">Перенести в креслення</button></div>
 </div>
@@ -781,7 +790,7 @@ const fmt=n=>r2(n).toLocaleString('uk-UA');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dUA=s=>s?s.split('-').reverse().join('.'):'';
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Не вдалося зберегти: пам\'ять пристрою заповнена')}if(k==='7s_hist'&&typeof clDirty==='function')clDirty()};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Не вдалося зберегти: пам\'ять пристрою заповнена')}if(k==='7s_hist'){if(typeof clDirty==='function')clDirty();if(typeof ntSoon==='function')try{ntSoon()}catch(e){/* ще вантажимось */}}};
 
 const DEF={tm:{L:{tspot:6,tlin:30},W:{},bz:0,zp:20},ll:{widths:{line:35},stock:2000,kerf:3,bom:'info',prof:{35:'2353'}},name:'7Seven',phone:'',req:'',foot:'Кошторис дійсний 14 днів. Гарантія на полотно та монтаж.',logo:'',minA:0,noEst:true,
  canv:[{id:'mat',n:'Матове',p:350},{id:'sat',n:'Сатинове',p:380},{id:'gl',n:'Глянцеве',p:420},{id:'ex',n:'Ексклюзив',p:0},{id:'prn',n:'Принт в рулонах',p:0},{id:'tk',n:'Тканинне Descor',p:900}],
@@ -941,7 +950,8 @@ function pickBtns(title,L){return new Promise(res=>{const d=$('#dlgL');$('#dlgLt
  const done=v=>{d.close();$('#dlgLy').classList.remove('hide');$('#dlgLn').onclick=null;$('#dlgLf').onclick=null;res(v)};
  $('#dlgLf').onclick=e=>{const b=e.target.closest('[data-k2]');if(b)done(b.dataset.k2)};$('#dlgLn').onclick=()=>done(null);
  d.showModal()})}
-const pickShape=base=>pickBtns(base?'Форма дворівневої стелі':'Чим креслити?',base?SHP:[...SHP,SHP2,SHP3]);
+const SHP4=['sc','Сканувати','<path d="M7 14V7h7M26 7h7v7M33 26v7h-7M14 33H7v-7"/><path d="M13 26V16l7-4 7 4v10l-7 3z"/>'];
+const pickShape=base=>pickBtns(base?'Форма дворівневої стелі':'Чим креслити?',base?SHP:[...SHP,SHP2,SHP3,...(LIDAR?[SHP4]:[])]);
 /* каталог кольорів полотен (з PDF-каталогу 7Seven): номер:колір зразка. Білий 303 — перший і за замовчуванням */
 const COLS=Object.fromEntries(Object.entries({L:'303:ffffff|347:181b1c|577:272820|571:3f3322|555:6c2723|573:7c3c31|525:89473f|545:b17f48|519:c7bf92|408:eea8a5|406:edc0a9|511:f0c6a3|501:f9f2e9|507:fcecd8|307:f5dbd2|400:f7e0e0|404:f3dee2|410:e26e5d|424:f0926d|420:c94225|490:2e2127|478:60232f|476:973538|866:b63539|466:c83b42|462:ca3d40|474:95223d|444:da5388|442:e976a7|402:f8b1c9|412:f9c4d1|416:b68f9d|739:f9924e|743:c06e26|624:b7b14e|733:f9a337|721:fceb6f|717:f2d33a|707:f9e691|162:1d315a|160:2e4891|156:186bb5|140:277cbf|120:2296d3|114:56a1d8|104:8db7e0|100:b8e4ee|110:c4dced|102:b3cad9|233:301b38|235:70162f|231:6b2d5b|227:81386e|229:9c568e|223:b59ac9|225:9d8dbf|201:c8c5e3|333:536e7a|319:8695ab|317:b8b7ad|313:d4d4d9|311:cecbc6|309:aca59d|305:eae8ef|666:057137|662:04684f|644:5ab856|652:a8cf68|632:117e90|608:0f7763|604:d8e4e9|602:d7e6d2|614:8aa587',
  S:'303:ffffff|110:afc1c8|307:dfcca9|347:111212|404:fbe0da|501:fbf4c3|507:f8eda9|511:fbd89e',
@@ -1255,7 +1265,7 @@ $('#rooms').addEventListener('change',e=>{if(e.target.dataset.pk&&e.target.tagNa
 $('#rooms').addEventListener('click',async e=>{
  const r=room(e.target);if(!r)return;
  const b=e.target.closest('button');if(!b)return;
- if(b.hasAttribute('data-pick')){let k=await pickShape();if(!k)return;if(k==='ph'){planOpen(r);return}let two=0;if(k==='two'){two=1;k=await pickShape(1);if(!k)return}let d=0;
+ if(b.hasAttribute('data-pick')){let k=await pickShape();if(!k)return;if(k==='ph'){planOpen(r);return}if(k==='sc')return scGo(r);let two=0;if(k==='two'){two=1;k=await pickShape(1);if(!k)return}let d=0;
    if(k==='c'){const f=await form('Кругла кімната',[{k:'d',l:'Діаметр, см (рулеткою через центр)',v:''}]);d=f&&inU(f.d);if(!(d>0))return}
    const tp=shapeTpl(k,d);if(two)tp.two=1;openEd(r,tp);if(k==='sq'||k==='l')await allLens(k==='sq');
    if(two&&k!=='d'){ED.mode='lev';ED.ct=ED.ct||'r';$$('#edM button').forEach(x=>x.classList.toggle('on',x.dataset.m==='lev'));edBars();edDraw()}return}
@@ -1481,7 +1491,7 @@ async function calDlg(h){const own=!!(CL.tok&&CL.org&&CL.role==='owner'),me=calM
  else if(P.length>1&&v.u!==u0){r={...JSON.parse(JSON.stringify(h)),id:uid()};H=H.filter(x=>x!==h)}
  set(r);r.saved=Date.now();if(r!==h)H.unshift(r);if(P.length&&v.u&&v.u!==me)CL.au[r.id]=v.u;else if(P.length&&me)CL.au[r.id]=me;if(CL.tok)clSave();
  if(E.id===id){set(E);E.id=r.id;save('7s_draft',E);rClient()}
- save('7s_hist',H);calD=v.d;calM=calD.slice(0,7);rHist();toast(P.length>1&&v.u!==me&&(!id||v.u!==u0)?`Призначено: ${calNm(v.u)}. Побачить у своєму календарі, коли буде інтернет`:'Збережено')}
+ save('7s_hist',H);calD=v.d;calM=calD.slice(0,7);rHist();toast(P.length>1&&v.u!==me&&(!id||v.u!==u0)?`Призначено: ${calNm(v.u)}. Побачить у своєму календарі, коли буде інтернет`:'Збережено');ntOffer()}
 function dl(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:type||'application/json'}));a.download=name;a.style.display='none';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 $('#bExp').onclick=()=>$('#bakS').click();/* з v 1.11 обидві кнопки копії роблять один повний файл: заміри, чернетка, прайс і фото */
 $('#bImp').onclick=()=>$('#fImp').click();
@@ -3371,7 +3381,7 @@ $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#goEst').onclick=()=>show('est',bkFrom());
 /* ---------- креслення з фото чи PDF плану (v77): підкладка, масштаб по одній стіні, обведення кутів ---------- */
 const PL={},plC=$('#plc'),PLT=new Map();let plG=null;
-function planOpen(r){PL.r=r;AI.r=r;if(!(CL.tok&&CL.org))return $('#fPl').click();
+function planOpen(r){PL.r=r;AI.r=r;AI.sc=0;if(!(CL.tok&&CL.org))return $('#fPl').click();
  aiShow(`<div class="aiw"><p><b>Що сфотографовано?</b></p><button type="button" class="aik" data-aik="pl"><b>План або ескіз</b><span>Друкований план, малюнок від руки, PDF</span></button><button type="button" class="aik" data-aik="rm"><b>Сама кімната</b><span>1–4 фото з різних кутів. Розміри приблизні</span></button></div>`,false)}
 $('#fPl').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||!PL.r)return;
  try{toast('Відкриваю план…');const c=/pdf/i.test(file.type)||/\.pdf$/i.test(file.name)?await plPdf(file):await plImg(file);if(!c)return;if(CL.tok&&CL.org)aiRun(c);else{plStart(c);toast('Без входу в хмару ШІ не працює — обведіть кімнату пальцем')}}catch(x){console.warn(x);toast('Не вдалося відкрити файл')}};
@@ -3481,11 +3491,12 @@ $('#aiB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 const aiJpg=(c,mx,q)=>{const k=Math.min(1,mx/Math.max(c.width,c.height)),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);s.getContext('2d').drawImage(c,0,0,s.width,s.height);return s.toDataURL('image/jpeg',q)};
 async function aiRun(c,rm){
  const run=AI.run=(AI.run||0)+1,old=()=>AI.run!==run||$('#ai').classList.contains('hide');
- AI.img=c;AI.rm=rm||null;AI.rooms=null;aiShow(`<div class="aiw"><div class="spin"></div><p>${rm?'Дивимось кімнату… (до хвилини)':'Читаємо ескіз… (10–40 секунд)'}</p></div>`,false);
+ AI.img=c;AI.sc=0;AI.rm=rm||null;AI.rooms=null;aiShow(`<div class="aiw"><div class="spin"></div><p>${rm?'Дивимось кімнату… (до хвилини)':'Читаємо ескіз… (10–40 секунд)'}</p></div>`,false);
  try{const j=await sb('/functions/v1/eskiz',{method:'POST',body:JSON.stringify({images:(rm?rm.im:[c]).map(x=>aiJpg(x,1568,.85).split(',')[1]),...(rm?{kind:'room',wall:Math.round(rm.w*1000)/10,side:rm.s,height:rm.h}:{})})});
   if(old())return;
   AI.note=j.note||'';AI.left=j.left;AI.rooms=(j.rooms||[]).map(aiRoom).filter(Boolean);if(rm){AI.rooms=AI.rooms.slice(0,1);const q=AI.rooms[0],D=q&&q.D;if(D){let one=rm.w>0;for(const k in D.len){if(one&&!D.au[k]&&Math.abs(D.len[k]-rm.w)<.011){D.len[k]=rm.w;one=false}else D.au[k]=1}if(rm.h)D.h=rm.h/100;if(AI.r&&AI.r.name)q.name=AI.r.name}}aiRender()}
  catch(x){if(old())return;aiShow(`<div class="aiw"><p><b>${rm?'Не вдалося прочитати фото кімнати.':'ШІ не прочитав ескіз.'}</b></p><p class="mut">${esc(!navigator.onLine?'Немає інтернету.':x.message==='auth'?'Увійдіть у хмару знову.':/404|not found/i.test(x.message)?'Розпізнавання ще не встановлено в хмарі.':x.message)}</p>${rm?AI_BACK:AI_HAND}</div>`,false)}}
+const SC_BACK='<button type="button" class="pri" data-scn style="margin-top:14px">Сканувати ще раз</button>';
 const AI_BACK='<button type="button" class="pri" data-rmb style="margin-top:14px">Назад до фото</button>';
 const AI_HAND='<button type="button" class="pri" data-ahand style="margin-top:14px">✏ Обвести пальцем</button>';
 /* відповідь ШІ: кути в см → точки в метрах, стіни з ескізу — розміри, інші з «≈» */
@@ -3495,17 +3506,17 @@ function aiRoom(o,i){const C=(o.corners||[]).filter(q=>isFinite(q.x)&&isFinite(q
  return{name:String(o.name||'').trim()||'Приміщення '+(i+1),note:o.note||'',on:true,D:{pts,closed:true,marks:[],len,au}}}
 /* наскільки контур не сходиться, якщо пройти стіни з цими довжинами (м) */
 function aiGap(D){const p=D.pts,n=p.length;let x=0,y=0;for(let k=0;k<n;k++){const a=p[k],b=p[(k+1)%n],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;x+=(b[0]-a[0])/d*D.len[k];y+=(b[1]-a[1])/d*D.len[k]}return Math.hypot(x,y)}
-function aiShow(h,btn){const d=$('#ai');d.classList.remove('hide');document.body.style.overflow='hidden';$('#aiB').innerHTML=h;$('#aiOk').classList.toggle('hide',!btn)}
+function aiShow(h,btn){$('#aiT').textContent=AI.sc?'Сканування':'З фото';const d=$('#ai');d.classList.remove('hide');document.body.style.overflow='hidden';$('#aiB').innerHTML=h;$('#aiOk').classList.toggle('hide',!btn)}
 function aiRender(){const L=AI.rooms||[],on=L.filter(r=>r.on).length;
- if(!L.length){aiShow(`<div class="aiw"><p><b>Кімнат на фото не знайдено.</b></p><p class="mut">${esc(AI.note)}</p>${AI.rm?AI_BACK:`<p class="mut">Спробуйте фото рівніше й ближче або обведіть кімнату пальцем.</p>${AI_HAND}`}</div>`,false);return}
- aiShow((AI.rm?'<p class="aibad" style="margin:0 0 10px">Розміри з фото приблизні. Для розкрою не годяться — зміряйте рулеткою.</p>':'')+(AI.note?`<p class="ainote">${esc(AI.note)}</p>`:'')+L.map((r,i)=>{const D=r.D,n=D.pts.length,g=aiGap(D),A=Math.abs(sgnArea(D.pts))/2,P=Object.values(D.len).reduce((s,v)=>s+v,0);
+ if(!L.length){aiShow(`<div class="aiw"><p><b>${AI.sc?'Замало стін. Обійдіть кімнату повільно, тримайте в кадрі стіни від підлоги до стелі.':'Кімнат на фото не знайдено.'}</b></p><p class="mut">${esc(AI.note)}</p>${AI.sc?SC_BACK:AI.rm?AI_BACK:`<p class="mut">Спробуйте фото рівніше й ближче або обведіть кімнату пальцем.</p>${AI_HAND}`}</div>`,false);return}
+ aiShow((AI.rm?`<p class="aibad" style="margin:0 0 10px">Розміри ${AI.sc?'зі сканування':'з фото'} приблизні. Для розкрою не годяться — зміряйте рулеткою.</p>`:'')+(AI.note?`<p class="ainote">${esc(AI.note)}</p>`:'')+L.map((r,i)=>{const D=r.D,n=D.pts.length,g=aiGap(D),A=Math.abs(sgnArea(D.pts))/2,P=Object.values(D.len).reduce((s,v)=>s+v,0);
   return`<div class="card air" data-ai="${i}"><div class="aih"><input type="checkbox" data-aon ${r.on?'checked':''} aria-label="Переносити це приміщення"><input class="ain" data-anm value="${esc(r.name)}" aria-label="Назва приміщення"></div>
   <div class="aip">${planSVG(D,'mini')}</div>
   <p style="margin:6px 0">Площа ${fmt(Math.round(A*100)/100)} м² · периметр ${fmt(Math.round(P*100)/100)} м</p>
   ${g>=.01?`<p class="aibad">Контур не сходиться на ${cm(g)} ${UN()} — перевірте розміри</p>`:''}${r.note?`<p class="mut" style="margin:4px 0">${esc(r.note)}</p>`:''}
-  <div class="aiws">${Array.from({length:n},(_,k)=>`<label>${LET(k)}–${LET((k+1)%n)}<span class="aiv"><input inputmode="decimal" data-aw="${k}" value="${esc(cm(D.len[k]).replace(/\s/g,''))}">${D.au&&D.au[k]?'<b title="На фото не підписано — пораховано">≈</b>':''}</span></label>`).join('')}</div>
+  <div class="aiws">${Array.from({length:n},(_,k)=>`<label>${LET(k)}–${LET((k+1)%n)}<span class="aiv"><input inputmode="decimal" data-aw="${k}" value="${esc(cm(D.len[k]).replace(/\s/g,''))}">${D.au&&D.au[k]?'<b title="Не зміряно рулеткою">≈</b>':''}</span></label>`).join('')}</div>
   <p class="mut" style="margin:6px 0 0;font-size:13px">Розміри в ${UN()}. «≈» — не зміряно, перевірте рулеткою.</p></div>`}).join('')
-  +(AI.left!=null?`<p class="mut" style="text-align:center;font-size:13px">Лишилось розпізнавань цього місяця: ${AI.left}</p>`:'')+(AI.rm?'<p style="text-align:center"><button type="button" class="ghost sm" data-rmb>Не те? Інші фото</button></p>':'<p style="text-align:center"><button type="button" class="ghost sm" data-ahand>✏ Не те? Обвести пальцем</button></p>'),true);
+  +(AI.left!=null?`<p class="mut" style="text-align:center;font-size:13px">Лишилось розпізнавань цього місяця: ${AI.left}</p>`:'')+(AI.sc?'<p style="text-align:center"><button type="button" class="ghost sm" data-scn>Сканувати ще раз</button></p>':AI.rm?'<p style="text-align:center"><button type="button" class="ghost sm" data-rmb>Не те? Інші фото</button></p>':'<p style="text-align:center"><button type="button" class="ghost sm" data-ahand>✏ Не те? Обвести пальцем</button></p>'),true);
  $('#aiOk').textContent=`Перенести в креслення (${on})`;$('#aiOk').disabled=!on}
 $('#aiB').addEventListener('change',e=>{const c=e.target.closest('[data-ai]');if(!c)return;const r=AI.rooms[+c.dataset.ai];
  if(e.target.hasAttribute('data-aon')){r.on=e.target.checked;aiRender()}
@@ -3524,6 +3535,92 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on
 function ask(m,no){return new Promise(res=>{const d=$('#dlg');$('#dlgT').textContent=m;$('#dlgN').textContent=no||'Скасувати';
  const done=v=>{d.close();$('#dlgN').textContent='Скасувати';$('#dlgY').onclick=$('#dlgN').onclick=null;res(v)};$('#dlgY').onclick=()=>done(true);$('#dlgN').onclick=()=>done(false);
  try{d.showModal()}catch(e){res(true)}})}
+
+/* ---------- можливості програми для iPhone (з v 1.31): нагадування, лазерна рулетка, сканування кімнати. Є лише всередині застосунку (window.__app) ---------- */
+const APPX=window.__app&&window.__app.can?window.__app:null,NT=Object.assign({on:0,m:60,ev:1,asked:0},load('7s_nt',{}));let LIDAR=false,ntT=0;
+/* список нагадувань: увечері о 19:00 — що завтра; перед кожним своїм заміром і монтажем; без часу — о 8:00 того ж дня */
+function ntList(now){if(!NT.on)return[];const L=[],B={},at=(d,t)=>new Date(d+'T'+t+':00').getTime(),cl=CL.tok&&CL.org;
+ for(const h of H){if(h.status==='trash'||h.status==='done'||cl&&calAu(h)!==calMe())continue;const c=h.client||{};
+  for(const[k,d,t]of[['z',planned(h)?c.date:'',h.tm],['m',h.md,h.mt]]){if(!/^\d{4}-\d\d-\d\d$/.test(d||''))continue;const w=k==='z'?'Замір':'Монтаж',b=[c.name,c.addr,k==='z'&&h.vn].filter(Boolean).join(' · '),tm=/^\d\d:\d\d/.test(t||'')?t.slice(0,5):'';
+   (B[d]=B[d]||[]).push([tm||'99',(tm?tm+' ':'')+w.toLowerCase()+(c.addr||c.name?', '+(c.addr||c.name):'')]);
+   L.push({id:k+h.id,h:d,ts:tm?at(d,tm)-NT.m*6e4:at(d,'08:00'),title:tm?`${w} о ${tm}`:`Сьогодні ${w.toLowerCase()}`,body:b})}}
+ if(NT.ev)for(const d in B){const e=new Date(d+'T19:00:00');e.setDate(e.getDate()-1);const q=B[d].sort((a,b)=>a[0]<b[0]?-1:1).map(x=>x[1]);L.push({id:'e'+d,h:d,ts:e.getTime(),title:'Завтра: '+q.length+(q.length===1?' виїзд':q.length<5?' виїзди':' виїздів'),body:q.join('\n')})}
+ return L.filter(x=>x.ts>now).sort((a,b)=>a.ts-b.ts).slice(0,60)}
+function ntSoon(){if(!APPX||!NT.on&&!NT.sent)return;clearTimeout(ntT);ntT=setTimeout(()=>{NT.sent=NT.on;save('7s_nt',NT);APPX.call({t:'notify',list:ntList(Date.now())}).catch(()=>{})},800)}
+async function ntOn(v){if(v&&!await APPX.call({t:'ntAsk'}).catch(()=>false)){toast('Дозвольте сповіщення: Налаштування iPhone → 7Seven → Сповіщення');v=0}NT.on=v?1:0;NT.asked=1;NT.sent=1;save('7s_nt',NT);appUI();ntSoon()}
+/* після першого призначеного заміру питаємо один раз */
+async function ntOffer(){if(!APPX||NT.on||NT.asked)return;NT.asked=1;save('7s_nt',NT);if(await ask('Нагадувати про заміри й монтажі?','Ні'))ntOn(1)}
+
+/* лазерна рулетка: застосунок передає байти, тут шукаємо в них довжину. Leica DISTO і Bosch GLM знаємо, іншу модель «навчаємо» одним заміром */
+const LZ=Object.assign({id:'',n:'',br:null},load('7s_lz',{})),LZS={on:0,busy:0,raw:[],dev:[],v:0,t:0,ask:0};
+const lzB=x=>new DataView(Uint8Array.from(x.match(/../g)||[],h=>parseInt(h,16)).buffer),lzOk=v=>v>.02&&v<300;
+const LZF={fl:(d,o)=>d.getFloat32(o,true),fb:(d,o)=>d.getFloat32(o),ul:(d,o)=>d.getUint32(o,true),ub:(d,o)=>d.getUint32(o),sl:(d,o)=>d.getUint16(o,true),sb:(d,o)=>d.getUint16(o)};
+const lzTx=d=>{let s='';for(let i=0;i<d.byteLength;i++)s+=String.fromCharCode(d.getUint8(i));return s.match(/\d+[.,]\d+|\d+/g)||[]};
+/* → довжина в метрах; 0 — у пакеті немає розміру; null — модель незнайома */
+function lzRead(c,x){c=c.toLowerCase();const d=lzB(x),n=d.byteLength;let v=0;
+ if(c.startsWith('3ab101')){if(/^3ab1010[1d]/.test(c)&&n>=4)v=d.getFloat32(0,true)}
+ else if(c.startsWith('02a6c0d')){if(/^c05510/i.test(x)&&n>=11)v=d.getFloat32(7,true)}
+ else{const b=LZ.br;if(!b)return null;if(b.c!==c)return 0;if(b.f==='tx')v=num(lzTx(d)[b.o]||'')*b.k;else if(n===b.n&&x.slice(0,2)===b.h)v=LZF[b.f](d,b.o)*b.k}
+ return lzOk(v)?Math.round(v*1e4)/1e4:0}
+/* v — що показав екран, м: шукаємо це число в останніх пакетах */
+function lzLearn(v){for(const p of LZS.raw.slice().reverse()){const d=lzB(p.x),n=d.byteLength,ok=q=>Math.abs(q-v)<.00061,mk=(f,o,k)=>({c:p.c,n,h:p.x.slice(0,2),f,o,k});
+  for(const f of['fl','fb'])for(let o=0;o+4<=n;o++)for(const k of[1,.001])if(ok(LZF[f](d,o)*k))return mk(f,o,k);
+  const t=lzTx(d);for(let o=0;o<t.length;o++)for(const k of[1,.01,.001])if(ok(num(t[o])*k))return mk('tx',o,k);
+  for(const f of['ul','ub','sl','sb'])for(let o=0;o+(f[0]==='u'?4:2)<=n;o++)for(const k of[.001,.0001])if(ok(LZF[f](d,o)*k))return mk(f,o,k)}
+ return null}
+async function lzAsk(){if(LZS.ask||document.querySelector('dialog[open]'))return;LZS.ask=1;try{const f=await form('Навчити рулетку',[{k:'v',l:'Що зараз показує екран рулетки, см',v:''}]);if(!f)return;const v=inU(f.v),b=lzOk(v)&&lzLearn(v);
+  if(b){LZ.br=b;save('7s_lz',LZ);LZS.v=v;appUI();toast('Готово. Розміри з рулетки підуть у креслення')}else toast('Не знайшли це число. Зміряйте ще раз і введіть точно, як на екрані')}finally{LZS.raw=[];LZS.ask=0}}
+/* розмір із рулетки → туди, де його зараз чекають */
+function lzPut(m){const dc=(k)=>String(Math.round(m*k*1000)/1000).replace('.',','),say=()=>toast(`Рулетка: ${dc(UF[un()])} ${UN()}`),put=(x,s,ev)=>{x.value=s;x.dispatchEvent(new Event(ev,{bubbles:true}))},d=$('#dlgL'),a=document.activeElement;
+ const fill=()=>{const I=[...d.querySelectorAll('input[inputmode=decimal][data-k]')];if(!I.length)return false;const x=I.includes(a)?a:I.find(q=>!q.value.trim())||I[0],w=/^(Стіна|Діагональ) /.test($('#dlgLt').textContent)&&x===I[0];
+  put(x,dc(d.querySelector('[data-un]')?UF[un()]:100),'input');
+  if(w&&!d.querySelector('[data-k=out]:checked,[data-k=in]:checked'))$('#dlgLy').click();else{const y=I.slice(I.indexOf(x)+1).find(q=>!q.value.trim());if(y)y.focus()}return true};
+ if(d.open)return fill()||say();if(document.querySelector('dialog[open]'))return say();
+ if(!$('#ai').classList.contains('hide')){const x=a&&a.matches('#ai [data-aw],#ai [data-rmk=w]')?a:$('#ai .aiv b')&&$('#ai .aiv b').previousElementSibling;if(!x)return say();put(x,dc(UF[un()]),x.dataset.rmk?'input':'change');return}
+ if(a&&a.matches('#rooms [data-k=ht]'))return put(a,dc(100),'input');
+ if(!$('#ed').classList.contains('hide')&&ED&&ED.mode==='wall'&&ED.D.pts.length>1){const D=ED.D,n=D.closed?D.pts.length:D.pts.length-1;for(let k=0;k<n;k++)if(D.len[k]==null||D.au&&D.au[k]){wallDlg(k);const x=$('#dlgLf [data-k=c]');if(x)x.focus();if(d.open){put(x,dc(UF[un()]),'input');if(!d.querySelector('[data-k=out]:checked,[data-k=in]:checked'))$('#dlgLy').click()}return}}
+ say()}
+function lzEv(o){if(o.k==='dev'){if(!LZS.dev.some(q=>q.id===o.id))LZS.dev.push(o)}
+ else if(o.k==='ok'){if(LZ.id!==o.id)LZ.br=null;LZ.id=o.id;LZ.n=o.n;save('7s_lz',LZ);if(!LZS.on)toast('Рулетку під’єднано');LZS.on=1;LZS.busy=0;
+  const g=(o.c||[]).find(c=>/^02a6c0d1/i.test(c));if(g)APPX.call({t:'bt',op:'write',ch:g,x:'c0550201001a'}).catch(()=>{})}
+ else if(o.k==='off'){LZS.on=0;LZS.busy=0}else if(o.k==='err'){LZS.busy=0;LZS.on=0;toast(o.m)}
+ else if(o.k==='data'){const c=o.c.toLowerCase();LZS.raw.push({c,x:o.x});if(LZS.raw.length>12)LZS.raw.shift();const v=lzRead(c,o.x);if(v===null){clearTimeout(LZS.w);LZS.w=setTimeout(lzAsk,500)}else if(v&&!LZS.ask){const t=Date.now();if(v===LZS.v&&t-LZS.t<400)return;LZS.v=v;LZS.t=t;lzPut(v)}}
+ appUI()}
+function appUI(){const el=$('#appC');if(!APPX||!el)return;el.classList.remove('hide');$('#ntOn').checked=!!NT.on;$('#ntX').classList.toggle('hide',!NT.on);$('#ntM').value=String(NT.m);$('#ntE').checked=!!NT.ev;
+ $('#lzS').textContent=LZ.id?`${LZ.n}: ${LZS.on?'під’єднано'+(LZS.v?`, останній розмір ${cm(LZS.v)} ${UN()}`:''):'не на зв’язку. Увімкніть Bluetooth на рулетці'}`:'Натиснули кнопку на рулетці — розмір сам стає на стіну.';
+ $('#lzF').textContent=LZS.busy?'Зупинити пошук':LZ.id?'Інша рулетка':'Знайти рулетку';$('#lzX').classList.toggle('hide',!LZ.id);$('#lzT').classList.toggle('hide',!LZ.br);
+ $('#lzL').innerHTML=LZS.busy?(LZS.dev.map(q=>`<button type="button" data-lz="${esc(q.id)}">${esc(q.n)}</button>`).join('')||'<p class="mut" style="margin:8px 0 0">Шукаємо… Увімкніть Bluetooth на рулетці.</p>'):''}
+/* сканування (RoomPlan): стіни [x1,y1,x2,y2,ширина,висота,низ] у метрах, вид зверху → контур. Усі стіни «≈» */
+function scRoom(o){const W=(o&&o.walls||[]).filter(w=>w[4]>.1);if(W.length<3)return null;
+ let c=0,s=0;for(const w of W){const a=Math.atan2(w[3]-w[1],w[2]-w[0])*4;c+=Math.cos(a)*w[4];s+=Math.sin(a)*w[4]}
+ const t=-Math.atan2(s,c)/4,C=Math.cos(t),N=Math.sin(t),R=(x,y)=>[x*C-y*N,x*N+y*C],ds=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+ let Q=W.map(w=>{const a=R(w[0],w[1]),b=R(w[2],w[3]),dx=Math.abs(a[0]-b[0]),dy=Math.abs(a[1]-b[1]);if(dy<dx*.1)a[1]=b[1]=(a[1]+b[1])/2;else if(dx<dy*.1)a[0]=b[0]=(a[0]+b[0])/2;return{a,b}}).sort((p,q)=>ds(q.a,q.b)-ds(p.a,p.b));
+ const K=[Q.shift()];for(;Q.length;){const e=K[K.length-1].b;let bi=-1,bd=1.2,fl=false;Q.forEach((q,i)=>{const d1=ds(e,q.a),d2=ds(e,q.b);if(Math.min(d1,d2)<bd){bd=Math.min(d1,d2);bi=i;fl=d2<d1}});
+  if(bi<0||K.length>2&&ds(e,K[0].a)<bd)break;const q=Q.splice(bi,1)[0];K.push(fl?{a:q.b,b:q.a}:q)}
+ const dir=e=>{const l=ds(e.a,e.b)||1;return[(e.b[0]-e.a[0])/l,(e.b[1]-e.a[1])/l]},pr=(p,e)=>{const d=dir(e),k=(p[0]-e.a[0])*d[0]+(p[1]-e.a[1])*d[1];return[e.a[0]+d[0]*k,e.a[1]+d[1]*k]},X=(e,f)=>{const d=dir(e),g=dir(f);return d[0]*g[1]-d[1]*g[0]};
+ /* одна стіна двома шматками — зливаємо */
+ for(let i=0;i<K.length&&K.length>3;i++){const j=(i+1)%K.length,e=K[i],f=K[j];if(Math.abs(X(e,f))<.15&&ds(f.a,pr(f.a,e))<.06&&dir(e)[0]*dir(f)[0]+dir(e)[1]*dir(f)[1]>0){const g=ds(e.a,e.b)>=ds(f.a,f.b)?e:f;K[i]={a:pr(e.a,g),b:pr(f.b,g)};K.splice(j,1);i=-1}}
+ let P=[];K.forEach((e,i)=>{const f=K[(i+1)%K.length],x=X(e,f),g=dir(f);if(Math.abs(x)>.3){const k=((f.a[0]-e.a[0])*g[1]-(f.a[1]-e.a[1])*g[0])/x,d=dir(e),p=[e.a[0]+d[0]*k,e.a[1]+d[1]*k];if(ds(p,e.b)<1.5&&ds(p,f.a)<1.5){P.push(p);return}}
+  if(Math.abs(x)<=.3){const m=[(e.b[0]+f.a[0])/2,(e.b[1]+f.a[1])/2];P.push(pr(m,e),pr(m,f))}else P.push(e.b,f.a)});
+ P=P.filter((p,i)=>ds(p,P[(i+1)%P.length])>.03);if(P.length<3)return null;if(sgnArea(P)<0)P.reverse();
+ const x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),r=v=>Math.round(v*100)/100,pts=P.map(p=>[r(p[0]-x0),r(p[1]-y0)]),n=pts.length,D={pts,closed:true,marks:[],len:{},au:{},ops:[]};
+ for(let i=0;i<n;i++){D.len[i]=r(ds(pts[i],pts[(i+1)%n]));D.au[i]=1}
+ const hs=W.map(w=>w[5]).sort((a,b)=>a-b),hh=r(hs[hs.length>>1]),fl=Math.min(...W.map(w=>w[6]));if(hh>=1.5&&hh<=10)D.h=hh;
+ for(const[k,A]of[['d',o.doors],['w',o.windows]])for(const w of A||[]){const m=R((w[0]+w[2])/2,(w[1]+w[3])/2),p=[m[0]-x0,m[1]-y0];let bi=-1,bd=.6,bt=0;for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],l=ds(a,b);if(!l)continue;const u=Math.max(0,Math.min(l,((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/l)),q=ds(p,[a[0]+(b[0]-a[0])*u/l,a[1]+(b[1]-a[1])*u/l]);if(q<bd){bd=q;bi=i;bt=u}}
+  if(bi<0)continue;const l=D.len[bi],wd=r(Math.min(w[4],l)),op={i:bi,t:k,o:r(Math.max(0,Math.min(bt-wd/2,l-wd))),w:wd};if(w[5]>.2)op.h=Math.round(w[5]*100);if(k==='w'&&w[6]-fl>.03)op.f=Math.round((w[6]-fl)*100);D.ops.push(op)}
+ return{name:'',note:Q.length?'Не всі стіни стали в контур. Звірте форму з кімнатою.':'',on:true,D}}
+async function scGo(r){let o=null;try{o=await APPX.call({t:'scan'})}catch(e){}if(!o)return;const q=scRoom(o);AI.r=r;AI.run=(AI.run||0)+1;AI.img=null;AI.sc=1;AI.note='';AI.left=null;AI.rm={im:[],h:q&&q.D.h?Math.round(q.D.h*100):0};if(q)q.name=r.name;AI.rooms=q?[q]:[];aiRender()}
+if(APPX){APPX.call({t:'can'}).then(o=>{LIDAR=!!(o&&o.lidar)}).catch(()=>{});
+ $('#ntOn').onchange=e=>ntOn(e.target.checked);$('#ntM').onchange=e=>{NT.m=+e.target.value;save('7s_nt',NT);ntSoon()};$('#ntE').onchange=e=>{NT.ev=e.target.checked?1:0;save('7s_nt',NT);ntSoon()};
+ const bt=(op,x)=>APPX.call({t:'bt',op,...x}).catch(()=>{});
+ $('#lzF').onclick=()=>{LZS.busy=LZS.busy?0:1;LZS.dev=[];bt(LZS.busy?'scan':'stop');appUI()};
+ $('#lzL').onclick=e=>{const b=e.target.closest('[data-lz]');if(!b)return;LZS.on=0;LZS.busy=0;bt('connect',{id:b.dataset.lz});toast('Під’єднуємо…');appUI()};
+ $('#lzX').onclick=()=>{bt('off');Object.assign(LZ,{id:'',n:'',br:null});LZS.on=0;LZS.v=0;save('7s_lz',LZ);appUI()};
+ $('#lzT').onclick=()=>{LZ.br=null;LZS.raw=[];save('7s_lz',LZ);toast('Зміряйте щось рулеткою');appUI()};
+ $('#aiB').addEventListener('click',e=>{if(e.target.closest('[data-scn]'))scGo(AI.r)});
+ APPX.listen(o=>{if(o.e==='bt')lzEv(o);else if(o.e==='nt'&&o.h){hcal=true;calU='';calD=o.h;calM=calD.slice(0,7);show('hist')}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)ntSoon()});
+ if(LZ.id)bt('connect',{id:LZ.id});appUI();ntSoon()}
 
 /* install / offline */
 let dp;const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -3550,7 +3647,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v130';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7seven-v131';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7seven-v','')/100).toFixed(2);
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}

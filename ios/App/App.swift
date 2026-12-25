@@ -16,6 +16,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply {
     private var web: WKWebView!
     private let site = Site()
+    private let notices = Notices()
+    private let laser = Laser()
     private var checked = Date.distantPast
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
@@ -54,11 +56,21 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
             web.leadingAnchor.constraint(equalTo: g.leadingAnchor), web.trailingAnchor.constraint(equalTo: g.trailingAnchor),
             low.topAnchor.constraint(equalTo: g.bottomAnchor), low.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             low.leadingAnchor.constraint(equalTo: view.leadingAnchor), low.trailingAnchor.constraint(equalTo: view.trailingAnchor)])
+        notices.opened = { [weak self] h in self?.emit(["e": "nt", "h": h]) }
+        laser.send = { [weak self] o in DispatchQueue.main.async { self?.emit(o) } }
         NotificationCenter.default.addObserver(self, selector: #selector(quietCheck), name: UIApplication.didBecomeActiveNotification, object: nil)
         load()
     }
 
-    private func load() { web.load(URLRequest(url: Site.home)) }
+    /// подія для сторінки: window.__app.ev(…). Сторінка ще вантажиться — подія чекає
+    private var ready = false, queue: [[String: Any]] = []
+    private func emit(_ o: [String: Any]) {
+        guard ready else { queue.append(o); return }
+        guard let d = try? JSONSerialization.data(withJSONObject: o), let s = String(data: d, encoding: .utf8) else { return }
+        web.evaluateJavaScript("window.__app&&window.__app.ev(\(s))", completionHandler: nil)
+    }
+
+    private func load() { ready = false; web.load(URLRequest(url: Site.home)) }
 
     // MARK: нові версії
     /// тихо, не частіше ніж раз на годину; докачане вмикається з наступного запуску
@@ -85,6 +97,10 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
         // це програма, а не сторінка: щипок її не збільшує (план і фото збільшуються самі, всередині)
         w.scrollView.pinchGestureRecognizer?.isEnabled = false
+        ready = true
+        let q = queue
+        queue = []
+        q.forEach(emit)
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
             w.evaluateJavaScript("typeof window.__7s") { r, _ in
                 if (r as? String) != "object", let me = self, me.site.reject() { me.load() }
@@ -121,6 +137,21 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
         case "print": printPage(s); reply(true, nil)
         case "low": paintLow(dark: o["dark"] as? Bool ?? false); reply(true, nil)
         case "upd": loudCheck(); reply(true, nil)
+        case "can": reply(["lidar": RoomScan.ready], nil)
+        case "ntAsk": notices.ask { reply($0, nil) }
+        case "notify": notices.set(o["list"] as? [[String: Any]] ?? []); reply(true, nil)
+        case "bt":
+            switch o["op"] as? String {
+            case "scan": laser.scan()
+            case "stop": laser.stop()
+            case "connect": laser.connect(o["id"] as? String ?? "")
+            case "write": laser.write(o["ch"] as? String ?? "", o["x"] as? String ?? "")
+            default: laser.off()
+            }
+            reply(true, nil)
+        case "scan":
+            if presentedViewController != nil { return reply(nil, "busy") }
+            RoomScan.open(from: self) { reply($0, nil) }
         case "share": share(o) { reply($0, nil) }
         default: reply(nil, "unknown")
         }
