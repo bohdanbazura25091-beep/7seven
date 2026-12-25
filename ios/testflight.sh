@@ -1,5 +1,6 @@
 #!/bin/bash
 # Збірка й відправка в TestFlight (GitHub Actions і Codemagic): bash ios/testflight.sh
+# Можна запускати в обох місцях одразу: номери збірок різні, у TestFlight ставте будь-яку.
 # Потрібні змінні: TEAM_ID, KEY_ID, ISSUER, P8 (вміст файлу .p8). Ключ лежить у тимчасовому файлі лише на час збірки.
 set -eo pipefail
 cd "$(dirname "$0")/.."
