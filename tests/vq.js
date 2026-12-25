@@ -1,0 +1,4 @@
+const {chromium}=require('playwright'),S=process.argv[2];(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:393,height:850}}),e=[];p.on('pageerror',x=>e.push(x.message));p.setDefaultTimeout(6000);await p.goto('http://localhost:8765/index.html');await p.waitForTimeout(300);
+await p.locator('#rooms [data-pick]').first().click();await p.locator('[data-k2=sq]').click();await p.waitForTimeout(300);await p.screenshot({path:S+'/vq.png'});
+for(const t of['аб 240','аб 240 бц 310','240, 310','двісті сорок триста десять','бц 310 аб 240','АБ 240, ЦД 245','аб 240 бс 310','240 310','аб 240 діагональ ац 392']){await p.fill('.dct textarea','');await p.fill('.dct textarea',t);console.log(t,'→',await p.locator('#dlgLf input[data-k]').evaluateAll(a=>a.map(x=>x.value)),(await p.innerText('.dctr')).replace(/\n/g,' '))}
+console.log(e.length?'FAIL '+e:'ALL OK');await b.close()})().catch(x=>console.log('FAIL',x.message))

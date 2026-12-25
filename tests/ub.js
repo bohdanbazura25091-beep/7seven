@@ -1,0 +1,6 @@
+const {chromium}=require('playwright');const S=process.argv[2];let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,c?'':x)};(async()=>{const b=await chromium.launch(),er=[];
+for(const w of[390,1280]){const c=await b.newContext({serviceWorkers:'block',viewport:{width:w,height:800}});let v=999;await c.route('**/sw.js*',r=>r.fulfill({contentType:'text/javascript',body:"const C='7seven-v"+v+"';"}));const p=await c.newPage();p.setDefaultTimeout(4000);p.on('pageerror',e=>er.push(e.message));await p.goto('http://localhost:8765/index.html');await p.waitForTimeout(400);
+for(const t of['zamir','sheet','hist']){await p.click('nav.tabs [data-v='+t+']');ok(w+' '+t+': не видно',!await p.isVisible('#upd'))}
+await p.click('nav.tabs [data-v=set]');ok('у Налаштуваннях видно',await p.isVisible('#updGo'));await p.screenshot({path:S+'/ub'+w+'.png'});await Promise.all([p.waitForURL(/\?u=/),p.click('#updGo')]);ok('«Оновити» працює',true);
+v=+require('fs').readFileSync('sw.js','utf8').match(/7seven-v(\d+)/)[1];await p.reload();await p.waitForTimeout(400);await p.click('nav.tabs [data-v=set]');ok('нової немає — напису немає',!await p.isVisible('#upd'));await c.close()}
+console.log(er,bad||er.length?'BAD':'ALL OK');await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,300));process.exit(1)})

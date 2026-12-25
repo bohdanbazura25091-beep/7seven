@@ -1,0 +1,25 @@
+const {chromium}=require('playwright'),S=process.argv[2];let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(x))};
+let row={org_id:'o1',data:{other:7,lim:{u2:{h:['spot'],n:['x']}}},saved:1},net=true,fail=false;const member={u0:'owner',u1:'measurer',u2:'production'};
+const mem=[{user_id:'u0',role:'owner',name:'Власник',email:'o@x.y'},{user_id:'u1',role:'measurer',name:'Замірник Один',email:'a@x.y'},{user_id:'u2',role:'production',name:'Цех',email:'b@x.y'}];
+(async()=>{const b=await chromium.launch(),e=[];
+const mk=async uid=>{const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',x=>e.push(x.message));
+ await c.route(/supabase\.co/,async r=>{if(!net)return r.abort();const q=r.request(),u=q.url(),J=(o,s)=>r.fulfill({status:s||200,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'},body:JSON.stringify(o)});if(q.method()==='OPTIONS')return J({});
+  if(/cloud_hello/.test(u))return J(member[uid]?{org_id:'o1',role:member[uid]}:{pending:true});if(/\/members/.test(u))return J(mem);
+  if(/\/settings/.test(u)){if(!member[uid])return J([]);if(q.method()==='POST'){if(fail)return J({message:'x'},500);const o=JSON.parse(q.postData());if(o.saved<row.saved)return J([]);row=o;return J([o])}return J([row])}return J([])});
+ await p.goto('http://localhost:8765/index.html');await p.waitForTimeout(200);
+ if(uid){await p.evaluate(u=>{localStorage['7s_cloud']=JSON.stringify({tok:{at:'x',rt:'y',exp:Date.now()+9e9,uid:u,em:u+'@x.y',md:{}},org:'',role:'',m:{},cur:'',au:{}})},uid);await p.reload();await p.waitForTimeout(600)}return p};
+const vis=async p=>{await p.click('nav.tabs [data-v=sheet]');return p.isVisible('[data-go=bGlcOut]')},sync=async p=>{await p.click('nav.tabs [data-v=set]');await p.click('#clNow');await p.waitForTimeout(500)};
+const n=await mk('');ok('без входу кнопки немає',!await vis(n));await n.evaluate(()=>document.querySelector('#bGlcOut').click());await n.waitForTimeout(100);ok('і обхідне натискання не дає файлу',/вмикає власник/.test(await n.innerText('body')));
+const w=await mk('u9');ok('заявка без підтвердження: немає',!await vis(w));
+const z=await mk('u1');ok('замірник без дозволу: немає',!await vis(z));
+const o=await mk('u0');ok('власник: є',await vis(o));await sync(o);
+ok('галочка в замірника й цеху, не у власника',await o.locator('[data-mk=glc]').count()===2&&!await o.locator('[data-mu=u0] [data-mk=glc]').count());ok('за замовчуванням вимкнено',await o.locator('[data-mk=glc]:checked').count()===0);
+await o.locator('[data-mu=u1] [data-mk=glc]').check();await o.waitForTimeout(300);ok('записано, решта ціла',row.data.glc.u1===1&&row.data.other===7&&row.data.lim.u2.h[0]==='spot',row);await o.locator('[data-mu=u1]').scrollIntoViewIfNeeded();await o.waitForTimeout(3500);await o.screenshot({path:S+'/ak.png'});
+await sync(z);ok('замірник після синхронізації: є',await vis(z));const [d]=await Promise.all([z.waitForEvent('download').catch(()=>null),z.evaluate(()=>{const r=__7s.E.rooms[0];r.mode='draw';r.D={pts:[[0,0],[0,3],[4,3],[4,0]],closed:true,marks:[],diag:[],len:{0:3,1:4,2:3,3:4},lines:[]};document.querySelector('#bGlcOut').click()})]);ok('файл зберігся',d&&/\.glc$/.test(d.suggestedFilename()));
+net=false;await z.reload();await z.waitForTimeout(500);ok('без інтернету дозвіл лишається',await vis(z));net=true;
+const h=await mk('u2');ok('цех без дозволу: немає',!await vis(h));
+fail=true;await o.locator('[data-mu=u2] [data-mk=glc]').click();await o.waitForTimeout(300);ok('хмара відмовила — галочка повернулась',!await o.locator('[data-mu=u2] [data-mk=glc]').isChecked()&&!row.data.glc.u2);fail=false;
+await o.locator('[data-mu=u1] [data-mk=glc]').uncheck();await o.waitForTimeout(300);await sync(z);ok('вимкнули — зникла',!await vis(z));
+await o.locator('[data-mu=u1] [data-mk=glc]').check();await o.waitForTimeout(300);await sync(z);ok('знову є',await vis(z));member.u1='';await sync(z);ok('прибрали з фірми — зникла',!await vis(z));
+await sync(o);ok('власник бачить збережену галочку',await o.locator('[data-mu=u1] [data-mk=glc]').isChecked());await o.click('#clOutB');await o.click('#dlgY');await o.waitForTimeout(200);ok('власник вийшов — немає',!await vis(o));
+console.log(e,bad||e.length?'BAD':'ALL OK');await b.close()})().catch(x=>{console.log('FAIL',x.message.slice(0,400));process.exit(1)})

@@ -1,0 +1,40 @@
+# Перевірки креслярки на кожну зміну: сторінка в Chromium (tests/) і файл для хмари (supabase/tests/).
+# Викладати на сайт — лише коли тут зелене (tools/vyklasty.sh перевіряє це сам).
+name: Перевірки
+
+on:
+  push:
+    paths-ignore: ['**.md', 'android/**', 'desktop/**', 'ios/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perevirky-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  storinka:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { k: [1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install --no-save --no-audit --no-fund --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: bash tests/run.sh
+        env: { SHARD: '${{ matrix.k }}/4', J: '2' }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: 'log-${{ matrix.k }}', path: 'tests/.out/o_*', include-hidden-files: true }
+  baza:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo bash supabase/tests/run.sh

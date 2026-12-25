@@ -1,0 +1,13 @@
+const {chromium,devices}=require('playwright');(async()=>{const S=process.argv[2],b=await chromium.launch(),c=await b.newContext({...devices['iPhone 11']}),e=[];let role='measurer';
+await c.route('**/*supabase.co/**',r=>{const u=r.request().url(),J=j=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'},body:JSON.stringify(j)});
+ if(r.request().method()==='OPTIONS')return J({});if(/auth\/v1\/token/.test(u))return J({access_token:'a',refresh_token:'r',expires_in:3600,user:{id:'u1',email:'x@y.zz'}});if(/cloud_hello/.test(u))return J({org_id:'o1',role});
+ if(/select=user_id,role,email,name,ark/.test(u))return r.fulfill({status:400,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"message":"column ark does not exist"}'});if(/members\?select=user_id,role/.test(u))return J([{user_id:'u1',role:'owner',email:'x@y.zz',name:'В'}]);return J([])});
+const B='http://localhost:8790/',p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',x=>e.push(x.message));
+await p.goto(B);await p.waitForTimeout(1500);console.log('live ver',await p.evaluate(()=>document.querySelector('#verT').textContent),'gate',await p.locator('#tGate').count());
+await p.goto(B+'test/');await p.waitForTimeout(1500);const gate=()=>p.locator('#tGate').count();console.log('guest gate',await gate());await p.screenshot({path:S+'/g1.png'});
+await p.fill('#tgE','x@y.zz');await p.fill('#tgP','123456');await p.click('#tgI');await p.waitForTimeout(500);console.log('measurer gate',await gate(),await p.locator('#tGate p').first().textContent());
+await p.click('#tgX');role='owner';await p.fill('#tgE','x@y.zz');await p.fill('#tgP','123456');await p.click('#tgI');await p.waitForTimeout(800);console.log('owner gate',await gate(),'admin',(await p.locator('#clAdm').textContent()).slice(0,60));await p.screenshot({path:S+'/g2.png'});
+await p.reload();await p.waitForTimeout(1200);console.log('reload gate',await gate(),await p.evaluate(()=>document.querySelector('#verT').textContent),'upd shown',await p.evaluate(()=>!document.querySelector('#upd').classList.contains('hide')));
+console.log('caches',await p.evaluate(()=>caches.keys()),await p.evaluate(async()=>(await navigator.serviceWorker.getRegistrations()).map(r=>r.scope)));
+await c.setOffline(true);await p.reload();await p.waitForTimeout(600);console.log('offline test',await p.title(),await gate());await p.goto(B);await p.waitForTimeout(600);console.log('offline live',await p.evaluate(()=>document.querySelector('#verT').textContent));
+console.log(e);await b.close()})().catch(x=>{console.log('FAIL',x.message);process.exit(1)})

@@ -1,0 +1,23 @@
+const {chromium,devices}=require('playwright');const S=process.argv[2];let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,x===undefined?'':JSON.stringify(x))};
+(async()=>{const b=await chromium.launch(),e=[],c=await b.newContext({...devices['iPhone 11'],serviceWorkers:'block'});const p=await c.newPage();p.setDefaultTimeout(3000);p.on('pageerror',x=>e.push(x.message));await p.goto('http://localhost:8765/index.html');await p.waitForTimeout(300);
+const go=async(P,closed,o={})=>{await p.evaluate(({P,closed,o})=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());Object.assign(__7s.S,{noNext:0,drag:0},o);const r=__7s.E.rooms[0];r.D={pts:P,closed,marks:[],diag:[],len:{}};__7s.openEd(r)},{P,closed,o});await p.waitForTimeout(100)};
+const T=()=>p.evaluate(()=>document.querySelector('#dlgL').open?document.querySelector('#dlgLt').textContent:null),len=()=>p.evaluate(()=>({...__7s.ED.D.len}));
+const put=async(v,k)=>{await p.fill('#dlgLf [data-k=c]',v);k?await p.press('#dlgLf [data-k=c]','Enter'):await p.click('#dlgLy');await p.waitForTimeout(80)};
+const R=[[0,0],[0,3],[4,3],[4,0]],L6=[[0,0],[0,4],[2,4],[2,2],[4,2],[4,0]];
+await go(R,true);await p.click('#edS [data-sw="0"]');await put('300');ok('після AB — BC',/BC/.test(await T()),await T());ok('поле у фокусі й порожнє',await p.evaluate(()=>document.activeElement.dataset.k==='c'&&document.activeElement.value===''));await put('400',1);ok('Enter теж веде далі: CD',/CD/.test(await T()));await put('300');ok('остання порахована, вікно закрилось',await T()===null&&Math.abs((await len())[3]-4)<.001,await len());
+await p.click('#edS [data-sw="1"]');await put('410');ok('зміна вже введеного — далі не йде',await T()===null);
+await go(L6,true);await p.click('#edS [data-sw="4"]');await put('200');ok('з середини: EF → FA',/FA/.test(await T()));await put('400');ok('далі по колу AB',/AB/.test(await T()));await p.click('#dlgLn');await p.waitForTimeout(80);ok('«Скасувати» зупиняє, введене лишилось',await T()===null&&Object.keys(await len()).length===2,await len());
+await p.click('#edS [data-sw="0"]');await put('абв');ok('помилка вводу — далі не йде',await T()===null&&(await len())[0]===undefined);
+await go([[0,0],[0,3],[4,3],[4,0]],false);await p.click('#edS [data-sw="0"]');await put('300');await put('400');ok('незамкнений: до CD',/CD/.test(await T()));await put('300');ok('незамкнений: після останньої стоп',await T()===null,await len());
+await go(R,true,{noNext:1});await p.click('#edS [data-sw="0"]');await put('300');ok('вимкнено — по одній',await T()===null);
+// площина
+const pl=()=>p.evaluate(()=>{const g=document.querySelector('#edPl');return g?{n:g.querySelector('polygon').getAttribute('points').split(' ').length,ln:g.querySelector('line')?['x1','y1','x2','y2'].map(k=>+g.querySelector('line').getAttribute(k)):null}:null});
+await go(R,false);ok('протягування вимкнено — без площини',await pl()===null);
+await go(R,false,{drag:1});let q=await pl();ok('пунктир D→A і площина',q&&q.n===4&&q.ln.join()==='4,0,0,0',q);await p.screenshot({path:S+'/pl1.png'});
+await go(R.slice(0,2),false,{drag:1});ok('два кути — ще нічого',await pl()===null);
+const xy=(x,y)=>p.evaluate(([x,y])=>{const s=document.querySelector('#sv'),z=s.createSVGPoint();z.x=x;z.y=y;const r=z.matrixTransform(s.getScreenCTM());return[r.x,r.y]},[x,y]);
+let a=await xy(1,2),z=await xy(2.5,2.98);await p.mouse.move(...a);await p.mouse.down();await p.mouse.move(...z,{steps:5});q=await pl();ok('наживо за пальцем',q&&q.n===3,q);await p.screenshot({path:S+'/pl2.png'});await p.mouse.up();ok('кут поставлено',await p.evaluate(()=>__7s.ED.D.pts.length)===3);
+a=await xy(1,1.5);z=await xy(0,0);await p.mouse.move(...a);await p.mouse.down();await p.mouse.move(...z,{steps:5});await p.mouse.up();await p.waitForTimeout(100);ok('замкнулось — пунктир зник',await p.evaluate(()=>__7s.ED.D.closed)&&await pl()===null);
+await p.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());__7s.S.noNext=0});await p.click('#edX').catch(()=>{});await p.waitForTimeout(100);if(await p.evaluate(()=>!!document.querySelector('dialog[open]')))await p.click('dialog[open] button.pri');await p.evaluate(()=>[...document.querySelectorAll('nav button')].at(-1).click());await p.waitForTimeout(200);
+await p.evaluate(()=>{for(let d=document.querySelector('#sNext').closest('details');d;d=d.parentElement.closest('details'))d.open=true});ok('галочка увімкнена за замовчуванням',await p.isChecked('#sNext'));await p.uncheck('#sNext');await p.reload();await p.waitForTimeout(300);ok('вимкнення запам\'яталось',!(await p.isChecked('#sNext')));
+console.log(e,bad||e.length?'BAD':'ALL OK');await b.close()})().catch(x=>{console.log('FAIL',x.message);process.exit(1)})

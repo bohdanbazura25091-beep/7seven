@@ -1,0 +1,11 @@
+const {chromium}=require('playwright');const fs=require('fs');(async()=>{const b=await chromium.launch(),c=await b.newContext({serviceWorkers:'block'}),p=await c.newPage(),e=[];p.setDefaultTimeout(6000);p.on('pageerror',x=>e.push(x.message));
+await p.addInitScript(()=>{navigator.share=undefined;navigator.clipboard.writeText=async t=>{window.__u=t}});
+await p.route('**/index.html',r=>/ark/.test(r.request().url())?r.continue():r.fulfill({contentType:'text/html',body:fs.readFileSync(process.cwd()+'/index.html','utf8').replace('window.__7s={','window.T={get E(){return E},rRooms};window.__7s={')}));
+await p.goto('http://localhost:8765/index.html');await p.waitForTimeout(500);
+await p.evaluate(()=>{const r=T.E.rooms[0];r.D={pts:[[0,0],[4,0],[4,3],[0,3]],len:{0:4,1:3,2:4,3:3},closed:true,marks:[],diag:[]};T.rRooms()});
+await p.locator('.colb').first().click();await p.locator('[data-c="347"]').click();
+await p.evaluate(()=>document.querySelector('#bSend').click());await p.waitForTimeout(250);if(await p.locator('.lack').isVisible())await p.click('#dlgLy');await p.waitForTimeout(500);const u=await p.evaluate(()=>window.__u);console.log(u&&u.slice(0,60));
+const q=await c.newPage();q.on('pageerror',x=>e.push('ark '+x.message));q.on('dialog',d=>d.accept());await q.goto(u);await q.waitForTimeout(1200);for(const t of['OK','Так','Відкрити']){const l=q.locator('dialog[open] button',{hasText:t});if(await l.count())await l.first().click().catch(()=>{})}await q.waitForTimeout(600);
+console.log('ark col',await q.evaluate(()=>[...document.querySelectorAll('[data-pk=col]')].map(i=>i.value)),(await q.evaluate(()=>document.body.innerText)).match(/.{0,30}347.{0,30}/g)?.slice(0,4));await q.screenshot({path:process.argv[2]+''+'/ark.png'}).catch(()=>{});
+const send=async c=>{await p.locator('.colb').first().click();await p.locator(`[data-c="${c}"]`).first().click();await p.evaluate(()=>document.querySelector('#bSend').click());await p.waitForTimeout(250);if(await p.locator('.lack').isVisible())await p.click('#dlgLy');await p.waitForTimeout(400);return p.evaluate(()=>JSON.parse(localStorage['7s_send'])[0].e.rooms[0].pr)};
+console.log('347->303',await send('303'));await p.evaluate(()=>{localStorage['7s_send']='[]'});console.log('fresh 303',await send('303'));console.log(e);await b.close()})().catch(x=>{console.log('FAIL',x.message);process.exit(1)})
