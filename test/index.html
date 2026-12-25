@@ -3264,7 +3264,7 @@ async function fbRun(){if(!CL.tok)return;if(!CL.org)await clHello();if(!CL.org)r
  CL.fb=fb;clSave()}
 function fbUI(){const own=!!(CL.tok&&CL.org&&CL.role==='owner'),b=$('#fbAdm'),K=own?Object.keys(CL.fb||{}).sort((a,c)=>parseInt(c)-parseInt(a)):[],open=!$('#v-set').classList.contains('hide'),nw=K.filter(k=>parseInt(k)>(CL.fbs||0)).length;
  b.classList.toggle('hide',!own);$('#fbN').textContent=nw||'';$('#fbN').classList.toggle('hide',!nw||open);
- if(own)b.innerHTML=`<b>Чого не вистачає людям (${K.length})</b>`+(K.map(k=>{const m=CL.fb[k],d=new Date(parseInt(k)),u=k.replace(/^\d+-|\.json$/g,'');return`<div class="hist" data-fb="${esc(k)}"><div class="i"><b>${parseInt(k)>(CL.fbs||0)?'🔴 ':''}${esc(CL.mn[u]||m.n||'Без імені')}</b><span style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.t)}</span><span class="mut">${d.toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${esc(m.v)}</span></div><button class="ghost" data-fx>Видалити</button></div>`}).join('')||'<p class="mut" style="margin:4px 0 10px">Повідомлень немає.</p>')}
+ if(own)b.innerHTML=`<b>Чого не вистачає людям (${K.length})</b>`+(K.map(k=>{const m=CL.fb[k],d=new Date(parseInt(k)),u=k.replace(/^\d+-|\.json$/g,'');return`<div class="hist" data-fb="${esc(k)}"><div class="i"><b>${parseInt(k)>(CL.fbs||0)?'🔴 ':''}${esc(CL.mn[u]||m.n||'Без імені')}</b><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.t)}</span><span class="mut">${d.toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${esc(m.v)}</span></div><button class="ghost" data-fx>Видалити</button></div>`}).join('')||'<p class="mut" style="margin:4px 0 10px">Повідомлень немає.</p>')}
 $('#fbAdm').addEventListener('click',async e=>{const x=e.target.closest('[data-fx]');if(!x)return;const k=x.closest('[data-fb]').dataset.fb;if(!await ask('Видалити повідомлення?'))return;
  try{await sb('/storage/v1/object/backups/'+CL.org+'/fb/'+k,{method:'DELETE'});if(CL.fb)delete CL.fb[k];clSave();fbUI();toast('Видалено')}catch(q){toast('Не вдалося: '+q.message)}});
 /* вийшли з налаштувань — усе показане вважається прочитаним */
@@ -3536,7 +3536,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7test-v128';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7test-v129';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7test-v','')/100).toFixed(2)+' (тест)';
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7test-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7test'))await caches.delete(k)}catch(e){}
