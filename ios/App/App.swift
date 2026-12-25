@@ -40,6 +40,8 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
         web.isOpaque = false
         web.backgroundColor = .black
         web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.scrollView.keyboardDismissMode = .interactive
+        web.allowsLinkPreview = false
         web.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(web)
         let g = view.safeAreaLayoutGuide
@@ -81,6 +83,8 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
     }
 
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+        // це програма, а не сторінка: щипок її не збільшує (план і фото збільшуються самі, всередині)
+        w.scrollView.pinchGestureRecognizer?.isEnabled = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
             w.evaluateJavaScript("typeof window.__7s") { r, _ in
                 if (r as? String) != "object", let me = self, me.site.reject() { me.load() }

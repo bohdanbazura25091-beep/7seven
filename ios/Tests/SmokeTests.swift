@@ -70,6 +70,13 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(ok, "вікно «Поділитися» з PDF не відкрилось")
     }
 
+    func testG_pageDoesNotZoom() {
+        let app = start("await new Promise(r=>setTimeout(r,12000));return visualViewport.scale<1.01&&document.documentElement.classList.contains('app')?'добре':'збільшилась '+visualViewport.scale")
+        XCTAssertTrue(app.webViews.firstMatch.buttons["Історія"].firstMatch.waitForExistence(timeout: 60))
+        app.webViews.firstMatch.pinch(withScale: 3, velocity: 3)
+        XCTAssertEqual(answer(app), "добре")
+    }
+
     func testE_backupFile() {
         let app = start("document.querySelector('#bakS').click();return 'добре'")
         XCTAssertEqual(answer(app), "добре")
