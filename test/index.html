@@ -1082,11 +1082,11 @@ function polyGeo(D){
   if(!l1||!l2)continue;const cr=((c[0]-o[0])*(q[1]-c[1])-(c[1]-o[1])*(q[0]-c[0]))/(l1*l2);
   if(Math.abs(cr)<0.03||smoothV(D,i))continue;if(Math.sign(cr)===sg)E++;else F++}
  const cu=D.cuts||[],Ac=cu.reduce((a,c)=>a+figA(c),0),V=cu.reduce((a,c)=>a+figP(c),0),lv=levInfo(D);let G=0,An=0,Z=0,Zn=0;for(const c of D.nis||[]){const q=nisPts(D,c);if(q){const l=nisL(q);G+=l;An+=l*Math.max(c.d,c.z||0);if(c.z){const g=c.m!=null&&gGeo(D,{c,fr:0});Z+=(g?g.zl:l)*c.z;Zn++}}}
- for(const x of gList(D)){const g=gGeo(D,x);if(!g)continue;if(x.fr)G+=g.Lr;const it=gItem(g.m);if(it)X[it.id]=(X[it.id]||0)+g.len;/* впритул до стіни стандартний профіль там не потрібен */if(!x.fr&&g.z<.005&&!(D.prof&&S.items.some(q=>q.id===D.prof[x.c.i])))Ps+=g.L}
+ const GX={};for(const x of gList(D)){const g=gGeo(D,x);if(!g)continue;if(x.fr)G+=g.Lr;const it=gItem(g.m);if(it){X[it.id]=(X[it.id]||0)+g.len;/* ціни гардини поки немає (v 1.40): без власної позиції в прайсі метраж у кошторис не йде */if(gKey(it.n)!==g.m)GX[it.id]=(GX[it.id]||0)+g.len}/* впритул до стіни стандартний профіль там не потрібен */if(!x.fr&&g.z<.005&&!(D.prof&&S.items.some(q=>q.id===D.prof[x.c.i])))Ps+=g.L}
  let TR=0,TZ=0;for(const[id,x]of Object.entries(lInfo(D))){const it=S.items.find(q=>q.id===id);if(it&&/трек/i.test(it.n)){TR+=x.c;TZ+=x.e}}
  /* A — площа просто за розмірами стін (вирізи й ніші не віднімаються, з v 1.23); An — без вирізів, ніш і загардинного: лише для виробництва й Аркулятора */
  const LLr=llCalc(D),A0=Math.abs(sgnArea(outline(D,64)))/2;
- return{LL:LLr,LS:LLr?LLr.LS:0,LM:LLr?LLr.LM:0,TR,TZ,BZ:tmPow(D).n,G,Gn:(D.nis||[]).length+(D.gd||[]).length,Z,Zn,A:A0,An:A0-Ac-An,P:per,Pd:per-Ps,X,C:E+F,E,F,J,K,V,Vn:cu.length,A2:lv?lv.A2:0,T:lv?lv.T:0}
+ return{LL:LLr,LS:LLr?LLr.LS:0,LM:LLr?LLr.LM:0,TR,TZ,BZ:tmPow(D).n,G,Gn:(D.nis||[]).length+(D.gd||[]).length,Z,Zn,A:A0,An:A0-Ac-An,P:per,Pd:per-Ps,X,GX,C:E+F,E,F,J,K,V,Vn:cu.length,A2:lv?lv.A2:0,T:lv?lv.T:0}
 }
 function geo(r){
  if(r.mode==='draw')return polyGeo(r.D);
@@ -1110,7 +1110,7 @@ function evalF(f,g,it){const fn=compile(f);if(!fn)return 0;try{const v=fn(vars(g
 function autoQ(it,g){return it.f?evalF(it.f,g,it):0}
 const isMan=(r,it)=>{const v=r.q[it.id];return!(v===undefined||v===''||v===null)};
 const isOn=(r,it)=>!!it.f&&(r.on&&r.on[it.id]!==undefined?r.on[it.id]:it.on!==false);
-const xQ=(it,g)=>g.X&&g.X[it.id]&&!(it.t==='line'&&it.f)?r2(g.X[it.id]):0;
+const xQ=(it,g)=>g.X&&g.X[it.id]&&!(it.t==='line'&&it.f)?r2(Math.max(0,g.X[it.id]-(g.GX&&g.GX[it.id]||0))):0;
 function qOf(r,it,g){return isMan(r,it)?num(r.q[it.id]):xQ(it,g)||(isOn(r,it)?autoQ(it,g):0)}
 const netA=g=>g.An??g.A;
 function calcRoom(r){
@@ -3751,7 +3751,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7test-v139';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7test-v140';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7test-v','')/100).toFixed(2)+' (тест)';
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7test-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7test'))await caches.delete(k)}catch(e){}
