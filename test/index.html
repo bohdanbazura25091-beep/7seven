@@ -1458,7 +1458,7 @@ function histKill(h){H=H.filter(x=>x!==h);for(const r of h.rooms||[])for(const i
 function trashOld(){const L=H.filter(h=>h.status==='trash'&&h.trash&&trLeft(h)<=0).slice(0,2);for(const h of L)histKill(h);if(L.length)save('7s_hist',H)}
 /* ---------- календар замірів і монтажів (з v 1.16) ----------
    Дата заміру — client.date, решта в самому об'єкті: tm час заміру, md/mt дата й час монтажу, vn коментар замірнику (клієнту не видно), pl — призначено з календаря */
-const CALK=['tm','md','mt','vn','pl'],MONU=['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
+const CALK=['tm','md','mt','vn','pl','vp'],MONU=['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
 let calD=today(),calM=calD.slice(0,7),calU='';
 const drawn=h=>(h.rooms||[]).some(r=>r.D&&r.D.pts&&r.D.pts.length>2||num(r.L)>0||num(r.A)>0),planned=h=>!!h.pl&&h.status==='active'&&!drawn(h);
 const calMe=()=>CL.tok?CL.tok.uid:'',calAu=h=>CL.au[h.id]||calMe(),calAll=()=>!!(CL.tok&&CL.org&&CL.role!=='measurer'),calNm=u=>CL.mn[u]||(u===calMe()?'Я':'Без імені');
@@ -3460,7 +3460,9 @@ async function bakIn(o){if(!o||o.k!=='7s-bak'||!o.ls)return toast('Це не ф�
  toast('Копію відновлено');setTimeout(()=>location.reload(),700)}
 async function packO(o){const st=new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));const u=new Uint8Array(await new Response(st).arrayBuffer());let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function unpackO(t){t=t.replace(/-/g,'+').replace(/_/g,'/');const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}
-$('#bSend').onclick=async()=>{
+/* позначка «передано у виробництво» vp:{t,u} — у записі історії, їде в хмару (для сповіщень власнику); у посилання для цеху не потрапляє (CALK) */
+function sentMark(id){const v={t:Date.now(),u:CL.tok&&CL.tok.uid||''},h=H.find(x=>x.id===id);if(E.id===id)E.vp=v;if(h){h.vp=v;save('7s_hist',H)}}
+$('#bSend').onclick=async()=>{const eid=E.id;
  if(!E.rooms.some(r=>roomPts(r)))return toast('Немає приміщень з розмірами або кресленням');
  const lk=lackE();if(lk.length&&!await lackDlg(lk,'Перед передачею в цех — ще бракує:','Передати як є'))return;
  /* pr.col передаємо лише коли колір не 303 (або раніше надсилали інший): якщо pr у замовленні є, цех при повторному відкритті бере його замість своїх налаштувань полотна, рулону й усадки */
@@ -3471,8 +3473,8 @@ $('#bSend').onclick=async()=>{
  const L=load('7s_send',[]).filter(x=>x.e.id!==E.id);L.unshift(o);save('7s_send',L.slice(0,30));
  let url;try{url=new URL('../ark/#z='+await packO(o),location.href).href}catch(e){return toast('Браузер застарий для передачі посиланням')}
  const nm='Замовлення '+(E.client.name||'')+' '+dUA(E.client.date);
- if(navigator.share){try{await navigator.share({title:nm,text:nm,url});return}catch(e){if(e.name==='AbortError')return}}
- try{await navigator.clipboard.writeText(url);toast('Посилання скопійовано — надішліть його у Viber чи Telegram')}catch(e){prompt('Скопіюйте посилання для виробництва:',url)}};
+ if(navigator.share){try{await navigator.share({title:nm,text:nm,url});sentMark(eid);return}catch(e){if(e.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(url);sentMark(eid);toast('Посилання скопійовано — надішліть його у Viber чи Telegram')}catch(e){prompt('Скопіюйте посилання для виробництва:',url)}};
 /* ---------- nav & ui ---------- */
 /* «← Назад» — лише там, де нижнє меню не поверне на те саме місце: замір, відкритий з історії (список, пошук, прокрутка), кошторис, перехід із «ще бракує» */
 let BK=null;
@@ -3759,7 +3761,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7test-v141';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7test-v142';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7test-v','')/100).toFixed(2)+' (тест)';
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7test-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7test'))await caches.delete(k)}catch(e){}
