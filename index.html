@@ -371,13 +371,16 @@ html.app{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adj
   <p class="mut" style="margin:6px 0 0">Кошторис за замовчуванням вимкнено (режим замірника): немає вкладки «Кошторис» і цін, а креслення, розміри й кнопка «Передати у виробництво» — на вкладці «Лист заміру». Увімкніть, якщо рахуєте ціну для клієнта.</p>
  </div>
  <div class="card hide" id="appC">
-  <h2>Нагадування й рулетка</h2>
+  <h2>Можливості iPhone</h2>
+  <div id="ntC">
   <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="ntOn"> Нагадувати про заміри й монтажі</label>
   <div id="ntX" class="hide"><label>За скільки нагадати<select id="ntM"><option value="30">30 хвилин</option><option value="60">1 годину</option><option value="120">2 години</option></select></label>
   <label class="chk" style="min-height:44px;white-space:normal"><input type="checkbox" id="ntE"> Увечері о 19:00 — що завтра</label></div>
+  </div><div id="lzC">
   <p style="margin:14px 0 4px"><b>Лазерна рулетка</b></p><p class="mut" id="lzS" style="margin:0 0 10px"></p>
   <div class="row"><button id="lzF" type="button"></button><button id="lzT" type="button" class="ghost hide">Навчити заново</button><button id="lzX" type="button" class="ghost hide">Від'єднати</button></div>
   <div class="row" id="lzL" style="flex-wrap:wrap;margin-top:8px"></div>
+  </div>
  </div>
  <div class="card">
   <h2>Програма</h2>
@@ -3135,6 +3138,8 @@ function zipStore(files){const te=new TextEncoder(),loc=[],cen=[];let off=0;
  const cs=cen.reduce((a,x)=>a+x.length,0),e=new Uint8Array(22),v=new DataView(e.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,cs,true);v.setUint32(16,off,true);
  return new Blob([...loc,...cen,e],{type:'application/zip'})}
 /* файл для Аркулятора — власнику й тим, кому він увімкнув (settings.data.glc[<id людини>]); без входу у фірму кнопки немає */
+/* нагадування й рулетка в програмі для iPhone (з v 1.32): власнику — завжди, іншим — кому він увімкнув; CL.nag, CL.rul */
+const accOk=k=>!!(CL.tok&&CL.org&&(CL.role==='owner'||CL[k]));
 const arkOk=()=>!!(CL.tok&&CL.org&&(CL.role==='owner'||CL.glc));
 $('#bGlcOut').onclick=()=>{if(!arkOk())return toast('Файл для Аркулятора вмикає власник фірми');
  const g=toGlc(E);if(!g.n)return toast('Немає приміщень з кресленням або розмірами');
@@ -3219,13 +3224,13 @@ async function sb(path,o={},retry){await clFresh();const r=await fetch(SB_URL+pa
  if(r.status===401&&!retry){await clFresh(true);return sb(path,o,true)}
  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&(j.message||j.msg||(typeof j.error==='string'&&/[а-яіїє]/i.test(j.error)&&j.error)))||('HTTP '+r.status));return j}
 async function clHello(){const md=(CL.tok&&CL.tok.md)||{};const j=await sb('/rest/v1/rpc/cloud_hello',{method:'POST',body:JSON.stringify({p_name:md.name||'',p_phone:md.phone||''})});
- const was=CL.org;CL.org=j&&j.org_id||'';CL.role=j&&j.role||'';CL.pend=!!(j&&j.pending);if(CL.org!==was){CL.m={};CL.cur='';CL.glc=false}clSave();return j}
+ const was=CL.org;CL.org=j&&j.org_id||'';CL.role=j&&j.role||'';CL.pend=!!(j&&j.pending);if(CL.org!==was){CL.m={};CL.cur='';CL.glc=CL.nag=CL.rul=false}clSave();return j}
 function clDirty(){if(!CL.tok||!CL.org)return;clearTimeout(clT);clT=setTimeout(()=>{clT=null;clSync()},4000)}
 const clRow=h=>{const c=h.client||{};return{id:h.id,org_id:CL.org,client_name:c.name||null,phone:c.phone||null,addr:c.addr||null,mdate:/^\d{4}-\d\d-\d\d$/.test(c.date||'')?c.date:null,
  status:h.status||null,ord:h.ord||null,total:Number.isFinite(+h.total)?+h.total:null,area:Number.isFinite(+h.area)?+h.area:null,deleted:false,data:h,...(CL.role==='owner'&&!CL.m[h.id]&&CL.au[h.id]&&CL.au[h.id]!=='-'?{created_by:CL.au[h.id]}:{})}};
 async function clSync(manual){if(!CL.tok)return;if(clRun){clAgain=true;return}clRun=true;clAgain=false;let up=0,down=0;
  try{if(!CL.org||manual)await clHello();if(CL.org)fbSync();if(!CL.org){if(manual)toast(CL.pend?'Очікує підтвердження власника':'Немає доступу до фірми');return}
-  if(CL.role==='owner')CL.lim=null;else try{const q=await sb('/rest/v1/settings?select=data&org_id=eq.'+CL.org),sd=q&&q[0]&&q[0].data||{},l=sd.lim,gl=!!(sd.glc&&sd.glc[CL.tok.uid]);if(gl!==!!CL.glc){CL.glc=gl;clSave();clUI()}const v=l&&l[CL.tok.uid]||null;
+  if(CL.role==='owner')CL.lim=null;else try{const q=await sb('/rest/v1/settings?select=data&org_id=eq.'+CL.org),sd=q&&q[0]&&q[0].data||{},l=sd.lim,on=k=>!!(sd[k]&&sd[k][CL.tok.uid]);if(['glc','nag','rul'].filter(k=>{const v=on(k),c=v!==!!CL[k];CL[k]=v;return c}).length){clSave();clUI()}const v=l&&l[CL.tok.uid]||null;
    if(JSON.stringify(v)!==JSON.stringify(CL.lim||null)){CL.lim=v;clSave();if(ED){const c=pal().find(x=>x.id===ED.sel);if(!c||!vis(c))ED.sel=(pal().find(vis)||{}).id;edBars()}}}catch(e){}
   /* 1) підтягнути зміни з хмари */
   let got=[];for(let pg=0;pg<50;pg++){const q='/rest/v1/estimates?select=id,saved,deleted,data,updated_at,created_by&org_id=eq.'+CL.org+(CL.role==='measurer'?'&created_by=eq.'+CL.tok.uid:'')+(CL.cur?'&updated_at=gt.'+encodeURIComponent(CL.cur):'')+'&order=updated_at.asc&limit=500';
@@ -3270,12 +3275,13 @@ async function limDlg(uid,nm){const get=async()=>(await sb('/rest/v1/settings?se
  const H0=A.filter((it,i)=>!f['i'+i]),c=await get(),d=c&&c.data||{},lim={...(d.lim||{})};if(H0.length)lim[uid]={h:H0.map(x=>x.id),n:H0.map(x=>x.n)};else delete lim[uid];
  const q=await sb('/rest/v1/settings?on_conflict=org_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({org_id:CL.org,data:{...d,lim},saved:Math.max(Date.now(),(c&&+c.saved||0)+1)})});
  if(!q||!q.length)throw new Error('хмара не прийняла зміну');toast(H0.length?`Збережено. У замірника сховається: ${H0.length}`:'Збережено. Замірник бачить усе');return true}
-/* власник вмикає людині файл для Аркулятора: settings.data.glc[<id людини>] = 1 або 0 */
-async function glcSet(uid,on){const c=(await sb('/rest/v1/settings?select=data,saved&org_id=eq.'+CL.org))[0],d=c&&c.data||{},glc={...(d.glc||{}),[uid]:on?1:0};
- const q=await sb('/rest/v1/settings?on_conflict=org_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({org_id:CL.org,data:{...d,glc},saved:Math.max(Date.now(),(c&&+c.saved||0)+1)})});
+/* власник вмикає людині можливість: settings.data.glc|nag|rul[<id людини>] = 1 або 0 */
+const ACC={glc:'Файл для Аркулятора',nag:'Нагадування',rul:'Лазерна рулетка'};let accQ=Promise.resolve();
+async function accSet(uid,on,k){const c=(await sb('/rest/v1/settings?select=data,saved&org_id=eq.'+CL.org))[0],d=c&&c.data||{},v={...(d[k]||{}),[uid]:on?1:0};
+ const q=await sb('/rest/v1/settings?on_conflict=org_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({org_id:CL.org,data:{...d,[k]:v},saved:Math.max(Date.now(),(c&&+c.saved||0)+1)})});
  if(!q||!q.length)throw new Error('хмара не прийняла зміну')}
 $('#clAdm').addEventListener('change',async e=>{const c=e.target,mu=c.closest('[data-mu]');if(!mu||!c.matches('[data-mk]'))return;c.disabled=true;
- try{await glcSet(mu.dataset.mu,c.checked);toast(c.checked?'Файл для Аркулятора увімкнено':'Файл для Аркулятора вимкнено')}catch(x){c.checked=!c.checked;toast('Не вдалося: '+x.message)}finally{c.disabled=false}});
+ const k=c.dataset.mk,on=c.checked;try{const q=accQ.then(()=>accSet(mu.dataset.mu,on,k));accQ=q.catch(()=>{});await q;toast(ACC[k]+(on?': увімкнено':': вимкнено'))}catch(x){c.checked=!c.checked;toast('Не вдалося: '+x.message)}finally{c.disabled=false}});
 /* «Чого не вистачає?» (з v 1.28): повідомлення — файл backups/<фірма>/fb/<час>-<людина>.json (правила files_* у schema.sql: класти може людина фірми, видаляти — лише власник).
    Черга 7s_fb чекає на телефоні, доки не відправиться; власник бачить усе в «Налаштування → Хмара», цифра на вкладці — нові */
 let fbP=null;
@@ -3295,11 +3301,11 @@ $('#fbAdm').addEventListener('click',async e=>{const x=e.target.closest('[data-f
 function fbSeen(){const m=Math.max(0,...Object.keys(CL.fb||{}).map(k=>parseInt(k)));if(m>(CL.fbs||0)){CL.fbs=m;clSave()}}
 async function clAdmin(){const b=$('#clAdm');if(CL.role!=='owner'||!CL.org){b.classList.add('hide');return}
  try{const [rq,mb,st]=await Promise.all([sb('/rest/v1/join_requests?select=user_id,email,name,phone,created_at&order=created_at'),sb('/rest/v1/members?select=user_id,role,email,name&order=role'),sb('/rest/v1/settings?select=data&org_id=eq.'+CL.org).catch(()=>[])]);
-  const sd=st&&st[0]&&st[0].data||{},lim=sd.lim||{},glc=sd.glc||{},lc=u=>lim[u]?((lim[u].h||[]).length):0;
+  const sd=st&&st[0]&&st[0].data||{},lim=sd.lim||{},lc=u=>lim[u]?((lim[u].h||[]).length):0;
   const RL={owner:'власник',measurer:'замірник',production:'виробництво'};
   b.innerHTML=`<b>Заявки (${rq.length})</b>`+(rq.length?rq.map(r=>`<div class="hist" data-ru="${esc(r.user_id)}"><div class="i"><b>${esc(r.name)||'Без імені'}</b><span class="mut">${esc(r.email)} · ${esc(r.phone)}</span></div>
    <select data-rr><option value="measurer">замірник</option><option value="production">виробництво</option></select><button data-ra class="pri">Підтвердити</button><button data-rx class="ghost">Відхилити</button></div>`).join(''):'<p class="mut" style="margin:4px 0 10px">Нових заявок немає.</p>')
-   +`<b>Люди у фірмі (${mb.length})</b>`+mb.map(m=>`<div class="hist" data-mu="${esc(m.user_id)}"><div class="i"><b>${esc(m.name||m.email)||'—'}</b><span class="mut">${esc(m.email)} · ${RL[m.role]||esc(m.role)}${lc(m.user_id)?' · сховано: '+lc(m.user_id):''}</span></div>${m.role==='owner'?'':`<label class="chk" style="min-height:44px"><input type="checkbox" data-mk ${glc[m.user_id]?'checked':''}> Файл для Аркулятора</label>`}${m.role==='measurer'?`<button data-ml>Що бачить</button>`:''}${m.user_id===CL.tok.uid?'':`<button data-mx class="ghost">Прибрати</button>`}</div>`).join('');
+   +`<b>Люди у фірмі (${mb.length})</b>`+mb.map(m=>`<div class="hist" data-mu="${esc(m.user_id)}"><div class="i"><b>${esc(m.name||m.email)||'—'}</b><span class="mut">${esc(m.email)} · ${RL[m.role]||esc(m.role)}${lc(m.user_id)?' · сховано: '+lc(m.user_id):''}</span></div>${m.role==='owner'?'':`<div>${Object.keys(ACC).filter(k=>k==='glc'||m.role==='measurer').map(k=>`<label class="chk" style="min-height:40px"><input type="checkbox" data-mk="${k}" ${sd[k]&&sd[k][m.user_id]?'checked':''}> ${ACC[k]}${k==='glc'?'':' (iPhone)'}</label>`).join('')}</div>`}${m.role==='measurer'?`<button data-ml>Що бачить</button>`:''}${m.user_id===CL.tok.uid?'':`<button data-mx class="ghost">Прибрати</button>`}</div>`).join('');
   b.classList.remove('hide')}catch(e){b.innerHTML='<p class="mut">Не вдалося завантажити заявки: '+esc(e.message)+'</p>';b.classList.remove('hide')}}
 $('#clAdm').addEventListener('click',async e=>{const ru=e.target.closest('[data-ru]'),mu=e.target.closest('[data-mu]');
  try{if(ru&&e.target.closest('[data-ra]')){await sb('/rest/v1/rpc/approve_request',{method:'POST',body:JSON.stringify({uid:ru.dataset.ru,r:ru.querySelector('[data-rr]').value})});toast('Підтверджено')}
@@ -3307,7 +3313,7 @@ $('#clAdm').addEventListener('click',async e=>{const ru=e.target.closest('[data-
   else if(mu&&e.target.closest('[data-mx]')){if(!await ask('Прибрати людину з фірми? Вона втратить доступ до хмарних даних, але її телефон збереже свою історію.'))return;await sb('/rest/v1/members?user_id=eq.'+mu.dataset.mu+'&org_id=eq.'+CL.org,{method:'DELETE'});toast('Прибрано')}
   else if(mu&&e.target.closest('[data-ml]')){if(!await limDlg(mu.dataset.mu,mu.querySelector('b').textContent))return}
   else return;clAdmin()}catch(x){toast('Не вдалося: '+x.message)}});
-function clUI(){const on=!!CL.tok;$$('.arkb').forEach(b=>b.classList.toggle('hide',!arkOk()));$('#clOut').classList.toggle('hide',on);$('#clOn').classList.toggle('hide',!on);
+function clUI(){const on=!!CL.tok;try{accUI()}catch(e){/* ще вантажимось */}$$('.arkb').forEach(b=>b.classList.toggle('hide',!arkOk()));$('#clOut').classList.toggle('hide',on);$('#clOn').classList.toggle('hide',!on);
  const n=on&&CL.org?H.filter(h=>{if(CL.role==='measurer'&&CL.au[h.id]&&CL.au[h.id]!==CL.tok.uid)return false;const m=CL.m[h.id];return!m||m.h!==gdHash(JSON.stringify(h))}).length:0;
  $('#clSt').innerHTML=!on?'Не підключено.'
   :!CL.org?(CL.pend?`Ви увійшли як <b>${esc(CL.tok.em)}</b>. ⏳ Очікує підтвердження власника. Поки що заміри лише на цьому телефоні.`:`Ви увійшли як <b>${esc(CL.tok.em)}</b>. Немає доступу до фірми.`)
@@ -3319,13 +3325,13 @@ async function clLogin(reg){const em=$('#clEm').value.trim(),pw=$('#clPw').value
  const b=reg?$('#clReg'):$('#clIn'),bt=b.textContent;b.disabled=true;b.textContent='Зачекайте…';
  try{let j;if(reg){j=await clAuth({email:em,password:pw,data:{name:nm,phone:ph}});if(!j.access_token){toast('Перевірте пошту й підтвердіть адресу, потім натисніть «Увійти»');return}}
   else j=await clAuth({email:em,password:pw},'password');
-  clTok(j);CL.m={};CL.cur='';CL.au={};CL.glc=false;$('#clPw').value='';await clHello();clUI();
+  clTok(j);CL.m={};CL.cur='';CL.au={};CL.glc=CL.nag=CL.rul=false;$('#clPw').value='';await clHello();clUI();
   toast(CL.org?'Хмару підключено':CL.pend?'Заявку надіслано. Чекайте підтвердження власника':'Увійшли');if(CL.org)clSync(true);clAdmin()}
  catch(e){toast(/invalid login/i.test(e.message)?'Неправильна пошта або пароль':/already registered/i.test(e.message)?'Ця пошта вже зареєстрована — натисніть «Увійти»':'Не вдалося: '+e.message)}
  finally{b.disabled=false;b.textContent=bt;clUI()}}
 $('#clIn').onclick=()=>clLogin(false);$('#clReg').onclick=()=>clLogin(true);
 $('#clNow').onclick=async()=>{await clSync(true);clAdmin()};
-$('#clOutB').onclick=async()=>{if(!await ask('Вийти з хмари? Заміри на цьому телефоні залишаться.'))return;CL.tok=null;CL.org='';CL.role='';CL.pend=false;CL.m={};CL.cur='';CL.au={};CL.lim=null;CL.glc=false;CL.fb=null;CL.fbs=0;clSave();clUI();fbUI();$('#clAdm').classList.add('hide')};
+$('#clOutB').onclick=async()=>{if(!await ask('Вийти з хмари? Заміри на цьому телефоні залишаться.'))return;CL.tok=null;CL.org='';CL.role='';CL.pend=false;CL.m={};CL.cur='';CL.au={};CL.lim=null;CL.glc=CL.nag=CL.rul=false;CL.fb=null;CL.fbs=0;clSave();clUI();fbUI();$('#clAdm').classList.add('hide')};
 addEventListener('online',()=>clDirty());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&clT){clearTimeout(clT);clT=null;clSync()}else if(!document.hidden&&CL.tok)clSync()});
 setInterval(()=>{if(CL.tok&&!document.hidden&&navigator.onLine)clSync()},120000);
@@ -3539,7 +3545,7 @@ function ask(m,no){return new Promise(res=>{const d=$('#dlg');$('#dlgT').textCon
 /* ---------- можливості програми для iPhone (з v 1.31): нагадування, лазерна рулетка, сканування кімнати. Є лише всередині застосунку (window.__app) ---------- */
 const APPX=window.__app&&window.__app.can?window.__app:null,NT=Object.assign({on:0,m:60,ev:1,asked:0},load('7s_nt',{}));let LIDAR=false,ntT=0;
 /* список нагадувань: увечері о 19:00 — що завтра; перед кожним своїм заміром і монтажем; без часу — о 8:00 того ж дня */
-function ntList(now){if(!NT.on)return[];const L=[],B={},at=(d,t)=>new Date(d+'T'+t+':00').getTime(),cl=CL.tok&&CL.org;
+function ntList(now){if(!NT.on||!accOk('nag'))return[];const L=[],B={},at=(d,t)=>new Date(d+'T'+t+':00').getTime(),cl=CL.tok&&CL.org;
  for(const h of H){if(h.status==='trash'||h.status==='done'||cl&&calAu(h)!==calMe())continue;const c=h.client||{};
   for(const[k,d,t]of[['z',planned(h)?c.date:'',h.tm],['m',h.md,h.mt]]){if(!/^\d{4}-\d\d-\d\d$/.test(d||''))continue;const w=k==='z'?'Замір':'Монтаж',b=[c.name,c.addr,k==='z'&&h.vn].filter(Boolean).join(' · '),tm=/^\d\d:\d\d/.test(t||'')?t.slice(0,5):'';
    (B[d]=B[d]||[]).push([tm||'99',(tm?tm+' ':'')+w.toLowerCase()+(c.addr||c.name?', '+(c.addr||c.name):'')]);
@@ -3549,7 +3555,7 @@ function ntList(now){if(!NT.on)return[];const L=[],B={},at=(d,t)=>new Date(d+'T'
 function ntSoon(){if(!APPX||!NT.on&&!NT.sent)return;clearTimeout(ntT);ntT=setTimeout(()=>{NT.sent=NT.on;save('7s_nt',NT);APPX.call({t:'notify',list:ntList(Date.now())}).catch(()=>{})},800)}
 async function ntOn(v){if(v&&!await APPX.call({t:'ntAsk'}).catch(()=>false)){toast('Дозвольте сповіщення: Налаштування iPhone → 7Seven → Сповіщення');v=0}NT.on=v?1:0;NT.asked=1;NT.sent=1;save('7s_nt',NT);appUI();ntSoon()}
 /* після першого призначеного заміру питаємо один раз */
-async function ntOffer(){if(!APPX||NT.on||NT.asked)return;NT.asked=1;save('7s_nt',NT);if(await ask('Нагадувати про заміри й монтажі?','Ні'))ntOn(1)}
+async function ntOffer(){if(!APPX||NT.on||NT.asked||!accOk('nag'))return;NT.asked=1;save('7s_nt',NT);if(await ask('Нагадувати про заміри й монтажі?','Ні'))ntOn(1)}
 
 /* лазерна рулетка: застосунок передає байти, тут шукаємо в них довжину. Leica DISTO і Bosch GLM знаємо, іншу модель «навчаємо» одним заміром */
 const LZ=Object.assign({id:'',n:'',br:null},load('7s_lz',{})),LZS={on:0,busy:0,raw:[],dev:[],v:0,t:0,ask:0};
@@ -3580,13 +3586,15 @@ function lzPut(m){const dc=(k)=>String(Math.round(m*k*1000)/1000).replace('.',',
  if(a&&a.matches('#rooms [data-k=ht]'))return put(a,dc(100),'input');
  if(!$('#ed').classList.contains('hide')&&ED&&ED.mode==='wall'&&ED.D.pts.length>1){const D=ED.D,n=D.closed?D.pts.length:D.pts.length-1;for(let k=0;k<n;k++)if(D.len[k]==null||D.au&&D.au[k]){wallDlg(k);const x=$('#dlgLf [data-k=c]');if(x)x.focus();if(d.open){put(x,dc(UF[un()]),'input');if(!d.querySelector('[data-k=out]:checked,[data-k=in]:checked'))$('#dlgLy').click()}return}}
  say()}
-function lzEv(o){if(o.k==='dev'){if(!LZS.dev.some(q=>q.id===o.id))LZS.dev.push(o)}
+function lzEv(o){if(!accOk('rul'))return;if(o.k==='dev'){if(!LZS.dev.some(q=>q.id===o.id))LZS.dev.push(o)}
  else if(o.k==='ok'){if(LZ.id!==o.id)LZ.br=null;LZ.id=o.id;LZ.n=o.n;save('7s_lz',LZ);if(!LZS.on)toast('Рулетку під’єднано');LZS.on=1;LZS.busy=0;
   const g=(o.c||[]).find(c=>/^02a6c0d1/i.test(c));if(g)APPX.call({t:'bt',op:'write',ch:g,x:'c0550201001a'}).catch(()=>{})}
  else if(o.k==='off'){LZS.on=0;LZS.busy=0}else if(o.k==='err'){LZS.busy=0;LZS.on=0;toast(o.m)}
  else if(o.k==='data'){const c=o.c.toLowerCase();LZS.raw.push({c,x:o.x});if(LZS.raw.length>12)LZS.raw.shift();const v=lzRead(c,o.x);if(v===null){clearTimeout(LZS.w);LZS.w=setTimeout(lzAsk,500)}else if(v&&!LZS.ask){const t=Date.now();if(v===LZS.v&&t-LZS.t<400)return;LZS.v=v;LZS.t=t;lzPut(v)}}
  appUI()}
-function appUI(){const el=$('#appC');if(!APPX||!el)return;el.classList.remove('hide');$('#ntOn').checked=!!NT.on;$('#ntX').classList.toggle('hide',!NT.on);$('#ntM').value=String(NT.m);$('#ntE').checked=!!NT.ev;
+/* доступ змінився: показати чи сховати, під'єднати чи відпустити рулетку, переставити нагадування */
+let lzUp=0;function accUI(){if(!APPX)return;const r=accOk('rul');if(!r&&lzUp){lzUp=0;LZS.on=LZS.busy=0;APPX.call({t:'bt',op:'off'}).catch(()=>{})}else if(r&&!lzUp&&LZ.id){lzUp=1;APPX.call({t:'bt',op:'connect',id:LZ.id}).catch(()=>{})}appUI();ntSoon()}
+function appUI(){const el=$('#appC'),na=accOk('nag'),ra=accOk('rul');if(!APPX||!el)return;el.classList.toggle('hide',!na&&!ra);$('#ntC').classList.toggle('hide',!na);$('#lzC').classList.toggle('hide',!ra);$('#ntOn').checked=!!NT.on;$('#ntX').classList.toggle('hide',!NT.on);$('#ntM').value=String(NT.m);$('#ntE').checked=!!NT.ev;
  $('#lzS').textContent=LZ.id?`${LZ.n}: ${LZS.on?'під’єднано'+(LZS.v?`, останній розмір ${cm(LZS.v)} ${UN()}`:''):'не на зв’язку. Увімкніть Bluetooth на рулетці'}`:'Натиснули кнопку на рулетці — розмір сам стає на стіну.';
  $('#lzF').textContent=LZS.busy?'Зупинити пошук':LZ.id?'Інша рулетка':'Знайти рулетку';$('#lzX').classList.toggle('hide',!LZ.id);$('#lzT').classList.toggle('hide',!LZ.br);
  $('#lzL').innerHTML=LZS.busy?(LZS.dev.map(q=>`<button type="button" data-lz="${esc(q.id)}">${esc(q.n)}</button>`).join('')||'<p class="mut" style="margin:8px 0 0">Шукаємо… Увімкніть Bluetooth на рулетці.</p>'):''}
@@ -3614,13 +3622,13 @@ if(APPX){APPX.call({t:'can'}).then(o=>{LIDAR=!!(o&&o.lidar)}).catch(()=>{});
  $('#ntOn').onchange=e=>ntOn(e.target.checked);$('#ntM').onchange=e=>{NT.m=+e.target.value;save('7s_nt',NT);ntSoon()};$('#ntE').onchange=e=>{NT.ev=e.target.checked?1:0;save('7s_nt',NT);ntSoon()};
  const bt=(op,x)=>APPX.call({t:'bt',op,...x}).catch(()=>{});
  $('#lzF').onclick=()=>{LZS.busy=LZS.busy?0:1;LZS.dev=[];bt(LZS.busy?'scan':'stop');appUI()};
- $('#lzL').onclick=e=>{const b=e.target.closest('[data-lz]');if(!b)return;LZS.on=0;LZS.busy=0;bt('connect',{id:b.dataset.lz});toast('Під’єднуємо…');appUI()};
+ $('#lzL').onclick=e=>{const b=e.target.closest('[data-lz]');if(!b)return;lzUp=1;LZS.on=0;LZS.busy=0;bt('connect',{id:b.dataset.lz});toast('Під’єднуємо…');appUI()};
  $('#lzX').onclick=()=>{bt('off');Object.assign(LZ,{id:'',n:'',br:null});LZS.on=0;LZS.v=0;save('7s_lz',LZ);appUI()};
  $('#lzT').onclick=()=>{LZ.br=null;LZS.raw=[];save('7s_lz',LZ);toast('Зміряйте щось рулеткою');appUI()};
  $('#aiB').addEventListener('click',e=>{if(e.target.closest('[data-scn]'))scGo(AI.r)});
  APPX.listen(o=>{if(o.e==='bt')lzEv(o);else if(o.e==='nt'&&o.h){hcal=true;calU='';calD=o.h;calM=calD.slice(0,7);show('hist')}});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)ntSoon()});
- if(LZ.id)bt('connect',{id:LZ.id});appUI();ntSoon()}
+ accUI()}
 
 /* install / offline */
 let dp;const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -3647,7 +3655,7 @@ $('#llCard').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='llSt')S.ll.stock=num(t.value)>0?num(t.value):2000;else if(t.id==='llKf')S.ll.kerf=t.value.trim()===''?3:Math.max(0,num(t.value));else if(t.id==='llBm')S.ll.bom=t.value;else return;
  saveS();llSetUI();rRooms()});
 $('#llUp').onclick=shopUpdate;
-const VER='7seven-v131';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
+const VER='7seven-v132';/* на екрані 102 → «v 1.02»; усередині — ціле число, за ним старі версії впізнають оновлення */
 $('#verT').textContent='v '+(VER.replace('7seven-v','')/100).toFixed(2);
 async function newVer(){if(!location.protocol.startsWith('http'))return null;try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/'(7seven-v\d+)'/);return m&&m[1]!==VER?m[1]:null}catch(e){return null}}
 async function doUpdate(){toast('Оновлюю…');try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('7seven'))await caches.delete(k)}catch(e){}
