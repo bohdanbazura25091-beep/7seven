@@ -2,7 +2,7 @@
 # Перевірки креслярки в Chromium: bash tests/run.sh [назви…] — без назв усі. Частина k з n: SHARD=k/n bash tests/run.sh
 # Потрібні node, playwright і повна історія git (старі версії сторінки беруться з неї). Усі дані в тестах вигадані.
 set -u; cd "$(dirname "$0")/.."; O=$PWD/tests/.out; rm -rf "$O"; mkdir -p "$O/up" "$O/upnew" "$O/site" "$O/out"
-ALL="sv n l al map ns pz nx p1 net adr w x h bk kp ar fs ark cd nt nt2 tm th fb zm ap ac vq vf vn w3 d3 ub br tr gv g ga ak lt up2 bri win vo2 gd bw gp tk lk sd r4:a r4:b r4:c r4:d r4:e cal:a cal:b cal:c"
+ALL="sv n l al map ns pz nx p1 net adr w x h bk kp ar fs ark cd nt nt2 tm th fb zm ap ac vq vf vn w3 d3 ub br tr gv g ga ak lt up2 bri win vo2 gd bw gp tk lk sd pf r4:a r4:b r4:c r4:d r4:e cal:a cal:b cal:c"
 L=("$@"); [ $# = 0 ] && read -ra L <<<"$ALL"
 if [ -n "${SHARD:-}" ]; then k=${SHARD%/*}; n=${SHARD#*/}; M=(); for i in "${!L[@]}"; do [ $((i % n + 1)) = "$k" ] && M+=("${L[$i]}"); done; L=("${M[@]}"); fi
 git show a4ab564:index.html >"$O/old103.html" && git show 8476770:index.html >"$O/idx118.html" || { echo "немає повної історії git"; exit 1; }

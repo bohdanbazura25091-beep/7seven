@@ -50,6 +50,8 @@ function lathe(pr,sg=36){const n=pr.length-1,nr=[],P=[],N=[],I=[];for(let i=0;i<
 /* джерело: p — де, n — куди світить, m — вузькість променя (0 — на всі боки), c — колір×сила */
 /* демпферний трек: де на відрізку стоять два лінійні світильники (частки довжини) */
 const dtS=len=>{const h=Math.min(.36,.6/len);return[[.27-h/2,.27+h/2],[.73-h/2,.73+h/2]]};
+/* стіна з профілем частинами (s.pt) → окремі відрізки */
+const SP=()=>O.segs.flatMap(s=>{if(!s.pt)return[s];const L=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1])||1,P=o=>[s.a[0]+(s.b[0]-s.a[0])*o/L,s.a[1]+(s.b[1]-s.a[1])*o/L];return s.pt.map(q=>({k:q.k,c:q.c,ni:s.ni,i:s.i,a:P(q.o),b:P(q.o+q.w)}))});
 function sources(){const L=[],H=O.H,W=[1,.8,.58],add=(x,h,z,n,m,k,col)=>L.push({p:[x,h,z],n,m,c:(col||W).map(v=>v*k)}),dn=[0,-1,0],N=O.night;
  if(N){for(const q of O.marks){const h=q.h||H;
    if(q.k==='lus'){for(let i=0;i<4;i++){const a=i*Math.PI/2+.4;add(q.x+.3*Math.cos(a),h-.55,q.y+.3*Math.sin(a),null,0,.5)}}
@@ -66,7 +68,7 @@ function sources(){const L=[],H=O.H,W=[1,.8,.58],add=(x,h,z,n,m,k,col)=>L.push({
    if(l.k==='track'&&l.old){const n=Math.max(1,Math.round(len/.6));for(let i=0;i<n;i++){const t=(i+.5)/n;add(l.a[0]+(l.b[0]-l.a[0])*t,H-.14,l.a[1]+(l.b[1]-l.a[1])*t,dn,5,1.7)}continue}
    if(l.k==='dtrack'||l.k==='track')continue;
    const n=Math.max(1,Math.round(len/.22));for(let i=0;i<n;i++){const t=(i+.5)/n;add(l.a[0]+(l.b[0]-l.a[0])*t,H-.01,l.a[1]+(l.b[1]-l.a[1])*t,dn,1,1.25*len/n)}}
-  for(const s of O.segs)if(s.k==='glow'){const len=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1]),n=Math.max(1,Math.round(len/.4));for(let i=0;i<n;i++){const t=(i+.5)/n;add(s.a[0]+(s.b[0]-s.a[0])*t+s.ni[0]*.2,H-.06,s.a[1]+(s.b[1]-s.a[1])*t+s.ni[1]*.2,dn,1,.32*len/n)}}}
+  for(const s of SP())if(s.k==='glow'){const len=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1]),n=Math.max(1,Math.round(len/.4));for(let i=0;i<n;i++){const t=(i+.5)/n;add(s.a[0]+(s.b[0]-s.a[0])*t+s.ni[0]*.2,H-.06,s.a[1]+(s.b[1]-s.a[1])*t+s.ni[1]*.2,dn,1,.32*len/n)}}}
  else for(const w of O.ops){if(w.t==='d')continue;const nx=Math.max(2,Math.round(w.w/.5)),h=w.T-w.z;for(let i=0;i<nx;i++)for(const v of[.25,.75]){const t=(i+.5)/nx;add(w.a[0]+(w.b[0]-w.a[0])*t+w.ni[0]*.12,w.z+h*v,w.a[1]+(w.b[1]-w.a[1])*t+w.ni[1]*.12,[w.ni[0],-.12,w.ni[1]],1,2.3*w.w*h/nx/2,[.95,1,1.08])}}
  return L}
 function light(){const o=O.o2,H=O.H,cvx=convex(o),L=sources(),fl=lin(FL[O.floor]||'#b98f62'),wl=lin(O.wall),n0=o.length;
@@ -104,7 +106,7 @@ function build(){for(const t of trash)t.dispose();trash=[];halos=[];scene=new T.
  /* підлога */
  add(flat(o,[],0,false,O.floor==='tile'?1.2:1.6,box),mat({map:floorTex(O.floor),lightMap:LT.map(res(box[2],.09,8,90),res(box[3],.09,8,90),ab,[0,1,0],edge,null,true)}));
  /* стеля */
- const glowS=O.segs.filter(s=>s.k==='glow'),ls=O.lines.filter(l=>l.k==='line');
+ const glowS=SP().filter(s=>s.k==='glow'),ls=O.lines.filter(l=>l.k==='line');
  const ext=N&&(glowS.length||ls.length||O.marks.length)?p=>{let v=0;for(const s of glowS)v+=1.1*Math.exp(-dSeg(p[0],p[2],s.a,s.b)/.13);for(const l of ls)v+=.55*Math.exp(-dSeg(p[0],p[2],l.a,l.b)/.1);for(const q of O.marks)if(!['pipe','det','vent'].includes(q.k))v+=(q.k==='lus'||q.k==='pend'?.5:.3)*Math.exp(-Math.hypot(p[0]-q.x,p[2]-q.y)/(q.k==='lus'||q.k==='pend'?.45:.12));return v}:null;
  const lmC=LT.map(res(box[2],.05,16,128),res(box[3],.05,16,128),(u,v)=>{const p=ab(u,v);p[1]=H;return p},[0,-1,0],p=>[dPoly(p[0],p[2],O.o2),...O.lv.map(v=>{const q=v.inner||v.p;return inP(p[0],p[2],q)===!!v.inner?dPoly(p[0],p[2],q)*.8:9})],ext,false);
  const holes=[...O.cuts.map(c=>[c,.07,'#8d8b88']),...O.nis.map(c=>[c,.14,c.bk?'#26282b':'#e9e7e3']),...(O.gars||[]).map(c=>[c.q,.035,c.bk?(N?'#171615':'#26282b'):N?'#8d8578':'#d6d8da'])].map(([p,d,c])=>[p.map(q=>{/* отвір під стіною трохи всередину, щоб контур не торкався краю */const e=dPoly(q[0],q[1],o);if(e>.004)return q;const m=p.reduce((s,z)=>[s[0]+z[0]/p.length,s[1]+z[1]/p.length],[0,0]),l=Math.hypot(m[0]-q[0],m[1]-q[1])||1;return[q[0]+(m[0]-q[0])/l*.006,q[1]+(m[1]-q[1])/l*.006]}),d,c]).filter(([p])=>Math.abs(area(p))>.0005&&p.every(q=>inP(q[0],q[1],o)));
@@ -121,7 +123,7 @@ function build(){for(const t of trash)t.dispose();trash=[];halos=[];scene=new T.
  for(const s of O.segs){const L=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1]),ux=(s.b[0]-s.a[0])/L,uz=(s.b[1]-s.a[1])/L,n=[s.ni[0],0,s.ni[1]];
   /* щоб нормаль дивилась у кімнату */const fl=uz*n[0]-ux*n[2]>0;/* нормаль quad(a,b,вгору) = (−uz,0,ux) */
   const pt=(u,v,f)=>[s.a[0]+ux*u+n[0]*f,v,s.a[1]+uz*u+n[2]*f];
-  const lm=LT.map(res(L,.09,2,72),res(H,.07,12,40),(u,v)=>pt(u*L,v*H,.0),n,p=>[p[1],H-p[1]],s.k==='glow'&&N?p=>1.5*Math.exp(-(H-p[1])/.28)+.3*Math.exp(-(H-p[1])/.9):null,true);
+  const lm=LT.map(res(L,.09,2,72),res(H,.07,12,40),(u,v)=>pt(u*L,v*H,.0),n,p=>[p[1],H-p[1]],(s.pt?s.pt.some(q=>q.k==='glow'):s.k==='glow')&&N?p=>{let f=1;if(s.pt){const t=(p[0]-s.a[0])*ux+(p[2]-s.a[1])*uz;f=0;for(const q of s.pt)if(q.k==='glow')f=Math.max(f,Math.exp(-Math.max(0,q.o-t,t-q.o-q.w)/.25))}return f*(1.5*Math.exp(-(H-p[1])/.28)+.3*Math.exp(-(H-p[1])/.9))}:null,true);
   const W=(u0,v0,u1,v1,f,col,m)=>{if(u1-u0<.004||v1-v0<.004)return;const A=pt(u0,v0,f),Bq=pt(u1,v0,f),C=pt(u1,v1,f),D=pt(u0,v1,f),t=[u0/L,v0/H,u1/L,v0/H,u1/L,v1/H,u0/L,v1/H];
    const g=m?quad(...(fl?[Bq,A,D,C]:[A,Bq,C,D]),fl?[1,0,0,0,0,1,1,1]:[0,0,1,0,1,1,0,1]):quad(...(fl?[Bq,A,D,C]:[A,Bq,C,D]),fl?[t[2],t[3],t[0],t[1],t[6],t[7],t[4],t[5]]:t);add(g,m||mat({color:col,lightMap:lm}))};
   /* верх і боки виступу */const box3=(u0,v0,u1,v1,f0,f1,col)=>{W(u0,v0,u1,v1,f1,col);const m=mat({color:new T.Color(col).multiplyScalar(.82),lightMap:lm,side:T.DoubleSide}),q=(a,b,c,d,U)=>add(quad(a,b,c,d,U),m),u=x=>x/L,v=x=>x/H;
@@ -131,7 +133,7 @@ function build(){for(const t of trash)t.dispose();trash=[];halos=[];scene=new T.
   /* плінтус — з проміжками на дверях */
   let u=0;const ds=O.ops.filter(q=>q.i===s.i&&q.z<.05).sort((a,b)=>a.o-b.o);for(const d of ds){box3(u,0,d.o-.05,.08,0,.014,plin);u=d.o+d.w+.05}if(L-u>.01)box3(u,0,L,.08,0,.014,plin);
   /* край стелі */
-  const k=s.k;if(k==='shadow')W(0,H-.018,L,H,.003,'#15171b');else if(k==='glow')W(0,H-.02,L,H,.004,null,mat({color:N?'#fff1d2':'#fbfaf4'}));else if(k==='std')box3(0,H-.012,L,H,0,.008,O.vs==='b'?'#1b1d20':white);else if(k==='other')W(0,H-.03,L,H,.004,s.c||'#888888');
+  for(const q of s.pt||[{o:0,w:L,k:s.k,c:s.c}]){const k=q.k,a=q.o,b=Math.min(L,q.o+q.w);if(k==='shadow')W(a,H-.018,b,H,.003,'#15171b');else if(k==='glow')W(a,H-.02,b,H,.004,null,mat({color:N?'#fff1d2':'#fbfaf4'}));else if(k==='std')box3(a,H-.012,b,H,0,.008,O.vs==='b'?'#1b1d20':white);else if(k==='other')W(a,H-.03,b,H,.004,q.c||'#888888')}
   for(const q of O.ops){if(q.i!==s.i)continue;const a=q.o,b=q.o+q.w,z=q.z,t=q.T;
    if(q.t==='d'){box3(a-.06,0,a,t+.06,0,.022,'#f4f2ee');box3(b,0,b+.06,t+.06,0,.022,'#f4f2ee');box3(a,t,b,t+.06,0,.022,'#f4f2ee');W(a,0,b,t,.006,'#e9e5de');const e=.13;if(q.w>.5&&t>1.2){box3(a+e,.22,b-e,t*.42,.006,.012,'#efece6');box3(a+e,t*.5,b-e,t-.18,.006,.012,'#efece6')}box3(b-.12,t*.48,b-.07,t*.48+.02,.006,.05,'#8d9096')}
    else{const m=.055,kk=Math.max(1,Math.round(q.w/.75));W(a,z,b,t,.004,null,sky);const F=(x0,y0,x1,y1)=>box3(x0,y0,x1,y1,0,.03,'#ffffff');F(a,z,b,z+m);F(a,t-m,b,t);F(a,z+m,a+m,t-m);F(b-m,z+m,b,t-m);for(let j=1;j<kk;j++){const c=a+q.w*j/kk;F(c-m*.6,z+m,c+m*.6,t-m)}if(z>.05)box3(a-.05,z-.03,b+.05,z,0,.16,'#ffffff')}}}
